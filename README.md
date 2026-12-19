@@ -17,7 +17,7 @@
 
 # Connect a client
 
-Outeredge connects your agents to market data, economic calendars, public finance data, and news and newsletter research through MCP. Connect to `https://mcp.outeredge.sh/mcp` with a scoped API key. During the beta, access is limited to approved Outeredge accounts; OAuth dynamic client registration (DCR) is off, so browser sign-in through a self-registered client is not available.
+Outeredge connects your agents to market data, economic calendars, public finance data, and news and newsletter research through MCP. Connect to `https://mcp.outeredge.sh/mcp` with a scoped API key, or sign in with OAuth: dynamic client registration (DCR) is on, so clients that support it can register a client and sign you in natively. During the beta, access is limited to approved Outeredge accounts.
 
 **Choose your client:** [ChatGPT](#chatgpt) · [Claude](#claude) · [Claude Code](#claude-code) · [Codex](#codex) · [Hermes Agent](#hermes-agent) · [Grok Build (not yet tested)](#grok-build) · [Other MCP clients](#other-mcp-clients)
 
@@ -34,10 +34,10 @@ The private app was tested on Web and Desktop. It is not a public marketplace li
 For **Claude Desktop, claude.ai, and Cowork**, use a remote connector rather than Claude Desktop’s local MCP config file:
 
 1. Go to **Customize → Connectors → Add → Custom → Web**. Name the connector **Outeredge** and enter `https://mcp.outeredge.sh/mcp`.
-2. Under **Sign-in method**, select **API key**, even if Claude detects OAuth. [Create a scoped Outeredge API key](#create-an-api-key).
+2. Under **Sign-in method**, select **API key** (OAuth through dynamic registration is also available where your plan offers it). [Create a scoped Outeredge API key](#create-an-api-key).
 3. Under **Send as**, select **Authorization: Bearer** and paste the key without the `Bearer` prefix. Select **Add**, then enable Outeredge under **Connectors** in your conversation.
 
-A managed workspace may require an administrator to add the connector first. The API key path does not require an OAuth client ID or secret. Hosted Claude OAuth is not self-service: a callback URL alone does not register a client. [Claude’s connector guide](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp)
+A managed workspace may require an administrator to add the connector first. The API key path does not require an OAuth client ID or secret. OAuth through dynamic client registration is on for clients that support it; where your Claude plan or workspace does not offer OAuth for custom connectors, use the API key path above. [Claude’s connector guide](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp)
 
 ## Plugins
 
@@ -51,7 +51,7 @@ In Claude Code:
 /plugin install outeredge --marketplace mercuryintelligence/outeredge
 ```
 
-On earlier versions, run `/plugin marketplace add mercuryintelligence/outeredge`, then `/plugin install outeredge@outeredge`. Set `OUTEREDGE_MCP_TOKEN` to a [scoped API key](#create-an-api-key) in the Claude Code process environment before connecting: the packaged plugin is configured to send it as a bearer header, and browser OAuth sign-in is not available during the beta (dynamic client registration is off). For MCP without the skill, the [standalone setup](#other-mcp-clients) is the supported Claude Code path during the beta.
+On earlier versions, run `/plugin marketplace add mercuryintelligence/outeredge`, then `/plugin install outeredge@outeredge`. Set `OUTEREDGE_MCP_TOKEN` to a [scoped API key](#create-an-api-key) in the Claude Code process environment before connecting: the packaged plugin is configured to send it as a bearer header. OAuth sign-in through dynamic client registration is also available in clients that support it (not yet tested end to end in Claude Code). For MCP without the skill, the [standalone setup](#other-mcp-clients) with an API key is supported as well.
 
 [Claude Code’s marketplace guide](https://code.claude.com/docs/en/plugins/create-marketplace) · [Claude Code’s MCP guide](https://code.claude.com/docs/en/mcp)
 
@@ -64,7 +64,7 @@ codex plugin marketplace add mercuryintelligence/outeredge
 codex plugin add outeredge@outeredge
 ```
 
-The packaged Codex plugin config carries no auth field, so a plugin install cannot authenticate yet; during the beta, use a standalone MCP connection instead. For a standalone MCP connection in Codex CLI or the Codex app, [create a scoped API key](#create-an-api-key). Set `OUTEREDGE_MCP_TOKEN` in the Codex process environment and add this to its `config.toml`:
+The packaged Codex plugin config carries no auth field and does not authenticate with an API key; use a standalone MCP connection with an API key instead, or OAuth sign-in in the Codex app where offered. For a standalone MCP connection in Codex CLI or the Codex app, [create a scoped API key](#create-an-api-key). Set `OUTEREDGE_MCP_TOKEN` in the Codex process environment and add this to its `config.toml`:
 
 ```toml
 [mcp_servers.outeredge]
@@ -84,7 +84,7 @@ hermes mcp add outeredge --url https://mcp.outeredge.sh/mcp
 
 When prompted for authentication, choose bearer-token authentication and paste the key. Hermes stores the token separately from its YAML configuration. Start a new chat or run `/reload mcp`, then [check the connection](#check-the-connection).
 
-Hermes OAuth is not a supported setup during the beta; use the API key above. [Hermes MCP guide](https://hermesagent.com/docs/user-guide/features/mcp)
+Hermes offers browser OAuth through dynamic client registration (DCR is on server-side); sign-in depends on the client's OAuth flow and has not yet been tested end to end for Hermes. Or use the API key above. [Hermes MCP guide](https://hermesagent.com/docs/user-guide/features/mcp)
 
 ## Grok Build
 

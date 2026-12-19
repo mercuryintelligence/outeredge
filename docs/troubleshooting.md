@@ -32,7 +32,7 @@ Use this page when your client cannot see Outeredge tools or the server does not
 
 ## Sign-in issues
 
-During the beta, OAuth dynamic client registration is off, so browser sign-in through a self-registered client is not available. For API-key (PAT) setup in any client, follow [Connect a client](connect-a-client.md).
+OAuth sign-in through dynamic client registration is on: clients that support it can register a client and sign you in natively. For API-key (PAT) setup in any client, follow [Connect a client](connect-a-client.md).
 
 ### Symptoms
 
@@ -42,7 +42,7 @@ During the beta, OAuth dynamic client registration is off, so browser sign-in th
 
 ### Fixes
 
-- Claude Code: make sure `OUTEREDGE_MCP_TOKEN` is set to a scoped API key in the Claude Code process environment (the packaged plugin is configured to send it as a bearer header). Browser OAuth sign-in is not available during the beta (dynamic client registration is off); if you added the server by hand, use the [standalone setup](connect-a-client.md#other-mcp-clients).
+- Claude Code: make sure `OUTEREDGE_MCP_TOKEN` is set to a scoped API key in the Claude Code process environment (the packaged plugin is configured to send it as a bearer header). OAuth sign-in through dynamic client registration is also available in clients that support it (not yet tested end to end); if you added the server by hand, use the [standalone setup](connect-a-client.md#other-mcp-clients) with an API key, or sign in with OAuth where your client supports it.
 - Codex: check that `codex mcp list` shows `outeredge`. For the documented PAT setup, make sure `OUTEREDGE_MCP_TOKEN` is available to the Codex process and the token has not expired or been revoked. The packaged Codex plugin cannot authenticate yet; use this standalone PAT setup during the beta.
 - Claude Code: if calls still fail after setting the token, restart Claude Code so it picks up the environment variable, then re-check with `/mcp`.
 - Claude Code: if you added the server by hand without the bearer header, remove it and use the [standalone example](connect-a-client.md#other-mcp-clients), or install the Outeredge plugin (`/plugin install outeredge@outeredge`) with `OUTEREDGE_MCP_TOKEN` set.

@@ -9,6 +9,8 @@ publish: true
 
 This is the public, source-backed MCP tool reference. Tools are grouped by service. Use [[workflows]] for task routing; use this page for exact tool names, parameters, defaults, source descriptions, and guardrails.
 
+> **Market Data update:** the legacy `get_*` Market Data tools named below (including `get_regime`, `get_market_overview` and `run_analysis`) are no longer exposed. Use `discover_market_data` and the `query_*` tools; see [Connect a client](connect-a-client.md).
+
 > **Tip:** Prefer `format="toon"` for interactive agent sessions unless raw JSON is explicitly needed.
 
 ## Source verification

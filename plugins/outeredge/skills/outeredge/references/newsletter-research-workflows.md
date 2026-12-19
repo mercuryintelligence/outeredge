@@ -26,7 +26,7 @@ Pulling full detail for ten articles wastes context and buries the signal.
 
 ## Cross-check against Market Data
 
-Feedor tells you what people are saying. Market Data tells you whether the market believes it. For any newsletter-driven thesis worth reporting, cross-check with `get_market_overview` or the relevant complex bundle before presenting it as actionable.
+Feedor tells you what people are saying. Market Data tells you whether the market believes it. For any newsletter-driven thesis worth reporting, cross-check with `query_market` for the named symbols (via `discover_market_data`) before presenting it as actionable.
 
 ## Authoritative tool contract
 
