@@ -17,9 +17,9 @@
 
 # Connect a client
 
-Outeredge connects your agents to market data, economic calendars, public finance data, and news and newsletter research through MCP. Connect to `https://mcp.outeredge.sh/mcp` with an approved Outeredge account or a scoped API key.
+Outeredge connects your agents to market data, economic calendars, public finance data, and news and newsletter research through MCP. Connect to `https://mcp.outeredge.sh/mcp` with a scoped API key. During the beta, access is limited to approved Outeredge accounts; OAuth dynamic client registration (DCR) is off, so browser sign-in through a self-registered client is not available.
 
-**Choose your client:** [ChatGPT](#chatgpt) · [Claude](#claude) · [Claude Code](#claude-code) · [Codex](#codex) · [Hermes Agent](#hermes-agent) · [Grok Build](#grok-build) · [Other MCP clients](#other-mcp-clients)
+**Choose your client:** [ChatGPT](#chatgpt) · [Claude](#claude) · [Claude Code](#claude-code) · [Codex](#codex) · [Hermes Agent](#hermes-agent) · [Grok Build (not yet tested)](#grok-build) · [Other MCP clients](#other-mcp-clients)
 
 ## ChatGPT
 
@@ -51,7 +51,7 @@ In Claude Code:
 /plugin install outeredge --marketplace mercuryintelligence/outeredge
 ```
 
-On earlier versions, run `/plugin marketplace add mercuryintelligence/outeredge`, then `/plugin install outeredge@outeredge`. Open `/mcp`, select **outeredge**, and authenticate if your Outeredge OAuth client is configured. For MCP without the skill, use the [standalone setup](#other-mcp-clients) instead.
+On earlier versions, run `/plugin marketplace add mercuryintelligence/outeredge`, then `/plugin install outeredge@outeredge`. Set `OUTEREDGE_MCP_TOKEN` to a [scoped API key](#create-an-api-key) in the Claude Code process environment before connecting: the packaged plugin sends it as a bearer header, and browser OAuth sign-in is not available during the beta (dynamic client registration is off). For MCP without the skill, the [standalone setup](#other-mcp-clients) is the supported Claude Code path during the beta.
 
 [Claude Code’s marketplace guide](https://code.claude.com/docs/en/plugins/create-marketplace) · [Claude Code’s MCP guide](https://code.claude.com/docs/en/mcp)
 
@@ -64,7 +64,7 @@ codex plugin marketplace add mercuryintelligence/outeredge
 codex plugin add outeredge@outeredge
 ```
 
-Packaged OAuth has not yet been verified. For a standalone MCP connection in Codex CLI or the Codex app, [create a scoped API key](#create-an-api-key). Set `OUTEREDGE_MCP_TOKEN` in the Codex process environment and add this to its `config.toml`:
+The packaged Codex plugin config carries no auth field, so a plugin install cannot authenticate yet; during the beta, use a standalone MCP connection instead. For a standalone MCP connection in Codex CLI or the Codex app, [create a scoped API key](#create-an-api-key). Set `OUTEREDGE_MCP_TOKEN` in the Codex process environment and add this to its `config.toml`:
 
 ```toml
 [mcp_servers.outeredge]
@@ -84,16 +84,16 @@ hermes mcp add outeredge --url https://mcp.outeredge.sh/mcp
 
 When prompted for authentication, choose bearer-token authentication and paste the key. Hermes stores the token separately from its YAML configuration. Start a new chat or run `/reload mcp`, then [check the connection](#check-the-connection).
 
-Hermes also supports browser OAuth and automatic refresh. Outeredge verified dynamic registration, consent and refresh in isolation; production OAuth is not yet a supported setup. [Hermes MCP guide](https://hermesagent.com/docs/user-guide/features/mcp)
+Hermes OAuth is not a supported setup during the beta; use the API key above. [Hermes MCP guide](https://hermesagent.com/docs/user-guide/features/mcp)
 
 ## Grok Build
 
-Grok Build supports remote Streamable HTTP. For a manual API-key setup, create a [scoped API key](#create-an-api-key) and provide it to the Grok process as `OUTEREDGE_MCP_TOKEN`:
+The Outeredge connection has not yet been tested end to end in Grok Build. Grok Build supports remote Streamable HTTP. For a manual API-key setup, create a [scoped API key](#create-an-api-key) and provide it to the Grok process as `OUTEREDGE_MCP_TOKEN`:
 
 - **Terminal UI:** use the [TOML example](https://github.com/mercuryintelligence/outeredge/blob/main/examples/mcp/grok-build.toml) in `~/.grok/config.toml`, then check `/mcps`.
 - **Agents Window:** use the [JSON example](https://github.com/mercuryintelligence/outeredge/blob/main/examples/mcp/grok-build.json) in the MCP configuration available under **Customize**.
 
-These templates follow the official [Terminal UI](https://docs.grok.com/build/features/mcp-servers) and [Agents Window](https://docs.grok.com/build/agents-window/mcp) formats; the Outeredge connection has not yet been tested end to end in Grok Build. [Grok chat custom connectors](https://docs.grok.com/grok/connectors) are separate and have not yet been qualified for Outeredge.
+These templates follow the official [Terminal UI](https://docs.grok.com/build/features/mcp-servers) and [Agents Window](https://docs.grok.com/build/agents-window/mcp) formats. [Grok chat custom connectors](https://docs.grok.com/grok/connectors) are separate and have not yet been qualified for Outeredge.
 
 ## Other MCP clients
 
@@ -129,7 +129,7 @@ If your account or key has Market Data access, ask:
 
 > Use Outeredge only. Call `discover_market_data` with `section="domains"` and return one domain from the response.
 
-Check that the client used an Outeredge tool. If the server connects but the tool is missing, verify that the signed-in account or key includes Market Data. For more help, see [troubleshooting](https://docs.outeredge.sh/docs/platform-troubleshooting).
+Check that the client used an Outeredge tool. If the server connects but the tool is missing, verify that the signed-in account or key includes Market Data. For more help, see [troubleshooting](https://docs.outeredge.sh/docs/platform-troubleshooting). For beta help, open an issue on [this repository](https://github.com/mercuryintelligence/outeredge/issues) or ask in the Discord beta `#problems-and-tips` channel (use `/issue` there to file it).
 
 <!-- END: OUTEREDGE-CONNECTION-GUIDE -->
 
