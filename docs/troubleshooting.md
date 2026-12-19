@@ -42,7 +42,7 @@ OAuth sign-in through dynamic client registration is on: clients that support it
 
 ### Fixes
 
-- Claude Code: make sure `OUTEREDGE_MCP_TOKEN` is set to a scoped API key in the Claude Code process environment (the packaged plugin is configured to send it as a bearer header). OAuth sign-in through dynamic client registration is also available; if you added the server by hand, use the [standalone setup](connect-a-client.md#other-mcp-clients) with an API key, or authenticate via `/mcp`.
+- Claude Code: make sure `OUTEREDGE_MCP_TOKEN` is set to a scoped API key in the Claude Code process environment (the packaged plugin is configured to send it as a bearer header). OAuth sign-in through dynamic client registration is also available in clients that support it (not yet tested end to end); if you added the server by hand, use the [standalone setup](connect-a-client.md#other-mcp-clients) with an API key, or sign in with OAuth where your client supports it.
 - Codex: check that `codex mcp list` shows `outeredge`. For the documented PAT setup, make sure `OUTEREDGE_MCP_TOKEN` is available to the Codex process and the token has not expired or been revoked. The packaged Codex plugin cannot authenticate yet; use this standalone PAT setup during the beta.
 - Claude Code: if calls still fail after setting the token, restart Claude Code so it picks up the environment variable, then re-check with `/mcp`.
 - Claude Code: if you added the server by hand without the bearer header, remove it and use the [standalone example](connect-a-client.md#other-mcp-clients), or install the Outeredge plugin (`/plugin install outeredge@outeredge`) with `OUTEREDGE_MCP_TOKEN` set.

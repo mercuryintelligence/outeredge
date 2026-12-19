@@ -9,6 +9,8 @@ publish: true
 
 Use this guide when you know the market question but not the exact tool chain. Each workflow starts from `/outeredge` and then selects the right MCP layers.
 
+> **Market Data update:** legacy `get_*` Market Data tool names in these workflows (including `get_regime`, `get_market_overview` and `run_analysis`) are no longer exposed. Use `discover_market_data` and the `query_*` tools; see [Connect a client](connect-a-client.md).
+
 ## Workflow index
 
 | Workflow | Best for | Example |

@@ -24,8 +24,8 @@ Sequence:
 2. `get_symbol_detail(symbol)` — price, returns, range, session state.
 3. `get_amt_snapshot(symbol)` — POC, value area, day/profile type, single prints, tails.
 4. `get_market_texture(symbol)` — trend quality vs chop/balance.
-5. `get_volatility_metrics(symbols=[symbol])` — vol regime, RV, ADR, switch risk.
-6. `get_futures_options(symbol)` — use when event risk, vol regime, or positioning matters.
+5. `query_volatility(symbols=[symbol])` — vol regime, RV, ADR, switch risk.
+6. `query_options(symbol)` — use when event risk, vol regime, or positioning matters.
 7. `get_squawk_context(view="topics")` / article tools — only if the move needs narrative context.
 
 Output frame: **price**, **auction**, **vol/texture**, **catalyst**, **bottom line**.

@@ -44,12 +44,12 @@ Discover the tools and schemas available to the signed-in user before each workf
 
 ### Do not use obsolete names
 
-- Use `get_futures_options(symbol, format, include_delta, include_greeks)` for futures options context. Do not use any older category-based options tool name.
-- `get_regime`, `get_market_overview` and `run_analysis` are no longer exposed by the live Outeredge tools. Do not call them. For regime questions use `query_volatility` / `query_correlations` (via `discover_market_data`), for cross-asset snapshots use `query_market`, and for cross-domain joins use sequential tool calls.
+- Use `query_options` for futures options context (confirm parameters via `discover_market_data`). Do not use any older category-based options tool name.
+- `get_regime`, `get_market_overview` and `run_analysis` are no longer exposed by the live Outeredge tools. Do not call them. For regime questions use `query_volatility` / `query_correlations` (via `discover_market_data`), for cross-asset snapshots use `query_market`, and for cross-domain joins use sequential tool calls. Legacy `get_*` Market Data names are absent from the current tool list (`discover_market_data`, `query_*`, `check_market_data_health`); other legacy names in older references are not in that list either — prefer live discovery.
 
 ### Parameter reminders
 
-- `get_volatility_metrics(symbols=["ES=F"])`, not `symbol="ES=F"`.
+- `query_volatility` takes symbols as a list (confirm exact parameters via `discover_market_data`); do not pass a single `symbol=`.
 
 For Darth Feedor tool signatures, parameter shapes, freshness and evidence semantics, raw-squawk lexical search, and progressive retrieval sequences, do not rely on any list in this skill — invoke the `get_capability_guide` MCP tool on the Feedor MCP server for the authoritative, live contract.
 
@@ -95,7 +95,7 @@ For broad market analysis:
 4. Structure/risk:
    - `get_amt_snapshot(symbol)` for auction context.
    - `get_market_texture(symbol)` for trend quality vs chop.
-   - `get_volatility_metrics(symbols=[...])` for vol regime/switch risk.
+   - `query_volatility(symbols=[...])` for vol regime/switch risk.
    - `get_correlation_matrix()` for cross-asset regime confirmation.
 5. Plumbing:
    - `get_market_snapshot()` or `get_lci_summary()`.
@@ -110,12 +110,12 @@ For broad market analysis:
 
 Escalate only when it changes the answer.
 
-- `vol_switch_risk > 70%` on ES/NQ/ZN/CL/GC → pull `get_volatility_metrics` and `get_correlation_matrix`.
+- `vol_switch_risk > 70%` on ES/NQ/ZN/CL/GC → pull `query_volatility` and `get_correlation_matrix`.
 - Price meaningfully outside/near AMT value or POC (`abs(poc_proximity_pct) > 0.5%` when available) → pull `get_amt_snapshot`.
 - LCI flips Neutral → Tight or pillar contribution is lopsided → pull `get_fiscal_daily`, `get_fed_liquidity`, `get_rrp_operations`, or settlement/dealer tools depending on the pillar.
 - Regime driver shows positive equity/bond correlation → pull `get_curve_analysis` and `get_stir_snapshot`.
 - Rates/Fed story in squawks/newsletters → pull `get_stir_snapshot` before opining on repricing.
-- Event risk + vol/options question → pull `get_futures_options(symbol)`.
+- Event risk + vol/options question → pull `query_options(symbol)`.
 - News/theme claim that should move markets → cross-check with `query_market` for the named symbols or the relevant domain query.
 
 ---
@@ -167,13 +167,13 @@ Call chain:
 get_symbol_detail(symbol="...")
 get_amt_snapshot(symbol="...")
 get_market_texture(symbol="...")
-get_volatility_metrics(symbols=["..."])
+query_volatility(symbols=["..."])
 ```
 
 Optional:
 
 ```text
-get_futures_options(symbol="...")
+query_options(symbol="...")
 get_squawk_context(view="topic:<instrument/theme>")
 list_articles(query="<theme>", since_days=14, limit=10)
 ```
@@ -261,11 +261,11 @@ There is no code-execution tool: join across services with sequential calls and 
 | `get_symbol_detail` | Single-instrument analytics profile. |
 | `get_amt_snapshot` | Auction/Market Profile: POC, value area, IB, single prints, tails, profile/day type. |
 | `get_market_texture` | Efficiency/rotation/trend quality. |
-| `get_volatility_metrics` | RV, ADR, vol regime, switch risk, tick compression. |
+| `query_volatility` | RV, ADR, vol regime, switch risk, tick compression. |
 | `get_correlation_matrix` | 1h/8h/24h correlations, HMM regimes, switch risk. |
 | `get_curve_snapshot` / `get_curve_analysis` | Treasury ICS curve spreads and stance filtering. |
 | `get_stir_bundle` / `get_stir_snapshot` / `get_stir_matrix` | SOFR/STIR outrights, calendars, butterflies, EF spreads, SR3 matrix. |
-| `get_futures_options` | Futures options snapshot by symbol for event risk, vol, and positioning context. |
+| `query_options` | Futures options snapshot by symbol for event risk, vol, and positioning context. |
 | `get_candles` / `get_candles_symbols` | OHLCV bars and available symbols. |
 | `health_check` | Server status. |
 
