@@ -8,8 +8,8 @@ Purpose: build a concise daily market briefing.
 
 Sequence:
 1. `get_economic_events(time_range="today", importance=["high"])` — calendar risk first.
-2. `get_regime()` — macro label, confidence, drivers, per-complex regimes.
-3. `get_market_overview()` — cross-asset snapshot.
+2. `discover_market_data(section="domains")` then `query_volatility` / `query_correlations` — regime reads.
+3. `query_market` — cross-asset snapshot.
 4. `get_market_snapshot()` or `get_lci_summary()` — liquidity/plumbing frame.
 5. `get_squawks(limit=15)` and optionally `get_squawk_context(view="dashboard")` — fresh tape.
 
@@ -60,11 +60,9 @@ Output: explicitly say which pillar is doing the work and whether the impulse is
 
 ## 5. Cross-Domain Quant Check
 
-Use `run_analysis(code)` when sequential MCP calls would force the agent to manually join data. Good cases:
+There is no code-execution tool (`run_analysis` is no longer exposed). Join data with sequential MCP calls and compute the join explicitly in your reply. Good cases:
 
 - CPI/NFP surprise versus ZN/ES reaction windows.
 - Multi-instrument correlations computed from candles.
 - Newsletter/news event windows versus futures returns.
 - Econ history trend plus market regime classification.
-
-Rule: assign the final result to `result` in Python.

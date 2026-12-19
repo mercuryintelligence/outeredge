@@ -7,7 +7,7 @@ description: Route market, economic calendar, public finance, and news or newsle
 
 Outeredge is one MCP server with four service areas:
 
-1. **Market Data** — futures prices, regimes, AMT, volatility, texture, correlations, curve/STIR, candles, futures options, `run_analysis`.
+1. **Market Data** — futures prices, regimes, AMT, volatility, texture, correlations, curve/STIR, candles, futures options. Start with `discover_market_data`, then the `query_*` domain tools.
 2. **Econ Data** — economic calendar, released actuals/forecasts, BLS/BEA history, data quality.
 3. **Darth Feedor** — live squawks, rolling context, articles/newsletters, article graph, progressive search, research docs.
 4. **PubFinance** — LCI, Fed liquidity, fiscal flows, repo/RRP, reference rates, dealers, settlement fails, TIC, debt.
@@ -45,11 +45,11 @@ Discover the tools and schemas available to the signed-in user before each workf
 ### Do not use obsolete names
 
 - Use `get_futures_options(symbol, format, include_delta, include_greeks)` for futures options context. Do not use any older category-based options tool name.
+- `get_regime`, `get_market_overview` and `run_analysis` are no longer exposed by the live Outeredge tools. Do not call them. For regime questions use `query_volatility` / `query_correlations` (via `discover_market_data`), for cross-asset snapshots use `query_market`, and for cross-domain joins use sequential tool calls.
 
 ### Parameter reminders
 
 - `get_volatility_metrics(symbols=["ES=F"])`, not `symbol="ES=F"`.
-- `run_analysis(code)` requires the Python code to assign the final answer to `result`.
 
 For Darth Feedor tool signatures, parameter shapes, freshness and evidence semantics, raw-squawk lexical search, and progressive retrieval sequences, do not rely on any list in this skill — invoke the `get_capability_guide` MCP tool on the Feedor MCP server for the authoritative, live contract.
 
@@ -61,14 +61,14 @@ Route by intent. Use the connected Outeredge tool list and live capability guide
 
 | User intent | Workflow | Start with | Then layer |
 |---|---|---|---|
-| “Morning brief”, “daily setup” | Morning Brief | `get_economic_events` | `get_regime` → `get_market_overview` → PubFinance → squawks |
-| “What’s moving?” | Market Scan | `get_regime` | `get_market_overview` → complex bundle → vol outliers |
+| “Morning brief”, “daily setup” | Morning Brief | `get_economic_events` | `discover_market_data` → `query_volatility`/`query_correlations` → `query_market` → PubFinance → squawks |
+| “What’s moving?” | Market Scan | `discover_market_data` | `query_market` → domain query → vol outliers |
 | “Deep dive ES/ZN/CL/GC” | Instrument Deep Dive | `get_symbol_detail` | AMT → texture/vol → options if relevant → news/articles |
 | “Rates”, “Fed”, “STIR”, “curve” | Rates & STIR | `get_curve_snapshot` | `get_curve_analysis` → treasuries → STIR → econ/liquidity |
 | “Liquidity”, “plumbing”, “fiscal” | PubFinance | `get_market_snapshot` | `get_lci_summary` → pillar drilldowns |
 | “News”, “squawks”, “anything new?” | Live News | `get_squawks` | `get_squawk_context` → market cross-check |
 | “Newsletters”, “what are people saying about X?” | Newsletter Research | `list_articles` | bullets → graph/progressive/aggregate |
-| “Research this across datasets” | Cross-domain Analysis | `run_analysis` | use sequential tools to validate the result |
+| “Research this across datasets” | Cross-domain Analysis | sequential `discover_*` / `query_*` calls | join results explicitly; no code-execution tool exists |
 
 References bundled with this skill:
 
@@ -84,8 +84,8 @@ Read the relevant reference when the user asks for a multi-step workflow, newsle
 
 For broad market analysis:
 
-1. `get_regime()` — macro label, confidence, drivers, per-complex regimes.
-2. `get_market_overview()` — 17-instrument cross-asset snapshot.
+1. `discover_market_data(section="domains")` — confirm domains/operations available, then `query_volatility` / `query_correlations` for regime reads (volatility and correlation regimes).
+2. `query_market` — cross-asset price snapshot for the symbols in scope.
 3. Zoom by complex if needed:
    - equities: `get_equities_bundle()`
    - treasuries: `get_treasuries_bundle(price_format="fractional")`
@@ -116,7 +116,7 @@ Escalate only when it changes the answer.
 - Regime driver shows positive equity/bond correlation → pull `get_curve_analysis` and `get_stir_snapshot`.
 - Rates/Fed story in squawks/newsletters → pull `get_stir_snapshot` before opining on repricing.
 - Event risk + vol/options question → pull `get_futures_options(symbol)`.
-- News/theme claim that should move markets → cross-check with `get_market_overview(symbols=[...])` or the relevant bundle.
+- News/theme claim that should move markets → cross-check with `query_market` for the named symbols or the relevant domain query.
 
 ---
 
@@ -130,8 +130,9 @@ Call chain:
 
 ```text
 get_economic_events(time_range="today", importance=["high"])
-get_regime()
-get_market_overview()
+discover_market_data(section="domains")
+query_volatility / query_correlations (regime reads)
+query_market (cross-asset snapshot)
 get_market_snapshot() or get_lci_summary()
 get_squawks(limit=15, hours_back=6)
 ```
@@ -237,18 +238,14 @@ Route by time horizon:
 
 For the authoritative Feedor tool inventory, current signatures, freshness and evidence semantics, raw-squawk lexical search, and progressive retrieval sequences, invoke the `get_capability_guide` MCP tool on the Feedor MCP server. Do not rely on tool-name lists in this skill — the live guide is the contract.
 
-### 6. Cross-Domain `run_analysis`
+### 6. Cross-Domain Analysis (sequential tools)
 
-Prefer `run_analysis(code)` when the question requires computed joins across services.
-
-Good cases:
+There is no code-execution tool: join across services with sequential calls and join the results explicitly in your reply. Good cases:
 
 - Economic release surprise × 30-minute ES/ZN/6E reaction.
 - Newsletter/news event windows × futures returns.
 - Multi-instrument correlation from raw candles.
 - Econ history trend joined to regime/market reaction.
-
-The Python code must assign final output to `result`.
 
 ---
 
@@ -258,8 +255,8 @@ The Python code must assign final output to `result`.
 
 | Tool | Use |
 |---|---|
-| `get_regime` | Macro regime, confidence, drivers, per-complex sub-regimes. |
-| `get_market_overview` | Cross-asset snapshot; accepts symbols/spreads and field filters. |
+| `discover_market_data` | Discovery: domains, workflows, symbols, fields, freshness, examples; returns `next_calls` naming registered tools. |
+| `query_market` / `query_volatility` / `query_correlations` / `query_rates` / `query_options` / `query_candles` / `query_profiles` | Canonical Market Data domain queries (prices, volatility/correlation regimes, rates, options, candles, profiles). Prefer live schemas via discovery. |
 | `get_equities_bundle` / `get_treasuries_bundle` / `get_commodities_bundle` / `get_fx_bundle` | Complex-level snapshots. |
 | `get_symbol_detail` | Single-instrument analytics profile. |
 | `get_amt_snapshot` | Auction/Market Profile: POC, value area, IB, single prints, tails, profile/day type. |
@@ -270,7 +267,6 @@ The Python code must assign final output to `result`.
 | `get_stir_bundle` / `get_stir_snapshot` / `get_stir_matrix` | SOFR/STIR outrights, calendars, butterflies, EF spreads, SR3 matrix. |
 | `get_futures_options` | Futures options snapshot by symbol for event risk, vol, and positioning context. |
 | `get_candles` / `get_candles_symbols` | OHLCV bars and available symbols. |
-| `run_analysis` | Python execution across Outeredge services for computed cross-domain studies. |
 | `health_check` | Server status. |
 
 ### Outeredge Econ Data
@@ -319,7 +315,7 @@ Use Feedor when the question is about live squawks, curated newsletters, article
 | -1.5 to -0.5 | Tight | Below-average; watch credit/rates vol. |
 | < -1.5 | Very Tight | Scarce liquidity; systemic stress window. |
 
-Pillars: Fiscal 40%, Monetary 35%, Plumbing 25%. Always identify which pillar drives the change.
+Pillars: Fiscal, Monetary, Plumbing (pillar weights are not published). Always identify which pillar drives the change from the returned contributions.
 
 ---
 
