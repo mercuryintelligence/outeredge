@@ -9,7 +9,7 @@
     {
       "name": "outeredge",
       "source": "./plugins/outeredge",
-      "description": "Outeredge market intelligence: the Outeredge MCP server (OAuth sign-in) and the Outeredge skill"
+      "description": "Outeredge market intelligence: the Outeredge MCP server (scoped API key) and the Outeredge skill"
     }
   ]
 }
