@@ -123,6 +123,31 @@ Example `.mcp.json` for clients using this format:
 
 The filename, transport key, and variable syntax vary. For Pi, for example, use the installed client’s MCP configuration and check the connection in `/mcp`. Consult your client’s documentation before copying a template.
 
+## Reading the data: ambiguities to know
+
+The services publish some fields whose names overlap or whose conventions differ. The recorded readings below are taken as written from the quant audits.
+
+### Market Data
+
+1. regime_label is a range rule (range/20d ADR <=0.75 / >1.25); hmm_regime is a separate 3-state HMM on daily Garman-Klass log-RV over UTC days; they can disagree, so "Normal" with "Spike-Rising" is not a contradiction. Lean (MMD-6408) proves only the HMM relabel invariants, not that the labels are right.
+2. expansion_probability_pct = P(next day in Normal-Rising or Spike-Rising); under Spike-Rising it measures persistence.
+3. "Compressed" exists in both vocabularies; with fallback_reason=low_variance it is a fallback.
+4. Day definitions: hmm = last completed UTC day; regime_label/RV = exchange trade date; options = settlement trade date.
+5. RV annualized over 252 days; IV is ACT/365F, so comparisons are approximate.
+6. *_pct are 0-100, *_fraction are decimals; rv_percentile_pct ranks against the 20 newest prior values; switch_risk_pct is provisional.
+7. Options selectors: front = earliest stored expiry, maybe a weekly; nth:N counts every expiry; YYYY-MM is the option's expiry month (ZN quarterlies expire the month before).
+8. Options "live" = latest due settlement, live until 22:30 CT the next trading day, not intraday IV.
+9. On weekends, freshness: fresh is relative to the closed market.
+10. The profile fields profile_type/day_type/open_type/texture/single_prints are not computed.
+
+### Public Finance
+
+LCI = 0.40 Fiscal + 0.35 Monetary + 0.25 Plumbing, 250-row rolling z-scores (Fed rows include weekends, about 36 weeks), higher = looser, sd about 0.31, fixed bands, percentile_rank over all rows since 2022-01-01, recomputed each run (not point-in-time). Net liquidity = WALCL (Wednesday level carried to Tuesday) - TGA (DTS, next business day about 16:00 ET) - ON RRP (same day); the newest row can carry yesterday's TGA and RRP; change_1w compares with the latest row on or before 7 calendar days earlier. Units: rates in percent; raw fed_liquidity Fed_Total_Assets/TGA/Net_Liquidity are USD millions and RRP_Balance USD billions; _t/_b suffixes = trillions/billions; repo/RRP operation amounts USD; fiscal daily USD millions; auctions USD billions; Debt to the Penny USD; TIC *_b USD billions, negative = net foreign selling. Staleness: more than 4 calendar days, UTC (TIC 110, dealers/fails 17), no holiday calendar (Dec 28 and Jan 4 show stale until release); Fed/LCI have weekend rows, so limit counts calendar days. Rates: SOFR/BGCR/TGCR 08:00 ET, EFFR/OBFR 09:00 ET, next business day, each rate with its own as_of, never forward-filled (SOFR_Rate/EFFR_Rate in fed_liquidity rows are forward-filled up to 3 days; use reference_rates). Auctions: as-of = auction_date <= today; record_date is the issue date and can be in the future.
+
+### Economic data
+
+CPI/PPI YoY NSA, MoM SA, values in pp; Oct-25 CPI missing (shutdown), so Oct-26 YoY/Nov-25 MoM are missing, not zero; FMP US GDP qoq is SAAR; source_policy=best prefers official, no vintages except ALFRED; times UTC; staleness measured from the reference period.
+
 ## Check the connection
 
 If your account or key has Market Data access, ask:
