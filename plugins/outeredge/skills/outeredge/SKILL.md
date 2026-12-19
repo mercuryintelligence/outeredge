@@ -49,7 +49,6 @@ Discover the tools and schemas available to the signed-in user before each workf
 
 ### Parameter reminders
 
-- `query_volatility` takes symbols as a list (confirm exact parameters via `discover_market_data`); do not pass a single `symbol=`.
 
 For Darth Feedor tool signatures, parameter shapes, freshness and evidence semantics, raw-squawk lexical search, and progressive retrieval sequences, do not rely on any list in this skill — invoke the `get_capability_guide` MCP tool on the Feedor MCP server for the authoritative, live contract.
 
@@ -95,7 +94,7 @@ For broad market analysis:
 4. Structure/risk:
    - `get_amt_snapshot(symbol)` for auction context.
    - `get_market_texture(symbol)` for trend quality vs chop.
-   - `query_volatility(symbols=[...])` for vol regime/switch risk.
+   - `query_volatility` for vol regime/switch risk.
    - `get_correlation_matrix()` for cross-asset regime confirmation.
 5. Plumbing:
    - `get_market_snapshot()` or `get_lci_summary()`.
@@ -115,7 +114,7 @@ Escalate only when it changes the answer.
 - LCI flips Neutral → Tight or pillar contribution is lopsided → pull `get_fiscal_daily`, `get_fed_liquidity`, `get_rrp_operations`, or settlement/dealer tools depending on the pillar.
 - Regime driver shows positive equity/bond correlation → pull `get_curve_analysis` and `get_stir_snapshot`.
 - Rates/Fed story in squawks/newsletters → pull `get_stir_snapshot` before opining on repricing.
-- Event risk + vol/options question → pull `query_options(symbol)`.
+- Event risk + vol/options question → pull `query_options`.
 - News/theme claim that should move markets → cross-check with `query_market` for the named symbols or the relevant domain query.
 
 ---
@@ -167,13 +166,13 @@ Call chain:
 get_symbol_detail(symbol="...")
 get_amt_snapshot(symbol="...")
 get_market_texture(symbol="...")
-query_volatility(symbols=["..."])
+query_volatility
 ```
 
 Optional:
 
 ```text
-query_options(symbol="...")
+query_options
 get_squawk_context(view="topic:<instrument/theme>")
 list_articles(query="<theme>", since_days=14, limit=10)
 ```
