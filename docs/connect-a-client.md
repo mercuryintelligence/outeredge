@@ -34,7 +34,7 @@ In Claude Code:
 /plugin install outeredge --marketplace mercuryintelligence/outeredge
 ```
 
-On earlier versions, run `/plugin marketplace add mercuryintelligence/outeredge`, then `/plugin install outeredge@outeredge`. Set `OUTEREDGE_MCP_TOKEN` to a [scoped API key](#create-an-api-key) in the Claude Code process environment before connecting: the packaged plugin sends it as a bearer header, and browser OAuth sign-in is not available during the beta (dynamic client registration is off). For MCP without the skill, the [standalone setup](#other-mcp-clients) is the supported Claude Code path during the beta.
+On earlier versions, run `/plugin marketplace add mercuryintelligence/outeredge`, then `/plugin install outeredge@outeredge`. Set `OUTEREDGE_MCP_TOKEN` to a [scoped API key](#create-an-api-key) in the Claude Code process environment before connecting: the packaged plugin is configured to send it as a bearer header, and browser OAuth sign-in is not available during the beta (dynamic client registration is off). For MCP without the skill, the [standalone setup](#other-mcp-clients) is the supported Claude Code path during the beta.
 
 [Claude Code’s marketplace guide](https://code.claude.com/docs/en/plugins/create-marketplace) · [Claude Code’s MCP guide](https://code.claude.com/docs/en/mcp)
 

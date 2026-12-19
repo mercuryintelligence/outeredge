@@ -32,7 +32,7 @@ Use this page when your client cannot see Outeredge tools or the server does not
 
 ## Sign-in issues
 
-For a supported OAuth connection, your client opens the Outeredge sign-in in the browser. For other clients, follow the PAT example in [Connect a client](connect-a-client.md).
+During the beta, OAuth dynamic client registration is off, so browser sign-in through a self-registered client is not available. For API-key (PAT) setup in any client, follow [Connect a client](connect-a-client.md).
 
 ### Symptoms
 
@@ -42,10 +42,10 @@ For a supported OAuth connection, your client opens the Outeredge sign-in in the
 
 ### Fixes
 
-- Claude Code: run `/mcp`, select the Outeredge server, and choose **Authenticate** (or **Re-authenticate**).
-- Codex: check that `codex mcp list` shows `outeredge`. For the documented PAT setup, make sure `OUTEREDGE_MCP_TOKEN` is available to the Codex process and the token has not expired or been revoked. Packaged OAuth is not yet qualified.
-- Claude Code: if sign-in never returns to the terminal, close other apps that might hold local ports (for example a second sign-in in progress), then retry.
-- Claude Code: if you added the server by hand and sign-in keeps failing, remove it and install the Outeredge plugin instead (`/plugin install outeredge@outeredge`).
+- Claude Code: make sure `OUTEREDGE_MCP_TOKEN` is set to a scoped API key in the Claude Code process environment (the packaged plugin is configured to send it as a bearer header). Browser OAuth sign-in is not available during the beta (dynamic client registration is off); if you added the server by hand, use the [standalone setup](connect-a-client.md#other-mcp-clients).
+- Codex: check that `codex mcp list` shows `outeredge`. For the documented PAT setup, make sure `OUTEREDGE_MCP_TOKEN` is available to the Codex process and the token has not expired or been revoked. The packaged Codex plugin cannot authenticate yet; use this standalone PAT setup during the beta.
+- Claude Code: if calls still fail after setting the token, restart Claude Code so it picks up the environment variable, then re-check with `/mcp`.
+- Claude Code: if you added the server by hand without the bearer header, remove it and use the [standalone example](connect-a-client.md#other-mcp-clients), or install the Outeredge plugin (`/plugin install outeredge@outeredge`) with `OUTEREDGE_MCP_TOKEN` set.
 - Claude Desktop: open **Settings → Connectors**, disconnect Outeredge, and connect again.
 - Confirm your Outeredge account has access to Outeredge data.
 
