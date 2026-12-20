@@ -138,7 +138,7 @@ The services publish some fields whose names overlap or whose conventions differ
 7. Options selectors: front = earliest stored expiry, maybe a weekly; nth:N counts every expiry; YYYY-MM is the option's expiry month (ZN quarterlies expire the month before).
 8. Options "live" = latest due settlement, live until 22:30 CT the next trading day, not intraday IV.
 9. On weekends, freshness: fresh is relative to the closed market.
-10. The profile fields profile_type/day_type/open_type/texture/single_prints are not computed.
+10. The profile fields profile_type/day_type/open_type/single_prints are not computed.
 
 ### Public Finance
 

@@ -27,7 +27,7 @@ Outeredge uses AMT/Market Profile outputs to describe whether price is being acc
 
 ### How to use it
 
-Start with `get_amt_snapshot(symbol="...")` after `get_symbol_detail`. If price is above value, buyers are accepting higher prices. If price is below value, sellers are controlling the auction. If price is inside value, the market is two-sided.
+Start with `query_profiles` (snapshot operation) after `query_market` (symbol operation, the Market Card). If price is above value, buyers are accepting higher prices. If price is below value, sellers are controlling the auction. If price is inside value, the market is two-sided.
 
 ### Related workflow
 
@@ -44,11 +44,11 @@ Outeredge volatility tools help distinguish quiet balance from active trend, dis
 - `vol_adr_pct`: average daily range context.
 - `vol_switch_risk`: risk of regime transition.
 - `tick_compression`: compression/expansion in tick activity.
-- Market texture: efficiency ratio, rotation factor, texture score, trend quality.
+- Correlation regime labels from `query_correlations`.
 
 ### How to use it
 
-Use `get_volatility_metrics(symbols=[...])` and `get_market_texture(symbol)` after price/AMT. High volatility above value is different from high volatility inside value. The first can be directional acceptance; the second can be disorderly chop.
+Use `query_volatility` (symbols/detail/regime operations) after price/profiles. High volatility above value is different from high volatility inside value. The first can be directional acceptance; the second can be disorderly chop.
 
 ### Related workflow
 
@@ -76,7 +76,7 @@ The Liquidity Composite Index (LCI) summarises market liquidity across three pil
 
 ### How to use it
 
-Start with `get_market_snapshot()` or `get_lci_summary()`. Then drill into the pillar doing the work. A fiscal tax drain is not the same as monetary tightening or plumbing stress.
+Start with `query_public_finance_state` or `query_liquidity` (series `lci`). Then drill into the pillar doing the work. A fiscal tax drain is not the same as monetary tightening or plumbing stress.
 
 ### Related workflow
 
@@ -88,15 +88,15 @@ Outeredge separates Treasury futures curve structure from short-term interest-ra
 
 ### Curve tools
 
-- `get_curve_snapshot()` — all core Treasury ICS spreads.
-- `get_curve_analysis(spread_ids=[...])` — targeted spreads such as TUT, NOB, FIX.
-- `get_treasuries_bundle(price_format="fractional")` — futures complex plus curve enrichment.
+- `query_rates` (curve operation) — all core Treasury ICS spreads.
+- `query_rates` (curve_analysis operation) — targeted spreads such as TUT, NOB, FIX.
+- `query_market` (asset_class operation, `treasury`) — Treasury futures complex.
 
 ### STIR tools
 
-- `get_stir_bundle()` — SOFR/ZQ outrights and implied rates.
-- `get_stir_snapshot()` — calendar, butterfly, and EF spreads.
-- `get_stir_matrix()` — full SR3 calendar spread grid.
+- `query_rates` (stir operation) — calendar, butterfly, and EF spreads.
+- `query_market` (asset_class operation, `stir`) — SOFR/ZQ outrights and implied rates.
+- `query_rates` (stir_matrix operation) — full SR3 calendar spread grid (explicit contracts).
 
 ### How to read it
 
