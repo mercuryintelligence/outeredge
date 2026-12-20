@@ -17,13 +17,9 @@
 
 # Connect a client
 
-Outeredge connects your agents to market data, economic calendars, public finance data, and news and newsletter research through MCP. Use `https://mcp.outeredge.sh/mcp` with an approved Outeredge account.
+Outeredge connects your agents to market data, economic calendars, public finance data, and news and newsletter research through MCP. Connect to `https://mcp.outeredge.sh/mcp` and **sign in with OAuth** when your client supports it. With OAuth there is no key to create or store. Dynamic client registration (DCR) is on, so clients that support it register themselves. A scoped [API key](#create-an-api-key) is only a fallback for a client that cannot sign in with OAuth. During the beta, access is limited to approved Outeredge accounts.
 
-**Start with OAuth where it has been tested.** Use automatic registration (DCR) for [Hermes Agent](#hermes-agent) and the [other verified DCR clients](#more-clients-tested-with-oauth). For [Claude Desktop](#claude), use an API key. [ChatGPT](#chatgpt) and [Codex](#codex) also work with Outeredge OAuth; follow their specific sign-in steps below.
-
-**Prefer an API key, or using a different client?** Use the [standalone MCP setup](#other-mcp-clients) on any client that supports remote Streamable HTTP and bearer headers, including the clients above when they support manual bearer authentication. No plugin or skill is required.
-
-**Client setup:** [Agent Plugins bundle](#agent-plugins-bundle) · [ChatGPT](#chatgpt) · [Claude](#claude) · [Claude Code](#claude-code) · [Codex](#codex) · [Hermes Agent](#hermes-agent) · [More tested OAuth clients](#more-clients-tested-with-oauth) · [Grok Build](#grok-build) · [Other MCP clients](#other-mcp-clients)
+**Choose your client:** [Agent Plugins bundle](#agent-plugins-bundle) · [ChatGPT](#chatgpt) · [Claude](#claude) · [Claude Code](#claude-code) · [Codex](#codex) · [Hermes Agent](#hermes-agent) · [More tested OAuth clients](#more-clients-tested-with-oauth) · [Grok Build](#grok-build) · [Other MCP clients](#other-mcp-clients)
 
 ## ChatGPT
 
@@ -38,9 +34,10 @@ The private app was tested on Web and Desktop. It is not a public marketplace li
 For **Claude Desktop, claude.ai, and Cowork**, use a remote connector rather than Claude Desktop’s local MCP config file:
 
 1. Go to **Customize → Connectors → Add → Custom → Web**. Name the connector **Outeredge** and enter `https://mcp.outeredge.sh/mcp`.
-2. **For Claude Desktop, use API key → Authorization: Bearer.** Paste a [scoped Outeredge key](#create-an-api-key) without the `Bearer` prefix. Select **Add**, then enable Outeredge under **Connectors** and [check the connection](#check-the-connection).
+2. Keep the default **OAuth** sign-in. Leave the OAuth client ID and secret empty: Claude registers itself. Select **Add**, then **Connect**, and sign in to Outeredge in the browser window that opens.
+3. Enable Outeredge under **Connectors** in your conversation.
 
-Claude also offers **OAuth → Automatic registration (DCR)**. This is not a generally verified path for Claude: in a fresh Desktop setup, Outeredge rejected the app's callback before consent. If OAuth is declined, use the API-key path rather than retrying the same sign-in. Managed workspaces may require an administrator to add the connector first. [Claude's connector guide](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp)
+A managed workspace may require an administrator to add the connector first. Fallback, only if your Claude plan or workspace does not offer OAuth for custom connectors, or the OAuth sign-in is refused: under **Sign-in method** select **API key**, [create a scoped Outeredge API key](#create-an-api-key), select **Authorization: Bearer** under **Send as**, and paste the key without the `Bearer` prefix. [Claude’s connector guide](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp)
 
 ## Agent Plugins bundle
 
@@ -76,29 +73,33 @@ In Claude Code:
 /plugin install outeredge --marketplace mercuryintelligence/outeredge
 ```
 
-On earlier versions, run `/plugin marketplace add mercuryintelligence/outeredge`, then `/plugin install outeredge@outeredge`. Set `OUTEREDGE_MCP_TOKEN` to a [scoped API key](#create-an-api-key) in the Claude Code process environment before connecting: the packaged plugin is configured to send it as a bearer header. OAuth sign-in through dynamic client registration is also available in clients that support it (not yet tested end to end in Claude Code). For MCP without the skill, the [standalone setup](#other-mcp-clients) with an API key is supported as well.
+On earlier versions, run `/plugin marketplace add mercuryintelligence/outeredge`, then `/plugin install outeredge@outeredge`. Then sign in with OAuth: run `/mcp`, select **outeredge**, choose **Authenticate**, and finish the sign-in in your browser. The plugin ships a registered OAuth client and a local callback, so you need no API key and no environment variable. For MCP without the skill, add the server with the same registered OAuth client and sign in the same way:
+
+```sh
+claude mcp add --transport http --client-id 9d04ff0c-87ca-42e2-b269-c037f5046770 --callback-port 8766 outeredge https://mcp.outeredge.sh/mcp
+```
+
+Fallback only if OAuth sign-in is not possible on your machine: the [API-key setup](#other-mcp-clients) with a bearer header.
 
 [Claude Code’s marketplace guide](https://code.claude.com/docs/en/plugins/create-marketplace) · [Claude Code’s MCP guide](https://code.claude.com/docs/en/mcp)
 
 ### Codex
 
-**Install the marketplace plugin first** for the provisional skill and bundled MCP entry:
+To install the marketplace plugin and provisional skill:
 
 ```sh
 codex plugin marketplace add mercuryintelligence/outeredge
 codex plugin add outeredge@outeredge
 ```
 
-Use the bundled server’s OAuth prompt if shown, then [check the connection](#check-the-connection). We verified the plugin import separately from standalone OAuth. Do not configure a second server if the bundled server is already active.
-
-**Standalone alternative:** if you only want MCP, or your Codex surface cannot sign in to the bundled entry, use this instead of enabling that entry:
+Then sign in with OAuth: run `codex mcp login outeredge` and finish the sign-in in your browser. The packaged config carries no key. OAuth sign-in was verified in the Codex app on 2026-12-19; the `codex mcp login` path for the Codex CLI and plugin has not yet been tested end to end. For a standalone connection without the plugin, add the server by URL and sign in the same way:
 
 ```sh
 codex mcp add outeredge --url https://mcp.outeredge.sh/mcp
 codex mcp login outeredge
 ```
 
-For API-key setup, keep this standalone and set `OUTEREDGE_MCP_TOKEN` to a [scoped API key](#create-an-api-key) in the Codex process environment:
+Fallback only if OAuth sign-in is not possible: [create a scoped API key](#create-an-api-key), set `OUTEREDGE_MCP_TOKEN` in the Codex process environment, and add this to its `config.toml`:
 
 ```toml
 [mcp_servers.outeredge]
@@ -106,7 +107,7 @@ url = "https://mcp.outeredge.sh/mcp"
 bearer_token_env_var = "OUTEREDGE_MCP_TOKEN"
 ```
 
-[Codex MCP guide](https://learn.chatgpt.com/docs/extend/mcp?surface=cli)
+Use either the plugin or a standalone connection, not both. [Codex’s MCP guide](https://learn.chatgpt.com/docs/extend/mcp?surface=cli)
 
 ## Hermes Agent
 
@@ -139,16 +140,31 @@ Add `https://mcp.outeredge.sh/mcp` as a remote MCP server and sign in from the c
 
 ## Grok Build
 
-The Outeredge connection has not yet been tested end to end in Grok Build. Grok Build supports remote Streamable HTTP. For a manual API-key setup, create a [scoped API key](#create-an-api-key) and provide it to the Grok process as `OUTEREDGE_MCP_TOKEN`:
+**Install the plugin in Agents Window:** extract the [portable ZIP](#agent-plugins-bundle) into `~/.cursor/plugins/local` so the manifest is at `~/.cursor/plugins/local/outeredge/plugin.json`. Reload Grok Build and check that Customize shows the skill and MCP server. Local plugin imports must be allowed. This is the [documented Grok Build import path](https://docs.grok.com/build/agents-window/plugins#test-plugins-locally), not an independently verified Outeredge install or login.
+
+**Standalone MCP:** Grok Build supports remote Streamable HTTP. Add `https://mcp.outeredge.sh/mcp` and sign in with OAuth where Grok Build offers it. Fallback only if it does not: create a [scoped API key](#create-an-api-key) and provide it to the Grok process as `OUTEREDGE_MCP_TOKEN`:
 
 - **Terminal UI:** use the [TOML example](https://github.com/mercuryintelligence/outeredge/blob/main/examples/mcp/grok-build.toml) in `~/.grok/config.toml`, then check `/mcps`.
 - **Agents Window:** use the [JSON example](https://github.com/mercuryintelligence/outeredge/blob/main/examples/mcp/grok-build.json) in the MCP configuration available under **Customize**.
 
-These templates follow the official [Terminal UI](https://docs.grok.com/build/features/mcp-servers) and [Agents Window](https://docs.grok.com/build/agents-window/mcp) formats. [Grok Web](#more-clients-tested-with-oauth) is a separate, verified connection.
+These templates follow the official [Terminal UI](https://docs.grok.com/build/features/mcp-servers) and [Agents Window](https://docs.grok.com/build/agents-window/mcp) formats. [Grok Web](#more-clients-tested-with-oauth) has a separate, verified connection. Grok Web does not verify Grok Build or Grok Bot.
 
 ## Other MCP clients
 
-If your client supports remote Streamable HTTP and bearer headers, use a **scoped API key (PAT)** as an alternative to OAuth. Start from the snippet below or the [client-specific config examples](https://github.com/mercuryintelligence/outeredge/tree/main/examples/mcp). If your client supports remote MCP OAuth, you can also try signing in without a bearer header; support for remote MCP alone does not guarantee DCR. Choose one connection per client to avoid duplicate tools.
+Use **remote Streamable HTTP** with the URL only, and sign in with OAuth when the client asks. A client that supports MCP authorization discovers the sign-in from the server and registers itself (DCR is on):
+
+```json
+{
+  "mcpServers": {
+    "outeredge": {
+      "type": "http",
+      "url": "https://mcp.outeredge.sh/mcp"
+    }
+  }
+}
+```
+
+**Fallback for clients that cannot sign in with OAuth:** send a scoped API key as an **Authorization: Bearer** header. Start from the snippet below or the [client-specific config examples](https://github.com/mercuryintelligence/outeredge/tree/main/examples/mcp).
 
 ### Create an API key
 
@@ -156,7 +172,7 @@ If your client supports remote Streamable HTTP and bearer headers, use a **scope
 2. Select only the products this client needs and choose an expiry. A key cannot grant access beyond your account’s entitlements.
 3. Copy the personal access token (PAT) when it appears; it is shown only once. Use your client’s secret store or a supported environment variable. Never commit a key to your config.
 
-Example `.mcp.json` for clients using this format:
+Example `.mcp.json` with the API-key fallback, for clients using this format:
 
 ```json
 {
@@ -205,13 +221,13 @@ If your account or key has Market Data access, ask:
 
 > Use Outeredge only. Call `discover_market_data` with `section="domains"` and return one domain from the response.
 
-Check that the client used an Outeredge tool. If the server connects but the tool is missing, verify that the signed-in account or key includes Market Data. For more help, see [troubleshooting](https://docs.outeredge.sh/docs/platform-troubleshooting). For beta help, open an issue on [this repository](https://github.com/mercuryintelligence/outeredge/issues) or ask in the Discord beta `#problems-and-tips` channel (use `/issue` there to file it).
+Check that the client used an Outeredge tool. If the server connects but the tool is missing, verify that the signed-in account (or the fallback key) includes Market Data. For more help, see [troubleshooting](https://docs.outeredge.sh/docs/platform-troubleshooting). For beta help, open an issue on [this repository](https://github.com/mercuryintelligence/outeredge/issues) or ask in the Discord beta `#problems-and-tips` channel (use `/issue` there to file it).
 
 <!-- END: OUTEREDGE-CONNECTION-GUIDE -->
 
 ## About this repository
 
 - [Plugins and workflow skill source](plugins/outeredge/): manifests and the provisional skill shared by Claude Code and Codex.
-- [Client config examples](examples/mcp/): examples for Antigravity, Gemini CLI, Grok Build, Hermes Agent, OpenClaw and VS Code.
+- [Client config examples](examples/mcp/): OAuth examples (URL-only, and Claude Code with the registered client) first, then API-key fallback templates for Antigravity, Gemini CLI, Grok Build, Hermes Agent, OpenClaw and VS Code.
 - [Connection guide source](docs/connect-a-client.md): the shared Markdown for this README and the public documentation. Run `python3 scripts/sync-connection-guide.py` after editing it.
 - [Release process](RELEASING.md) · [Changelog](CHANGELOG.md) · [Report a bug](https://github.com/mercuryintelligence/outeredge/issues/new)

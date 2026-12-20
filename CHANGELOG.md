@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here.
 
+## [3.0.1]
+
+- OAuth sign-in is the default in every client again (PROGRAM-55). The Claude Code plugin restores its OAuth block (registered client, local callback 8766, scopes `openid offline_access`), so it signs in without an API key or `OUTEREDGE_MCP_TOKEN`; the version bump lets existing installs pick it up.
+- The connection guide, README, troubleshooting and MCP examples lead with OAuth sign-in for Claude, Claude Code, Codex, Hermes and other clients. A scoped API key is documented only as a fallback for clients that cannot sign in with OAuth.
+- CI requires the Claude plugin's OAuth block and forbids auth headers in both packaged configs.
+
 ## [3.0.0]
 
 - Introduce the `outeredge` marketplace, plugin, MCP server, and shared workflow skill for Claude Code and Codex.
