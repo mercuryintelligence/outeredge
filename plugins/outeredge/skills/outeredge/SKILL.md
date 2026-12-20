@@ -7,7 +7,7 @@ description: Route market, economic calendar, public finance, and news or newsle
 
 Outeredge is one MCP server with four service areas, all on the v2 tool names:
 
-1. **Market Data** — futures prices, per-symbol volatility regimes, AMT profiles, correlations, curve/STIR, candles, futures options. Start with `get_markets_guide`, then the `query_*` domain tools (`discover_market_data` is the canonical catalogue entry for structured workflows, formats, and examples).
+1. **Market Data** — futures prices, per-symbol volatility regimes, AMT profiles, correlations, curve/STIR, candles, futures options. Start with `get_markets_guide`, then the `query_*` domain tools (`discover_market_data` is the older catalogue entry point — `get_markets_guide` is preferred; only `discover_market_data` lists structured workflows, formats, and examples — and it is slated for removal under the tool-surface sibling work (REV section 6 / PROGRAM-38), so its remaining domains/symbols uses are transitional).
 2. **Econ Data** — economic calendar, released actuals versus consensus, official history, data quality, event risk. Start with `discover_economic_data`.
 3. **Darth Feedor** — live squawks, rolling context, articles/newsletters, progressive search, research docs. Start with `get_news_guide`.
 4. **PubFinance** — LCI, Fed liquidity, fiscal flows, repo/RRP, reference rates, dealers, settlement fails, TIC, debt. Start with `discover_public_finance`.
@@ -259,7 +259,7 @@ There is no code-execution tool: join across services with sequential calls and 
 | Tool | Use |
 |---|---|
 | `get_markets_guide` | Operating guide and catalogue sections (domains, fields, freshness, examples). |
-| `discover_market_data` | Discovery: domains, workflows, symbols, fields, freshness, examples. |
+| `discover_market_data` | Older catalogue entry point (`get_markets_guide` preferred): domains, symbols, fields, freshness, plus structured workflows, formats, and examples unique to this tool. Slated for removal (REV section 6 / PROGRAM-38); remaining uses transitional. |
 | `query_market` | Overview, asset_class, and symbol (Market Card) operations. |
 | `query_volatility` | Volatility levels, percentiles, per-symbol regime. |
 | `query_correlations` | Summary / matrix / pairs / history correlations and regime labels. |

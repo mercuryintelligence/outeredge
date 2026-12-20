@@ -21,7 +21,7 @@ All four are served by one MCP endpoint, `https://mcp.outeredge.sh/mcp`. Your ac
 
 | Domain | What it covers |
 |---|---|
-| Market Data | Cross-asset futures snapshots, bundles, AMT, volatility, market texture, curve/STIR spreads, candles, futures options, correlations, and sandboxed cross-domain Python analysis. |
+| Market Data | Cross-asset futures snapshots by complex, single-instrument Market Cards, AMT profiles, per-symbol volatility and correlations, Treasury curve/STIR spreads, candles, futures options, and stored studies. |
 | Econ Data | Calendar events with actual/forecast/previous values, BLS/BEA history, economic-history catalog, and data-quality diagnostics. |
 | Darth Feedor | Live squawks, rolling topic context, newsletter/media articles, article bullets, full article detail, article graph, progressive search, archive search, aggregation, and research docs. |
 | PubFinance | Liquidity Composite Index, fiscal daily/weekly flows, Fed balance sheet/liquidity, reference rates, repo/RRP, Treasury operations, dealers, fails, TIC, debt, and freshness. |

@@ -14,8 +14,8 @@ Allowlist provenance (verified from source docstrings/registrations, short SHAs)
   CANONICAL_TOOL_NAMES includes discover_market_data and
   check_market_data_health but NOT the older guide entry point (superseded
   by get_markets_guide per its docstring), so that name is excluded here;
-  discover_market_data is retained as canonical catalogue entry, while
-  get_markets_guide is the primary guide entry:
+  discover_market_data is retained (CANONICAL_TOOL_NAMES) as the older
+  catalogue entry point, while get_markets_guide is the preferred guide entry:
   discover_market_data, query_market, query_volatility, query_correlations,
   query_rates, query_options, query_candles, query_profiles, query_studies,
   check_market_data_health, check_markets_health, get_markets_guide.
@@ -60,6 +60,7 @@ TARGETS = [
     "docs/workflows.md",
     "docs/concepts.md",
     "docs/troubleshooting.md",
+    "docs/quickstart.md",
 ]
 
 # Live v2 tool allowlist (see provenance in module docstring).
