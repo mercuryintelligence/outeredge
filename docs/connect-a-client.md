@@ -1,8 +1,12 @@
 # Connect a client
 
-Outeredge connects your agents to market data, economic calendars, public finance data, and news and newsletter research through MCP. Connect to `https://mcp.outeredge.sh/mcp` with a scoped API key, or sign in with OAuth: dynamic client registration (DCR) is on, so clients that support it can register a client and sign you in natively. During the beta, access is limited to approved Outeredge accounts.
+Outeredge connects your agents to market data, economic calendars, public finance data, and news and newsletter research through MCP. Use `https://mcp.outeredge.sh/mcp` with an approved Outeredge account.
 
-**Choose your client:** [ChatGPT](#chatgpt) · [Claude](#claude) · [Claude Code](#claude-code) · [Codex](#codex) · [Hermes Agent](#hermes-agent) · [Grok Build (not yet tested)](#grok-build) · [Other MCP clients](#other-mcp-clients)
+**Start with OAuth on a client verified with Outeredge.** [Hermes Agent](#hermes-agent), [OpenCode CLI, GitHub Copilot CLI, Goose, and Grok Web](#more-clients-tested-with-oauth) have completed automatic registration (DCR) and a real tool call. [ChatGPT](#chatgpt) uses the private app's OAuth connection, not the same DCR setup.
+
+**Prefer an API key, or using a different client?** Use the [standalone MCP setup](#other-mcp-clients) on any client that supports remote Streamable HTTP and bearer headers, including the clients above when they support manual bearer authentication. No plugin or skill is required.
+
+**Client setup:** [ChatGPT](#chatgpt) · [Claude](#claude) · [Claude Code](#claude-code) · [Codex](#codex) · [Hermes Agent](#hermes-agent) · [More tested OAuth clients](#more-clients-tested-with-oauth) · [Grok Build](#grok-build) · [Other MCP clients](#other-mcp-clients)
 
 ## ChatGPT
 
@@ -17,10 +21,10 @@ The private app was tested on Web and Desktop. It is not a public marketplace li
 For **Claude Desktop, claude.ai, and Cowork**, use a remote connector rather than Claude Desktop’s local MCP config file:
 
 1. Go to **Customize → Connectors → Add → Custom → Web**. Name the connector **Outeredge** and enter `https://mcp.outeredge.sh/mcp`.
-2. Under **Sign-in method**, select **API key** (OAuth through dynamic registration is also available where your plan offers it). [Create a scoped Outeredge API key](#create-an-api-key).
-3. Under **Send as**, select **Authorization: Bearer** and paste the key without the `Bearer` prefix. Select **Add**, then enable Outeredge under **Connectors** in your conversation.
+2. If available, choose **OAuth → Automatic registration (DCR)** rather than Claude's published identity (CIMD). This does not require entering a client ID or secret. Anthropic supports this path; the Outeredge flow is not yet verified end to end on these Claude surfaces.
+3. If you prefer a key, or OAuth is unavailable, choose **API key → Authorization: Bearer** and paste a [scoped Outeredge key](#create-an-api-key) without the `Bearer` prefix. Select **Add**, then enable Outeredge under **Connectors** in your conversation.
 
-A managed workspace may require an administrator to add the connector first. The API key path does not require an OAuth client ID or secret. OAuth through dynamic client registration is on for clients that support it; where your Claude plan or workspace does not offer OAuth for custom connectors, use the API key path above. [Claude’s connector guide](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp)
+Managed workspaces may require an administrator to add the connector first. [Claude's connector guide](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp)
 
 ## Plugins
 
@@ -59,15 +63,27 @@ Use either the plugin or a standalone connection, not both. [Codex’s MCP guide
 
 ## Hermes Agent
 
-Create a [scoped API key](#create-an-api-key), then run:
+**Recommended: OAuth with automatic registration.** In your Hermes `config.yaml`, add this entry under `mcp_servers` (merge it into the existing map if there is one):
 
-```sh
-hermes mcp add outeredge --url https://mcp.outeredge.sh/mcp
+```yaml
+mcp_servers:
+  outeredge:
+    url: https://mcp.outeredge.sh/mcp
+    auth: oauth
+    oauth:
+      cimd: false
 ```
 
-When prompted for authentication, choose bearer-token authentication and paste the key. Hermes stores the token separately from its YAML configuration. Start a new chat or run `/reload mcp`, then [check the connection](#check-the-connection).
+Start Hermes or run `/reload mcp`, complete browser sign-in, and [check the connection](#check-the-connection). Automatic registration, a real tool call, and refresh after expiry without another login were verified in Hermes 1.0.7. For key-based setup instead, run `hermes mcp add outeredge --url https://mcp.outeredge.sh/mcp`, choose bearer-token authentication and supply a [scoped API key](#create-an-api-key). [Hermes MCP guide](https://hermesagent.com/docs/user-guide/features/mcp)
 
-Hermes signs in natively with OAuth through dynamic client registration (DCR is on server-side), including refresh after the access token expires, which needs no browser. Or use the API key above. [Hermes MCP guide](https://hermesagent.com/docs/user-guide/features/mcp)
+## More clients tested with OAuth
+
+Add `https://mcp.outeredge.sh/mcp` as a remote MCP server and sign in from the client. Where the client offers a choice, use automatic registration (DCR), not a manually registered client ID. After approving the connection, [run a test call](#check-the-connection).
+
+- **OpenCode CLI:** add a remote server and use `opencode mcp auth outeredge` if it prompts for authentication. Login, a tool call and refresh were verified. [OpenCode MCP guide](https://opencode.ai/docs/mcp-servers)
+- **GitHub Copilot CLI:** use `/mcp add`, choose HTTP and enter the URL without a bearer header. Sign in if prompted. Login, a tool call and reconnection were verified; refresh itself was not measured. This does not verify the VS Code editor integration. [Copilot CLI MCP guide](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-mcp-servers)
+- **Goose:** add a remote Streamable HTTP extension in Goose and follow its OAuth prompt. Login, a tool call and refresh were verified. [Goose extensions guide](https://block.github.io/goose/docs/getting-started/using-extensions/)
+- **Grok Web:** add Outeredge as a custom connector and complete sign-in. Login and a tool call were verified. This is separate from Grok Build and Grok Bot. [Grok connectors guide](https://docs.grok.com/grok/connectors)
 
 ## Grok Build
 
@@ -76,11 +92,11 @@ The Outeredge connection has not yet been tested end to end in Grok Build. Grok 
 - **Terminal UI:** use the [TOML example](https://github.com/mercuryintelligence/outeredge/blob/main/examples/mcp/grok-build.toml) in `~/.grok/config.toml`, then check `/mcps`.
 - **Agents Window:** use the [JSON example](https://github.com/mercuryintelligence/outeredge/blob/main/examples/mcp/grok-build.json) in the MCP configuration available under **Customize**.
 
-These templates follow the official [Terminal UI](https://docs.grok.com/build/features/mcp-servers) and [Agents Window](https://docs.grok.com/build/agents-window/mcp) formats. [Grok chat custom connectors](https://docs.grok.com/grok/connectors) are separate and have not yet been qualified for Outeredge.
+These templates follow the official [Terminal UI](https://docs.grok.com/build/features/mcp-servers) and [Agents Window](https://docs.grok.com/build/agents-window/mcp) formats. [Grok Web](#more-clients-tested-with-oauth) is a separate, verified connection.
 
 ## Other MCP clients
 
-Use **remote Streamable HTTP** with an **Authorization: Bearer** header. Start from the snippet below or the [client-specific config examples](https://github.com/mercuryintelligence/outeredge/tree/main/examples/mcp). Client support for remote MCP does not imply support for the same OAuth flow.
+If your client supports remote Streamable HTTP and bearer headers, use a **scoped API key (PAT)** as an alternative to OAuth. Start from the snippet below or the [client-specific config examples](https://github.com/mercuryintelligence/outeredge/tree/main/examples/mcp). If your client supports remote MCP OAuth, you can also try signing in without a bearer header; support for remote MCP alone does not guarantee DCR. Choose one connection per client to avoid duplicate tools.
 
 ### Create an API key
 
