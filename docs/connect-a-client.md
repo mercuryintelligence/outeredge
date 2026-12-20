@@ -2,7 +2,7 @@
 
 Outeredge connects your agents to market data, economic calendars, public finance data, and news and newsletter research through MCP. Use `https://mcp.outeredge.sh/mcp` with an approved Outeredge account.
 
-**Start with OAuth where it has been tested.** Use automatic registration (DCR) for the [Claude remote connector](#claude), [Hermes Agent](#hermes-agent), and the [other verified DCR clients](#more-clients-tested-with-oauth). [ChatGPT](#chatgpt) and [Codex](#codex) also work with Outeredge OAuth; follow their specific sign-in steps below.
+**Start with OAuth where it has been tested.** Use automatic registration (DCR) for [Hermes Agent](#hermes-agent) and the [other verified DCR clients](#more-clients-tested-with-oauth). For [Claude Desktop](#claude), use an API key. [ChatGPT](#chatgpt) and [Codex](#codex) also work with Outeredge OAuth; follow their specific sign-in steps below.
 
 **Prefer an API key, or using a different client?** Use the [standalone MCP setup](#other-mcp-clients) on any client that supports remote Streamable HTTP and bearer headers, including the clients above when they support manual bearer authentication. No plugin or skill is required.
 
@@ -21,10 +21,9 @@ The private app was tested on Web and Desktop. It is not a public marketplace li
 For **Claude Desktop, claude.ai, and Cowork**, use a remote connector rather than Claude Desktop’s local MCP config file:
 
 1. Go to **Customize → Connectors → Add → Custom → Web**. Name the connector **Outeredge** and enter `https://mcp.outeredge.sh/mcp`.
-2. Choose **OAuth → Automatic registration (DCR)** (also shown as **Register automatically**), then sign in to Outeredge. This has been tested with the Claude remote connector. It uses no manual client ID or secret. Do not select Claude's published identity (CIMD) for this flow.
-3. If you prefer a key, or OAuth is unavailable, choose **API key → Authorization: Bearer** and paste a [scoped Outeredge key](#create-an-api-key) without the `Bearer` prefix. Select **Add**, then enable Outeredge under **Connectors** in your conversation.
+2. **For Claude Desktop, use API key → Authorization: Bearer.** Paste a [scoped Outeredge key](#create-an-api-key) without the `Bearer` prefix. Select **Add**, then enable Outeredge under **Connectors** and [check the connection](#check-the-connection).
 
-Managed workspaces may require an administrator to add the connector first. [Claude's connector guide](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp)
+Claude also offers **OAuth → Automatic registration (DCR)**. This is not a generally verified path for Claude: in a fresh Desktop setup, Outeredge rejected the app's callback before consent. If OAuth is declined, use the API-key path rather than retrying the same sign-in. Managed workspaces may require an administrator to add the connector first. [Claude's connector guide](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp)
 
 ## Plugins
 
