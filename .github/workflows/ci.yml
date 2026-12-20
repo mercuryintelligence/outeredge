@@ -46,8 +46,9 @@ jobs:
           run_package=false
           while IFS= read -r path; do
             case "$path" in
-              README.md|docs/connect-a-client.md|examples/mcp/*|plugins/*|.claude-plugin/*|.agents/plugins/*|skills/*|scripts/*|.github/workflows/*) run_package=true ;;
-              *.md|docs/*|.beads/*|.specialists/*|.xtrm/*|.claude/skills/*) ;;
+              README.md|docs/connect-a-client.md|docs/harnesses.json|examples/mcp/*|plugins/*|.claude-plugin/*|.agents/plugins/*|skills/*|scripts/*|.github/workflows/*) run_package=true ;;
+              .claude/skills/*|.agents/skills/*) run_package=true ;; # internal skills must stay hidden from npx skills
+              *.md|docs/*|.beads/*|.specialists/*|.xtrm/*) ;;
               *) run_package=true ;; # unknown fails safe
             esac
           done < changed.txt
@@ -64,6 +65,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
       - name: Validate plugin manifests
         run: |
@@ -111,6 +113,13 @@ jobs:
           if (!fs.existsSync(`${root}/skills/outeredge/SKILL.md`)) fail('outeredge skill missing from plugin');
           console.log(`validated plugin outeredge ${claudePlugin.version}`);
           NODE
+      - name: Package files match plugins/outeredge (manifests, client table, internal skills)
+        run: python3 scripts/build-packages.py --check
+      - name: Plugin version raised when the plugin changed
+        if: github.event_name == 'pull_request'
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: python3 scripts/build-packages.py --bump-base "$PR_BASE_SHA"
       - name: README connection guide matches source
         run: |
           python3 scripts/sync-connection-guide.test.py

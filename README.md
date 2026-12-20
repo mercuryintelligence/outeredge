@@ -21,6 +21,33 @@ Outeredge connects your agents to market data, economic calendars, public financ
 
 **Choose your client:** [ChatGPT](#chatgpt) · [Claude](#claude) · [Claude Code](#claude-code) · [Codex](#codex) · [Hermes Agent](#hermes-agent) · [Grok Build (not yet tested)](#grok-build) · [Other MCP clients](#other-mcp-clients)
 
+## Install and update
+
+OAuth sign-in is the default in every client below; an API key is only a fallback. Plugins and skills install from this repository, so updates come from GitHub. **Verified** means we tested the OAuth sign-in end to end in that client on the date shown.
+
+<!-- BEGIN: CLIENT-TABLE (generated from docs/harnesses.json by scripts/build-packages.py) -->
+
+| Client | Install | Update | OAuth sign-in | Last verified |
+| --- | --- | --- | --- | --- |
+| [ChatGPT](#chatgpt) (Web, Desktop) | Private **Outer Edge** app: **Settings → Apps → Connect** | Hosted, nothing to update | Verified (Web, and Desktop on Fedora) | 2026-12-19 |
+| [Claude](#claude) (claude.ai, Desktop, Cowork) | **Customize → Connectors → Add → Custom → Web** with the URL; skill: upload the [skill ZIP](https://github.com/mercuryintelligence/outeredge/raw/refs/heads/main/skills/outeredge.zip) | Connector: hosted. Skill: upload the new ZIP | Supported by the client, not yet tested with Outeredge | Not yet |
+| [Claude Code](#claude-code) | `/plugin install outeredge --marketplace mercuryintelligence/outeredge`, then `/mcp` → **Authenticate** | Turn on auto-update in `/plugin` → **Marketplaces**, or run `/plugin marketplace update outeredge` | Supported by the client, not yet tested with Outeredge | Not yet |
+| [Codex](#codex) app | Outeredge plugin from the `mercuryintelligence/outeredge` marketplace, then **Authenticate** | `codex plugin marketplace upgrade outeredge` | Verified (Codex app, version not recorded) | 2026-12-19 |
+| [Codex](#codex) CLI | `codex plugin marketplace add mercuryintelligence/outeredge`, `codex plugin add outeredge@outeredge`, `codex mcp login outeredge` | `codex plugin marketplace upgrade outeredge` | Supported by the client, not yet tested with Outeredge | Not yet |
+| [Hermes Agent](#hermes-agent) | `hermes mcp add outeredge --url https://mcp.outeredge.sh/mcp --auth oauth`; skill: `hermes skills install mercuryintelligence/outeredge/plugins/outeredge/skills/outeredge` | MCP: nothing to update. Skill: `hermes skills update` | Verified (Hermes v1.0.7, MCP only) | 2026-12-19 |
+| GitHub Copilot CLI | `copilot plugin install mercuryintelligence/outeredge:plugins/outeredge` | `copilot plugin update outeredge` | Supported by the client, not yet tested with Outeredge | Not yet |
+| VS Code (Copilot) | Open `vscode://chat-plugin/install?source=mercuryintelligence%2Fouteredge&plugin=outeredge`, then **Authenticate** on the server | **Chat: Update Plugins** | Supported by the client, not yet tested with Outeredge | Not yet |
+| [Grok Build](#grok-build) | Add the URL under **Customize** (Agents Window) or in `~/.grok/config.toml`; skill: [generic route](#add-the-skill) | Skill: `DISABLE_TELEMETRY=1 npx skills update` | Supported by the client, not yet tested with Outeredge | Not yet |
+| Gemini CLI | Add the URL as an `httpUrl` MCP server, then `/mcp auth outeredge`; skill: [generic route](#add-the-skill) | Skill: `DISABLE_TELEMETRY=1 npx skills update` | Supported by the client, not yet tested with Outeredge | Not yet |
+| OpenCode | Add the URL as a `remote` MCP server, then `opencode mcp auth outeredge`; skill: [generic route](#add-the-skill) | Skill: `DISABLE_TELEMETRY=1 npx skills update` | Supported by the client, not yet tested with Outeredge | Not yet |
+| Devin CLI | `devin plugins install mercuryintelligence/outeredge#plugins/outeredge`, then `devin mcp login` | `devin plugins update outeredge` | Supported by the client, not yet tested with Outeredge | Not yet |
+| Kiro | **Powers → Add Custom Power → Import power from a repository URL** with `https://github.com/mercuryintelligence/outeredge/tree/main/plugins/outeredge` | **Check for updates**, then **Install updates** | Supported by the client, not yet tested with Outeredge | Not yet |
+| OpenClaw | `openclaw plugins install outeredge --marketplace mercuryintelligence/outeredge`, then `openclaw mcp login outeredge` | `openclaw plugins update outeredge` | Supported by the client, not yet tested with Outeredge | Not yet |
+| OpenHands | Plugin source `github:mercuryintelligence/outeredge/plugins/outeredge` | Reinstall, or pin a `ref` | Supported by the client, not yet tested with Outeredge | Not yet |
+| [Any other agent](#other-mcp-clients) (Antigravity, Pi, Amp, …) | Add the URL as a remote MCP server and sign in; skill: [generic route](#add-the-skill) | Skill: `DISABLE_TELEMETRY=1 npx skills update` | Depends on the client | Not yet |
+
+<!-- END: CLIENT-TABLE -->
+
 ## ChatGPT
 
 **Web:** If the private **Outer Edge** app is available to your ChatGPT account or workspace, open it in **Settings → Apps**, choose **Connect**, and sign in to Outeredge. Select **Outer Edge** in a chat and [check the connection](#check-the-connection).
@@ -57,6 +84,8 @@ On earlier versions, run `/plugin marketplace add mercuryintelligence/outeredge`
 claude mcp add --transport http --client-id 9d04ff0c-87ca-42e2-b269-c037f5046770 --callback-port 8766 outeredge https://mcp.outeredge.sh/mcp
 ```
 
+**Updates:** Claude Code does not update third-party marketplaces automatically unless you turn it on. Turn on auto-update for **outeredge** in `/plugin` → **Marketplaces**, or run `/plugin marketplace update outeredge`.
+
 Fallback only if OAuth sign-in is not possible on your machine: the [API-key setup](#other-mcp-clients) with a bearer header.
 
 [Claude Code’s marketplace guide](https://code.claude.com/docs/en/plugins/create-marketplace) · [Claude Code’s MCP guide](https://code.claude.com/docs/en/mcp)
@@ -85,7 +114,7 @@ url = "https://mcp.outeredge.sh/mcp"
 bearer_token_env_var = "OUTEREDGE_MCP_TOKEN"
 ```
 
-Use either the plugin or a standalone connection, not both. [Codex’s MCP guide](https://learn.chatgpt.com/docs/extend/mcp?surface=cli)
+To update the plugin, run `codex plugin marketplace upgrade outeredge`. Use either the plugin or a standalone connection, not both. [Codex’s MCP guide](https://learn.chatgpt.com/docs/extend/mcp?surface=cli)
 
 ## Hermes Agent
 
@@ -96,6 +125,8 @@ hermes mcp add outeredge --url https://mcp.outeredge.sh/mcp
 ```
 
 When prompted for authentication, choose **OAuth** and sign in to Outeredge in the browser. Hermes registers itself through dynamic client registration and refreshes the access token on its own, without a browser. This path was verified in production with Hermes v1.0.7 on 2026-12-19, including a token refresh after a real expiry. Start a new chat or run `/reload mcp`, then [check the connection](#check-the-connection).
+
+To add the Outeredge skill, run `hermes skills install mercuryintelligence/outeredge/plugins/outeredge/skills/outeredge`. Update it with `hermes skills update`.
 
 Fallback only if OAuth sign-in is not possible: create a [scoped API key](#create-an-api-key), choose bearer-token authentication at the prompt, and paste the key. Hermes stores the token separately from its YAML configuration. [Hermes MCP guide](https://hermesagent.com/docs/user-guide/features/mcp)
 
@@ -124,6 +155,16 @@ Use **remote Streamable HTTP** with the URL only, and sign in with OAuth when th
 ```
 
 **Fallback for clients that cannot sign in with OAuth:** send a scoped API key as an **Authorization: Bearer** header. Start from the snippet below or the [client-specific config examples](https://github.com/mercuryintelligence/outeredge/tree/main/examples/mcp).
+
+### Add the skill
+
+The Outeredge skill helps your agent choose the right Outeredge tools. It is optional and grants no data access. For an agent without an Outeredge plugin, install it from this repository with the [skills CLI](https://skills.sh/docs/cli) (needs Node.js):
+
+```sh
+DISABLE_TELEMETRY=1 npx skills add mercuryintelligence/outeredge --skill outeredge -g
+```
+
+`-g` installs it for your user in every project; leave it out to install it in the current project only. The CLI finds your agents, or name one with `-a`, for example `-a gemini-cli`. Updates are not automatic: run `DISABLE_TELEMETRY=1 npx skills update` to get the latest version. `DISABLE_TELEMETRY=1` stops the CLI from reporting the install to skills.sh.
 
 ### Create an API key
 
