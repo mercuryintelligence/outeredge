@@ -70,7 +70,7 @@ codex plugin marketplace add mercuryintelligence/outeredge
 codex plugin add outeredge@outeredge
 ```
 
-Then sign in with OAuth: run `codex mcp login outeredge` and finish the sign-in in your browser. The packaged config carries no key. For a standalone connection without the plugin, add the server by URL and sign in the same way:
+Then sign in with OAuth: run `codex mcp login outeredge` and finish the sign-in in your browser. The packaged config carries no key. OAuth sign-in was verified in the Codex app on 2026-12-19; the `codex mcp login` path for the Codex CLI and plugin has not yet been tested end to end. For a standalone connection without the plugin, add the server by URL and sign in the same way:
 
 ```sh
 codex mcp add outeredge --url https://mcp.outeredge.sh/mcp
@@ -95,7 +95,7 @@ Run:
 hermes mcp add outeredge --url https://mcp.outeredge.sh/mcp
 ```
 
-When prompted for authentication, choose **OAuth** and sign in to Outeredge in the browser. Hermes registers itself through dynamic client registration and refreshes the access token on its own, without a browser. Start a new chat or run `/reload mcp`, then [check the connection](#check-the-connection).
+When prompted for authentication, choose **OAuth** and sign in to Outeredge in the browser. Hermes registers itself through dynamic client registration and refreshes the access token on its own, without a browser. This path was verified in production with Hermes v1.0.7 on 2026-12-19, including a token refresh after a real expiry. Start a new chat or run `/reload mcp`, then [check the connection](#check-the-connection).
 
 Fallback only if OAuth sign-in is not possible: create a [scoped API key](#create-an-api-key), choose bearer-token authentication at the prompt, and paste the key. Hermes stores the token separately from its YAML configuration. [Hermes MCP guide](https://hermesagent.com/docs/user-guide/features/mcp)
 
