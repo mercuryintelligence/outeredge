@@ -1,0 +1,17 @@
+{"tool": "query_economic_calendar", "reject": {"request": {"window": "this_week", "start_date": "2026-12-01"}}, "accept": {"request": {"window": "this_week", "limit": 1}}}
+{"tool": "query_economic_history", "reject": {"request": {"operation": "catalog", "start_date": "2026-12-01"}}, "accept": {"request": {"operation": "catalog", "query": "CPI", "source": "BLS", "limit": 1}}}
+{"tool": "query_economic_quality", "reject": {"request": {"operation": "detail"}}, "accept": {"request": {"operation": "detail", "status": "error", "source": "FRED", "limit": 1}}}
+{"tool": "query_economic_releases", "reject": {"request": {"operation": "record", "release_keys": ["US:us_cpi_headline_mom:M:2026-08:1"]}}, "accept": {"request": {"operation": "record", "release_key": "US:us_cpi_headline_mom:M:2026-08:1"}}}
+{"tool": "query_market", "reject": {"request": {"operation": "symbol", "symbol": "ESc1", "symbols": ["ESc1"]}}, "accept": {"request": {"operation": "symbol", "symbol": "ESc1"}}}
+{"tool": "query_options", "reject": {"request": {"operation": "exposure", "root": "ES", "strike_min": 4000}}, "accept": {"request": {"operation": "exposure", "root": "ES", "strike_min": 4000, "strike_max": 4100}}}
+{"tool": "query_rates", "reject": {"request": {"operation": "stir", "spread_types": ["foo"]}}, "accept": {"request": {"operation": "stir", "spread_types": ["calendar_1q"], "limit": 1}}}
+{"tool": "query_correlations", "reject": {"request": {"operation": "matrix", "symbols": ["ESc1", "ZNc1"], "universe": "core"}}, "accept": {"request": {"operation": "matrix", "symbols": ["ESc1", "ZNc1"]}}}
+{"tool": "query_liquidity", "reject": {"request": {"series": "rrp"}}, "accept": {"request": {"operation": "latest", "series": "rrp"}}}
+{"tool": "query_fiscal", "reject": {"request": {"operation": "latest", "limit": 1}}, "accept": {"request": {"operation": "latest"}}}
+{"tool": "query_treasury_debt", "reject": {"request": {"operation": "debt", "fields": ["total_foreign_inflows_b"]}}, "accept": {"request": {"operation": "tic_flows", "fields": ["total_foreign_inflows_b"]}}}
+{"tool": "query_treasury_auctions", "reject": {"request": {"operation": "calendar-proxy", "series": "tips"}}, "accept": {"request": {"operation": "results", "series": "tips"}}}
+{"tool": "list_articles", "reject": {"format": "csv"}, "accept": {"format": "json"}}
+{"tool": "list_articles", "reject": {"view": "analytical", "limit": 21}, "accept": {"view": "analytical", "limit": 20}}
+{"tool": "get_research", "reject": {"view": "analytical", "limit": 11}, "accept": {"view": "analytical", "limit": 10}}
+{"tool": "get_squawk_context", "reject": {"mode": "history", "view": "full"}, "accept": {"mode": "history", "view": "key_data"}}
+{"tool": "get_squawks", "reject": {"hours_back": 8, "query": " "}, "accept": {"hours_back": 8, "query": "SOFR"}}
