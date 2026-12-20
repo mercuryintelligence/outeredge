@@ -43,7 +43,7 @@ OAuth sign-in is the default in every client: add the URL and sign in; clients r
 ### Fixes
 
 - Claude Code: run `/mcp`, select **outeredge**, and choose **Authenticate** (or **Re-authenticate**) to sign in again with OAuth. Update the plugin first (`/plugin update outeredge@outeredge`) if an older install sends an `Authorization` header: the current plugin signs in with OAuth and needs no `OUTEREDGE_MCP_TOKEN`.
-- Claude Code: if you added the server by hand with a bearer header you no longer use, remove it and add it again by URL (`claude mcp add --transport http outeredge https://mcp.outeredge.sh/mcp`), then sign in with OAuth.
+- Claude Code: if you added the server by hand with a bearer header you no longer use, remove it and add it again with the registered OAuth client (`claude mcp add --transport http --client-id 9d04ff0c-87ca-42e2-b269-c037f5046770 --callback-port 8766 outeredge https://mcp.outeredge.sh/mcp`), then sign in with OAuth.
 - Codex: check that `codex mcp list` shows `outeredge`, then run `codex mcp login outeredge` to sign in again with OAuth. If you use the API-key fallback, make sure `OUTEREDGE_MCP_TOKEN` is available to the Codex process and has not expired or been revoked.
 - API-key fallback in any client: restart the client after setting the token so it picks up the environment variable.
 - Claude Desktop: open **Settings → Connectors**, disconnect Outeredge, and connect again.

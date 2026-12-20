@@ -37,7 +37,7 @@ For **Claude Desktop, claude.ai, and Cowork**, use a remote connector rather tha
 2. Keep the default **OAuth** sign-in. Leave the OAuth client ID and secret empty: Claude registers itself. Select **Add**, then **Connect**, and sign in to Outeredge in the browser window that opens.
 3. Enable Outeredge under **Connectors** in your conversation.
 
-A managed workspace may require an administrator to add the connector first. Fallback, only if your Claude plan or workspace does not offer OAuth for custom connectors: under **Sign-in method** select **API key**, [create a scoped Outeredge API key](#create-an-api-key), select **Authorization: Bearer** under **Send as**, and paste the key without the `Bearer` prefix. [Claude’s connector guide](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp)
+A managed workspace may require an administrator to add the connector first. Fallback, only if your Claude plan or workspace does not offer OAuth for custom connectors, or the OAuth sign-in is refused: under **Sign-in method** select **API key**, [create a scoped Outeredge API key](#create-an-api-key), select **Authorization: Bearer** under **Send as**, and paste the key without the `Bearer` prefix. [Claude’s connector guide](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp)
 
 ## Plugins
 
@@ -51,10 +51,10 @@ In Claude Code:
 /plugin install outeredge --marketplace mercuryintelligence/outeredge
 ```
 
-On earlier versions, run `/plugin marketplace add mercuryintelligence/outeredge`, then `/plugin install outeredge@outeredge`. Then sign in with OAuth: run `/mcp`, select **outeredge**, choose **Authenticate**, and finish the sign-in in your browser. The plugin ships a registered OAuth client and a local callback, so you need no API key and no environment variable. For MCP without the skill, add the server by URL and sign in the same way:
+On earlier versions, run `/plugin marketplace add mercuryintelligence/outeredge`, then `/plugin install outeredge@outeredge`. Then sign in with OAuth: run `/mcp`, select **outeredge**, choose **Authenticate**, and finish the sign-in in your browser. The plugin ships a registered OAuth client and a local callback, so you need no API key and no environment variable. For MCP without the skill, add the server with the same registered OAuth client and sign in the same way:
 
 ```sh
-claude mcp add --transport http outeredge https://mcp.outeredge.sh/mcp
+claude mcp add --transport http --client-id 9d04ff0c-87ca-42e2-b269-c037f5046770 --callback-port 8766 outeredge https://mcp.outeredge.sh/mcp
 ```
 
 Fallback only if OAuth sign-in is not possible on your machine: the [API-key setup](#other-mcp-clients) with a bearer header.
@@ -70,7 +70,7 @@ codex plugin marketplace add mercuryintelligence/outeredge
 codex plugin add outeredge@outeredge
 ```
 
-Then sign in with OAuth: run `codex mcp login outeredge` and finish the sign-in in your browser (the Codex app offers the same sign-in when you install the plugin). The packaged config carries no key. For a standalone connection without the plugin, add the server by URL and sign in the same way:
+Then sign in with OAuth: run `codex mcp login outeredge` and finish the sign-in in your browser. The packaged config carries no key. For a standalone connection without the plugin, add the server by URL and sign in the same way:
 
 ```sh
 codex mcp add outeredge --url https://mcp.outeredge.sh/mcp
@@ -187,6 +187,6 @@ Check that the client used an Outeredge tool. If the server connects but the too
 ## About this repository
 
 - [Plugins and workflow skill source](plugins/outeredge/): manifests and the provisional skill shared by Claude Code and Codex.
-- [Client config examples](examples/mcp/): examples for Antigravity, Gemini CLI, Grok Build, Hermes Agent, OpenClaw and VS Code.
+- [Client config examples](examples/mcp/): OAuth examples (URL-only, and Claude Code with the registered client) first, then API-key fallback templates for Antigravity, Gemini CLI, Grok Build, Hermes Agent, OpenClaw and VS Code.
 - [Connection guide source](docs/connect-a-client.md): the shared Markdown for this README and the public documentation. Run `python3 scripts/sync-connection-guide.py` after editing it.
 - [Release process](RELEASING.md) · [Changelog](CHANGELOG.md) · [Report a bug](https://github.com/mercuryintelligence/outeredge/issues/new)
