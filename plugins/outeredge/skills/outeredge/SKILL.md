@@ -204,7 +204,7 @@ Output should say whether the move is front-end-led, belly-led, long-end-led, bu
 
 Use when the user asks about liquidity, fiscal impulse, Fed balance sheet, RRP, SOFR/EFFR, dealers/fails, TIC, or Treasury plumbing.
 
-For a broad overview read query_public_finance_state. For a known series read it directly. For the SOFR–IORB gap use query_liquidity once with {"request":{"operation":"latest","series":"fed_liquidity","fields":["sofr_rate","iorb_rate"]}}. Check the shared observation date and rate scale before converting the difference into basis points. Stop if both fixings suffice.
+For a broad overview read query_public_finance_state. For a known series read it directly. For the SOFR–IORB gap use query_liquidity once with {"request":{"operation":"latest","series":"fed_liquidity","fields":["SOFR_Rate","IORB_Rate"]}}. Check the shared observation date and rate scale before converting the difference into basis points. Stop if both fixings suffice.
 
 Drill down only where needed (operations/series as served — confirm via `discover_public_finance` catalogue):
 

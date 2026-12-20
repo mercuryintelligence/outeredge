@@ -72,3 +72,9 @@ test("selected children follow their parent without waiting for unrelated work",
   assert.deepEqual(events, ["catalogue", [2, 4], "done"])
   assert.equal(results.read, "evidence")
 })
+
+test("the one-call fixing recipe selects the two exact field names", () => {
+  const skill = readFileSync(new URL("../plugins/outeredge/skills/outeredge/SKILL.md", import.meta.url), "utf8")
+  const args = JSON.parse(skill.match(/query_liquidity once with (\{.*\})\./)[1])
+  assert.deepEqual(args.request, {operation: "latest", series: "fed_liquidity", fields: ["SOFR_Rate", "IORB_Rate"]})
+})
