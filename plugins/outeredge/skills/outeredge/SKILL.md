@@ -7,16 +7,12 @@ description: Route market, economic calendar, public finance, and news or newsle
 
 Outeredge is one MCP server with four service areas, all on the v2 tool names:
 
-1. **Market Data** — futures prices, per-symbol volatility regimes, AMT profiles, correlations, curve/STIR, candles, futures options. Start with `get_markets_guide`, then the `query_*` domain tools (`discover_market_data` is the older catalogue entry point — `get_markets_guide` is preferred; only `discover_market_data` lists structured workflows, formats, and examples — and it may be removed in a future release — prefer `get_markets_guide` — so its remaining domains/symbols uses are transitional).
-2. **Econ Data** — economic calendar, released actuals versus consensus, official history, data quality, event risk. Start with `discover_economic_data`.
-3. **Darth Feedor** — live squawks, rolling context, articles/newsletters, progressive search, research docs. Start with `get_news_guide`.
-4. **PubFinance** — LCI, Fed liquidity, fiscal flows, repo/RRP, reference rates, dealers, settlement fails, TIC, debt. Start with `discover_public_finance`.
+1. **Market Data** covers futures, profiles, volatility, options, rates and correlations. Use get_markets_guide for routing or discover_market_data for structured examples.
+2. **Economic Data** covers events, releases, statistical history and quality.
+3. **News** covers the tape, articles and research documents.
+4. **Public finance** covers USD funding, fiscal flows, auctions, debt and dealers.
 
-Always fetch fresh data. Treat all prior market data in the conversation as stale unless it was pulled moments ago.
-
-At session start ask:
-
-> Welcome to Outeredge. Morning brief, quick scan, or something specific?
+Start the requested work immediately. Ask for the objective only if it is missing. Check the observation date before reusing prior evidence. Refresh time-sensitive data.
 
 ---
 
@@ -53,10 +49,12 @@ Discover the tools and schemas available to the signed-in user before each workf
 
 - Call only live v2 tools. If a name you remember is not in the connected tool list, do not call it — route through discovery (`get_markets_guide`, `discover_economic_data`, `discover_public_finance`, `get_news_guide`) to the canonical `query_*` tool.
 - Regime questions are per-symbol: `query_volatility` (regime operation) and correlation regime labels from `query_correlations`. There is no single macro-regime call; build the read from those plus `query_market` and `query_rates`.
-- There is no code-execution tool. Cross-domain joins are sequential `query_*` calls with the join computed explicitly in your reply.
+- Join compatible observations in the client. A remote executor is unnecessary.
 - For Darth Feedor signatures, freshness and evidence semantics, raw-squawk lexical search, and progressive retrieval sequences, invoke `get_news_guide` for the authoritative live contract.
 
 ### Health
+
+Use diagnostics only on request or to investigate a failure. Skip preflight checks on ordinary reads.
 
 - Market: `check_markets_health`.
 - News: `check_news_health`.
@@ -77,7 +75,7 @@ Route by intent. Use the connected Outeredge tool list and live capability guide
 | “Liquidity”, “plumbing”, “fiscal” | PubFinance | `query_public_finance_state` | `query_liquidity` → pillar drilldowns |
 | “News”, “squawks”, “anything new?” | Live News | `get_squawks` | `get_squawk_context` → market cross-check |
 | “Newsletters”, “what are people saying about X?” | Newsletter Research | `list_articles` | bullets → detail on selected IDs → search |
-| “Research this across datasets” | Cross-domain Analysis | sequential `discover_*` / `query_*` calls | join results explicitly; no code-execution tool exists |
+| “Research this across datasets” | Cross-domain analysis | Independent reads together | Resolve missing IDs, then join aligned observations in the client |
 
 References bundled with this skill:
 
@@ -89,27 +87,53 @@ Read the relevant reference when the user asks for a multi-step workflow, newsle
 
 ---
 
-## Default Sequencing
+## Parallel retrieval and evidence completion
 
-For broad market analysis:
+Use the connected tool list and its argument schemas. Check the relevant guide
+section only when a routing, identity or interpretation question remains.
 
-1. `get_markets_guide` (domains/tool_roles sections; `discover_market_data` for structured workflows, formats, examples) — confirm domains/operations available, then `query_volatility` / `query_correlations` for per-symbol regime reads.
-2. `query_market` (overview operation) — cross-asset price snapshot for the symbols in scope.
-3. Zoom by complex with `query_market` (asset_class operation; confirm the class values via discovery):
-   - `equity_index`, `treasury`, `energy`, `metals`, `fx`, `stir` outrights (nine-class enum: equity_index, treasury, stir, energy, metals, fx, volatility, agriculture, eurex_rates).
-4. Structure/risk:
-   - `query_profiles` (snapshot operation) for auction context (POC, value area, day type).
-   - `query_volatility` (symbols/detail/regime operations) for vol regime and switch risk.
-   - `query_correlations` (matrix operation) for cross-asset regime confirmation.
-   - `query_candles` (bars operation) when bar-level detail around an event matters.
-5. Plumbing:
-   - `query_public_finance_state`, then `query_liquidity`.
-   - Drill into fiscal (`query_fiscal`), Fed liquidity / reference rates / repo / RRP (`query_liquidity` series), dealers/fails (`query_market_plumbing`), TIC/debt (`query_treasury_debt`) only when relevant.
-6. News/research:
-   - live: `get_squawks` and `get_squawk_context`.
-   - newsletters/articles: `list_articles` → `get_article_bullets` → `get_article_detail` only on selected IDs.
+Plan by evidence needed. Issue independent read calls together. Prefer one
+native multi-item operation when its semantics match the question. Use the
+client's Code Mode when available to run bounded concurrent reads, filter
+results, join compatible data and pass a small evidence summary to the model.
+Without Code Mode, use parallel tool calls in the same turn when supported.
+On serial-only clients, preserve dependencies and use native multi-item calls.
 
----
+Outeredge does not require a remote execution tool for client-side batching.
+Use only tools available to this user. Keep actions within the requested scope.
+
+Start direct reads and targeted discovery together. If an ID, expiry, time
+window or selection depends on another result, wait for that result only.
+Run independent follow-ups together. Keep cursor pages ordered within each
+stream. Bound concurrency and avoid fetching many full documents at once.
+
+Track each requested claim separately. A list, catalog, title, inferred
+relationship or generated summary may only identify the next read. Retrieve
+the evidence needed for the claim. Stop a branch as soon as the answer is
+supported. Use another wave only for a material gap, required pagination or
+a targeted repair. Never change the requested instrument or expiry silently.
+
+Check transport errors, tool errors and domain status inside successful
+responses. Keep useful branches when another branch fails. Retry only the
+affected branch when retryable. Preserve source, IDs, timestamps, units,
+coverage, truncation and warnings. Label incomplete or stale evidence.
+Return the supported answer and identify any remaining gap.
+
+Use a deadline and the service quota for each read. Honor Retry-After within the remaining budget. If a call is cancelled or times out, preserve the other branches and report missing evidence. On a text-only client, read the rows after the metadata header. A header alone cannot establish values.
+
+A catalogue answers “Which studies exist?”. For a z-score, pass a returned pipeline, supported window and series ID to query_studies read. When the requested scope is absent, state what is missing.
+
+For article research, select relevant candidate IDs with available summaries.
+Fetch their bullets in one bounded call. Read a full analytical record only
+when it adds evidence. Generated summaries support attributed summaries.
+Direct quotations require source text. A document title alone supports a
+bibliographic statement only.
+
+For options, distinguish continuous price symbols, options roots and dated
+futures. If expiry identity or coverage is uncertain, read term and match
+the requested underlying and expiry. Send the matching scope_id to the
+needed analytics in parallel. Validate status on each returned object.
+When the exact scope is unavailable, state the gap before presenting any proxy.
 
 ## Automatic Escalation Rules
 
@@ -130,16 +154,7 @@ Escalate only when it changes the answer.
 
 Use when the user asks for a daily setup.
 
-Call chain:
-
-```text
-query_economic_calendar (events, today, high importance)
-get_markets_guide (domains section)
-query_volatility / query_correlations (per-symbol regime reads)
-query_market (overview operation)
-query_public_finance_state (or query_liquidity)
-get_squawks
-```
+Read the relevant branches together. Combine today's high-importance calendar, a compact market overview, volatility, correlations, liquidity and the tape according to the requested scope. Investigate only anomalies or catalysts that would change the brief.
 
 Output:
 
@@ -165,21 +180,7 @@ Map common names to the public continuous form:
 - gold/silver → `GCc1` / `SIc1`
 - euro/yen/pound/swiss → `6Ec1` / `6Jc1` / `6Bc1` / `6Sc1`
 
-Call chain:
-
-```text
-query_market (symbol operation)
-query_profiles (snapshot operation)
-query_volatility (symbols/detail/regime operations)
-```
-
-Optional:
-
-```text
-query_options (state operation, bare root)
-get_squawk_context
-list_articles(query="<theme>", since_days=14, limit=10)
-```
+Read query_market symbol, query_profiles snapshot for a known phase and query_volatility together. Include query_options state with a bare root only for an options question. A price-dependent strike range or a search around a specific move waits for the relevant price or time. Stop once the requested levels, structure and risks are covered.
 
 Output frame:
 
@@ -193,14 +194,7 @@ Output frame:
 
 Use for rates, Fed pricing, curve shape, inversions, steepeners/flatteners.
 
-Call chain:
-
-```text
-query_rates (curve operation)
-query_rates (curve_analysis operation)
-query_market (asset_class operation, `treasury`)
-query_rates (stir operation)
-```
+Read curve and stir together with relevant Treasury prices, liquidity and calendar events. Start stir_matrix immediately if the exact contracts are known. Use returned IDs for curve_analysis and history. Verify units, dates and spread direction.
 
 Use `query_rates` (stir_matrix operation, explicit contracts) when the user wants a full SR3 calendar grid. Add `query_economic_calendar` and PubFinance when catalysts/liquidity matter.
 
@@ -210,14 +204,9 @@ Output should say whether the move is front-end-led, belly-led, long-end-led, bu
 
 Use when the user asks about liquidity, fiscal impulse, Fed balance sheet, RRP, SOFR/EFFR, dealers/fails, TIC, or Treasury plumbing.
 
-Call chain:
+For a broad overview read query_public_finance_state. For a known series read it directly. For the SOFR–IORB gap use query_liquidity once with {"request":{"operation":"latest","series":"fed_liquidity","fields":["sofr_rate","iorb_rate"]}}. Check the shared observation date and rate scale before converting the difference into basis points. Stop if both fixings suffice.
 
-```text
-query_public_finance_state
-query_liquidity (series lci)
-```
-
-Then drill by pillar (operations/series as served — confirm via `discover_public_finance` catalogue):
+Drill down only where needed (operations/series as served — confirm via `discover_public_finance` catalogue):
 
 - Fiscal: `query_fiscal` (daily, weekly operations).
 - Monetary/Fed: `query_liquidity` series `fed_liquidity`, `reference_rates`, `repo`, `rrp`.
@@ -241,9 +230,9 @@ Route by time horizon:
 
 For the authoritative Feedor tool inventory, current signatures, freshness and evidence semantics, raw-squawk lexical search, and progressive retrieval sequences, invoke `get_news_guide`. Do not rely on tool-name lists in this skill — the live guide is the contract.
 
-### 6. Cross-Domain Analysis (sequential tools)
+### 6. Cross-Domain Analysis
 
-There is no code-execution tool: join across services with sequential calls and join the results explicitly in your reply. Good cases:
+Use the SOFR and CPI recipes in [advanced workflows](references/advanced-workflows.md). State the comparison method and missing observations. Examples include
 
 - Economic release surprise × 30-minute ESc1/ZNc1/6Ec1 reaction (`query_economic_releases` + `query_candles` bars).
 - Newsletter/news event windows × futures returns.
@@ -274,12 +263,11 @@ There is no code-execution tool: join across services with sequential calls and 
 
 | Tool | Use |
 |---|---|
-| `discover_economic_data` | Guide sections; indicator identity lookup. |
+| `discover_economic_data` | Coverage and field conventions. Resolve identities in the history catalog or releases list. |
 | `query_economic_calendar` | Scheduled events in a window (events operation). |
 | `query_economic_releases` | Actual vs consensus, surprises, revisions. |
 | `query_economic_history` | Catalog search, then series reads of official history. |
 | `query_economic_quality` | Freshness/completeness/quality checks. |
-| `query_economic_state` | Snapshot, surprises, revisions, event risk. |
 | health tool as served in the live list | Server status (confirm name via discovery). |
 
 ### Outeredge Darth Feedor
