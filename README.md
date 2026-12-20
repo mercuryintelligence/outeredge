@@ -46,6 +46,8 @@ Claude also offers **OAuth → Automatic registration (DCR)**. This is not a gen
 
 [Install the Outeredge bundle](https://github.com/mercuryintelligence/outeredge/tree/main/plugins/outeredge) if you want the **workflow skill and MCP server together**. It follows [Agent Plugins v1](https://agent-plugins.org/specification): `plugin.json`, `mcp.json`, and `skills/` in one directory. Marketplace catalog files such as Codex’s `.agents/plugins/marketplace.json` are installer-specific, not the portable format. The skill is provisional; it does not grant data access. Sign in through your client after installing.
 
+[Download the portable plugin ZIP](https://github.com/mercuryintelligence/outeredge/raw/refs/heads/main/dist/outeredge-agent-plugin.zip) for clients that install from a folder or prefer a native manifest when several are present. Extract it to get the `outeredge` folder. This archive contains the same portable manifests and skill, without the Claude-specific files.
+
 Use the bundled server where your client offers sign-in for it. If the client requires a separate OAuth setup, use its documented method for the same server; do not keep two active Outeredge connections. If you only want tools, skip the plugin and use [standalone MCP](#other-mcp-clients). For clients that accept a skill upload, [download the skill preview ZIP](https://github.com/mercuryintelligence/outeredge/raw/refs/heads/main/skills/outeredge.zip). The ZIP is the skill only, not the plugin bundle.
 
 ### Other Agent Plugins clients
@@ -57,11 +59,14 @@ The [official compatibility list](https://agent-plugins.org/compatible-clients) 
 | GitHub Copilot CLI | `copilot plugin install mercuryintelligence/outeredge:plugins/outeredge` ([CLI reference](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-plugin-reference)). |
 | VS Code (Copilot) | Run **Chat: Install Plugin from Source**, choose the local `plugins/outeredge` directory and the Copilot harness. VS Code can also discover Copilot CLI installs ([VS Code guide](https://code.visualstudio.com/docs/agent-customization/agent-plugins)). |
 | Kiro IDE | In **Powers → Add Custom Power**, import the [bundle’s GitHub directory URL](https://github.com/mercuryintelligence/outeredge/tree/main/plugins/outeredge) ([Kiro guide](https://kiro.dev/docs/powers/installation/)). |
-| OpenClaw | `openclaw plugins install ./plugins/outeredge` ([compatible bundles](https://docs.openclaw.ai/plugins/bundles)). |
+| OpenClaw | Extract the **portable plugin ZIP**, then `openclaw plugins install ./outeredge`. Verify that plugin inspection reports the Agent Plugins bundle format ([OpenClaw bundles](https://docs.openclaw.ai/plugins/bundles)). |
+| Devin CLI | Extract the **portable plugin ZIP** into a folder you can keep, then `devin plugins install --local ./outeredge` ([Devin plugins](https://docs.devin.ai/cli/extensibility/plugins/overview)). |
 | Google Antigravity | `agy plugin install ./plugins/outeredge` ([Antigravity plugins](https://antigravity.google/docs/plugins/)). |
 | Command Code | `cmd plugins add ./plugins/outeredge`; use `cmd plugins list` to find the bundled server and `cmd mcp auth <server>` to sign in ([Command Code plugins](https://commandcode.ai/docs/plugins)). |
+| Perplexity Computer | **Plugins → Add custom → Import plugin from GitHub**, then enter the [bundle’s GitHub directory URL](https://github.com/mercuryintelligence/outeredge/tree/main/plugins/outeredge) ([Perplexity guide](https://www.perplexity.ai/help-center/en/articles/2026100802-create-or-upload-a-custom-plugin)). |
+| OpenHands | Use the plugin source `github:mercuryintelligence/outeredge/plugins/outeredge` ([OpenHands Agent Plugins](https://docs.openhands.dev/overview/agent-plugins)). |
 
-The same standard also lists [Grok Bot](https://docs.grok.com/grok-bot/computer-and-apps), Cursor, NanoClaw, OpenHands, Perplexity Computer and Devin. We do not yet publish a verified Outeredge bundle install path for these clients. **Grok Bot is not Grok Web or Grok Build**; a working Web connector does not verify the Bot plugin.
+The same standard also lists [Grok Bot](https://docs.grok.com/grok-bot/computer-and-apps), Cursor and NanoClaw. We do not yet publish a verified Outeredge bundle install path for these clients. **Grok Bot is not Grok Web or Grok Build**; a working Web connector does not verify the Bot plugin.
 
 ### Claude Code
 

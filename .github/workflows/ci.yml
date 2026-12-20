@@ -115,6 +115,8 @@ jobs:
           cp skills/outeredge.zip /tmp/committed.skill
           bash scripts/build-skill.sh
           cmp skills/outeredge.zip /tmp/committed.skill
+      - name: Check portable Agent Plugins archive
+        run: python3 scripts/build-portable-plugin.py --check
       - name: Release body renders from corpus note
         run: bash scripts/render-release-body.test.sh
 
