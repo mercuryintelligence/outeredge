@@ -67,7 +67,7 @@ hermes mcp add outeredge --url https://mcp.outeredge.sh/mcp
 
 When prompted for authentication, choose bearer-token authentication and paste the key. Hermes stores the token separately from its YAML configuration. Start a new chat or run `/reload mcp`, then [check the connection](#check-the-connection).
 
-Hermes offers browser OAuth through dynamic client registration (DCR is on server-side); sign-in depends on the client's OAuth flow and has not yet been tested end to end for Hermes. Or use the API key above. [Hermes MCP guide](https://hermesagent.com/docs/user-guide/features/mcp)
+Hermes signs in natively with OAuth through dynamic client registration (DCR is on server-side), including refresh after the access token expires — no browser sign-in is needed. Or use the API key above. [Hermes MCP guide](https://hermesagent.com/docs/user-guide/features/mcp)
 
 ## Grok Build
 
