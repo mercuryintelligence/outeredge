@@ -19,7 +19,7 @@
 
 Outeredge connects your agents to market data, economic calendars, public finance data, and news and newsletter research through MCP. Use `https://mcp.outeredge.sh/mcp` with an approved Outeredge account.
 
-**Start with OAuth on a client verified with Outeredge.** [Hermes Agent](#hermes-agent), [OpenCode CLI, GitHub Copilot CLI, Goose, and Grok Web](#more-clients-tested-with-oauth) have completed automatic registration (DCR) and a real tool call. [ChatGPT](#chatgpt) uses the private app's OAuth connection, not the same DCR setup.
+**Start with OAuth where it has been tested.** Use automatic registration (DCR) for the [Claude remote connector](#claude), [Hermes Agent](#hermes-agent), and the [other verified DCR clients](#more-clients-tested-with-oauth). [ChatGPT](#chatgpt) and [Codex](#codex) also work with Outeredge OAuth; follow their specific sign-in steps below.
 
 **Prefer an API key, or using a different client?** Use the [standalone MCP setup](#other-mcp-clients) on any client that supports remote Streamable HTTP and bearer headers, including the clients above when they support manual bearer authentication. No plugin or skill is required.
 
@@ -38,7 +38,7 @@ The private app was tested on Web and Desktop. It is not a public marketplace li
 For **Claude Desktop, claude.ai, and Cowork**, use a remote connector rather than Claude Desktop’s local MCP config file:
 
 1. Go to **Customize → Connectors → Add → Custom → Web**. Name the connector **Outeredge** and enter `https://mcp.outeredge.sh/mcp`.
-2. If available, choose **OAuth → Automatic registration (DCR)** rather than Claude's published identity (CIMD). This does not require entering a client ID or secret. Anthropic supports this path; the Outeredge flow is not yet verified end to end on these Claude surfaces.
+2. Choose **OAuth → Automatic registration (DCR)** (also shown as **Register automatically**), then sign in to Outeredge. This has been tested with the Claude remote connector. It uses no manual client ID or secret. Do not select Claude's published identity (CIMD) for this flow.
 3. If you prefer a key, or OAuth is unavailable, choose **API key → Authorization: Bearer** and paste a [scoped Outeredge key](#create-an-api-key) without the `Bearer` prefix. Select **Add**, then enable Outeredge under **Connectors** in your conversation.
 
 Managed workspaces may require an administrator to add the connector first. [Claude's connector guide](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp)
@@ -61,6 +61,15 @@ On earlier versions, run `/plugin marketplace add mercuryintelligence/outeredge`
 
 ### Codex
 
+**Recommended: sign in with Outeredge.** For a standalone MCP connection in the CLI, add the endpoint without an API-key header and complete browser sign-in:
+
+```sh
+codex mcp add outeredge --url https://mcp.outeredge.sh/mcp
+codex mcp login outeredge
+```
+
+In the Codex app, use the configured server and complete its OAuth prompt if shown. Then [check the connection](#check-the-connection). If you already use the plugin's bundled connection, sign in on that entry instead of adding a duplicate.
+
 To install the marketplace plugin and provisional skill:
 
 ```sh
@@ -68,7 +77,7 @@ codex plugin marketplace add mercuryintelligence/outeredge
 codex plugin add outeredge@outeredge
 ```
 
-The packaged Codex plugin config carries no auth field and does not authenticate with an API key; use a standalone MCP connection with an API key instead, or OAuth sign-in in the Codex app where offered. For a standalone MCP connection in Codex CLI or the Codex app, [create a scoped API key](#create-an-api-key). Set `OUTEREDGE_MCP_TOKEN` in the Codex process environment and add this to its `config.toml`:
+If you prefer an API key, use a standalone MCP connection instead. The plugin does not inject a bearer header. [Create a scoped API key](#create-an-api-key). Set `OUTEREDGE_MCP_TOKEN` in the Codex process environment and add this to its `config.toml`:
 
 ```toml
 [mcp_servers.outeredge]
