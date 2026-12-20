@@ -18,16 +18,15 @@ OAuth sign-in is the default in every client below; an API key is only a fallbac
 | [Codex](#codex) app | Outeredge plugin from the `mercuryintelligence/outeredge` marketplace, then **Authenticate** | `codex plugin marketplace upgrade outeredge` | Verified (Codex app, version not recorded) | 2026-12-19 |
 | [Codex](#codex) CLI | `codex plugin marketplace add mercuryintelligence/outeredge`, `codex plugin add outeredge@outeredge`, `codex mcp login outeredge` | `codex plugin marketplace upgrade outeredge` | Supported by the client, not yet tested with Outeredge | Not yet |
 | [Hermes Agent](#hermes-agent) | `hermes mcp add outeredge --url https://mcp.outeredge.sh/mcp --auth oauth`; skill: `hermes skills install mercuryintelligence/outeredge/plugins/outeredge/skills/outeredge` | MCP: nothing to update. Skill: `hermes skills update` | Verified (Hermes v1.0.7, MCP only) | 2026-12-19 |
-| GitHub Copilot CLI | `copilot plugin install mercuryintelligence/outeredge:plugins/outeredge` | `copilot plugin update outeredge` | Supported by the client, not yet tested with Outeredge | Not yet |
+| GitHub Copilot CLI | `copilot plugin marketplace add mercuryintelligence/outeredge`, then `copilot plugin install outeredge@outeredge` | `copilot plugin update outeredge` | Supported by the client, not yet tested with Outeredge | Not yet |
 | VS Code (Copilot) | Open `vscode://chat-plugin/install?source=mercuryintelligence%2Fouteredge&plugin=outeredge`, then **Authenticate** on the server | **Chat: Update Plugins** | Supported by the client, not yet tested with Outeredge | Not yet |
 | [Grok Build](#grok-build) | Add the URL under **Customize** (Agents Window) or in `~/.grok/config.toml`; skill: [generic route](#add-the-skill) | Skill: `DISABLE_TELEMETRY=1 npx skills update` | Supported by the client, not yet tested with Outeredge | Not yet |
 | Gemini CLI | Add the URL as an `httpUrl` MCP server, then `/mcp auth outeredge`; skill: [generic route](#add-the-skill) | Skill: `DISABLE_TELEMETRY=1 npx skills update` | Supported by the client, not yet tested with Outeredge | Not yet |
 | OpenCode | Add the URL as a `remote` MCP server, then `opencode mcp auth outeredge`; skill: [generic route](#add-the-skill) | Skill: `DISABLE_TELEMETRY=1 npx skills update` | Supported by the client, not yet tested with Outeredge | Not yet |
-| Devin CLI | `devin plugins install mercuryintelligence/outeredge#plugins/outeredge`, then `devin mcp login` | `devin plugins update outeredge` | Supported by the client, not yet tested with Outeredge | Not yet |
 | Kiro | **Powers → Add Custom Power → Import power from a repository URL** with `https://github.com/mercuryintelligence/outeredge/tree/main/plugins/outeredge` | **Check for updates**, then **Install updates** | Supported by the client, not yet tested with Outeredge | Not yet |
 | OpenClaw | `openclaw plugins install outeredge --marketplace mercuryintelligence/outeredge`, then `openclaw mcp login outeredge` | `openclaw plugins update outeredge` | Supported by the client, not yet tested with Outeredge | Not yet |
 | OpenHands | Plugin source `github:mercuryintelligence/outeredge/plugins/outeredge` | Reinstall, or pin a `ref` | Supported by the client, not yet tested with Outeredge | Not yet |
-| [Any other agent](#other-mcp-clients) (Antigravity, Pi, Amp, …) | Add the URL as a remote MCP server and sign in; skill: [generic route](#add-the-skill) | Skill: `DISABLE_TELEMETRY=1 npx skills update` | Depends on the client | Not yet |
+| [Any other agent](#other-mcp-clients) (Antigravity, Devin, Pi, Amp, …) | Add the URL as a remote MCP server and sign in; skill: [generic route](#add-the-skill) | Skill: `DISABLE_TELEMETRY=1 npx skills update` | Depends on the client | Not yet |
 
 <!-- END: CLIENT-TABLE -->
 
