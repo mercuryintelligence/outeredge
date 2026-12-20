@@ -47,7 +47,7 @@ jobs:
           while IFS= read -r path; do
             case "$path" in
               README.md|docs/connect-a-client.md|docs/harnesses.json|examples/mcp/*|plugins/*|.claude-plugin/*|.agents/plugins/*|skills/*|scripts/*|.github/workflows/*) run_package=true ;;
-              .claude/skills/*|.agents/skills/*) run_package=true ;; # internal skills must stay hidden from npx skills
+              .claude/skills/*|.agents/skills/*|*SKILL.md) run_package=true ;; # internal skills must stay hidden from npx skills
               *.md|docs/*|.beads/*|.specialists/*|.xtrm/*) ;;
               *) run_package=true ;; # unknown fails safe
             esac
@@ -114,7 +114,9 @@ jobs:
           console.log(`validated plugin outeredge ${claudePlugin.version}`);
           NODE
       - name: Package files match plugins/outeredge (manifests, client table, internal skills)
-        run: python3 scripts/build-packages.py --check
+        run: |
+          python3 scripts/build-packages.test.py
+          python3 scripts/build-packages.py --check
       - name: Plugin version raised when the plugin changed
         if: github.event_name == 'pull_request'
         env:

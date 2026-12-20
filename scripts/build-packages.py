@@ -20,9 +20,10 @@ PLUGIN = "plugins/outeredge"
 GUIDE = root / "docs/connect-a-client.md"
 TABLE_START = "<!-- BEGIN: CLIENT-TABLE (generated from docs/harnesses.json by scripts/build-packages.py) -->\n"
 TABLE_END = "<!-- END: CLIENT-TABLE -->"
+PLACEHOLDER = re.compile(r"\b(n/?a|not recorded|unknown|unrecorded|tbd|todo|none)\b|^\W*$", re.I)
 OAUTH = {
     "verified": "Verified",
-    "documented": "Supported by the client, not yet tested with Outeredge",
+    "documented": "Supported by the client, not yet verified with Outeredge",
     "varies": "Depends on the client",
     "unsupported": "Not supported",
     "api-key-only": "API key only",
@@ -80,6 +81,9 @@ def client_table():
         if status == "verified":
             if not proof or not all(str(proof.get(k, "")).strip() for k in ("date", "version", "evidence")):
                 raise SystemExit(f"{row['client']}: verified needs verified.date, verified.version and verified.evidence")
+            for key in ("version", "evidence"):
+                if PLACEHOLDER.search(str(proof[key])):
+                    raise SystemExit(f"{row['client']}: verified.{key} is a placeholder ({proof[key]!r}); record the real value or use documented")
             if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", proof["date"]):
                 raise SystemExit(f"{row['client']}: verified.date must be YYYY-MM-DD")
             oauth, last = f"Verified ({proof['version']})", proof["date"]

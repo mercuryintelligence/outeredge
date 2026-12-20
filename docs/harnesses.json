@@ -1,5 +1,5 @@
 {
-  "_comment": "Source of the client table in docs/connect-a-client.md (and README). Edit here, then run python3 scripts/build-packages.py. oauth: verified | documented | varies | unsupported | api-key-only. verified needs verified.date, verified.version and verified.evidence. documented = the client documents OAuth for remote MCP but we have not tested Outeredge there yet.",
+  "_comment": "Source of the client table in docs/connect-a-client.md (and README). Edit here, then run python3 scripts/build-packages.py. oauth: verified | documented | varies | unsupported | api-key-only. verified needs verified.date, verified.version and verified.evidence. documented = the client documents OAuth for remote MCP but no Outeredge sign-in there is recorded with a date, client version and evidence.",
   "harnesses": [
     {
       "client": "[ChatGPT](#chatgpt) (Web, Desktop)",
@@ -28,12 +28,7 @@
       "client": "[Codex](#codex) app",
       "install": "Outeredge plugin from the `mercuryintelligence/outeredge` marketplace, then **Authenticate**",
       "update": "`codex plugin marketplace upgrade outeredge`",
-      "oauth": "verified",
-      "verified": {
-        "date": "2026-12-19",
-        "version": "Codex app, version not recorded",
-        "evidence": "PROGRAM-55, outeredge 855bdee"
-      }
+      "oauth": "documented"
     },
     {
       "client": "[Codex](#codex) CLI",
@@ -43,8 +38,8 @@
     },
     {
       "client": "[Hermes Agent](#hermes-agent)",
-      "install": "`hermes mcp add outeredge --url https://mcp.outeredge.sh/mcp --auth oauth`; skill: `hermes skills install mercuryintelligence/outeredge/plugins/outeredge/skills/outeredge`",
-      "update": "MCP: nothing to update. Skill: `hermes skills update`",
+      "install": "`hermes mcp add outeredge --url https://mcp.outeredge.sh/mcp`, choose **OAuth** at the prompt; skill: [generic route](#add-the-skill)",
+      "update": "Skill: `DISABLE_TELEMETRY=1 npx skills update`",
       "oauth": "verified",
       "verified": {
         "date": "2026-12-19",
@@ -83,25 +78,13 @@
       "oauth": "documented"
     },
     {
-      "client": "Kiro",
-      "install": "**Powers → Add Custom Power → Import power from a repository URL** with `https://github.com/mercuryintelligence/outeredge/tree/main/plugins/outeredge`",
-      "update": "**Check for updates**, then **Install updates**",
-      "oauth": "documented"
-    },
-    {
       "client": "OpenClaw",
       "install": "`openclaw plugins install outeredge --marketplace mercuryintelligence/outeredge`, then `openclaw mcp login outeredge`",
       "update": "`openclaw plugins update outeredge`",
       "oauth": "documented"
     },
     {
-      "client": "OpenHands",
-      "install": "Plugin source `github:mercuryintelligence/outeredge/plugins/outeredge`",
-      "update": "Reinstall, or pin a `ref`",
-      "oauth": "documented"
-    },
-    {
-      "client": "[Any other agent](#other-mcp-clients) (Antigravity, Devin, Pi, Amp, …)",
+      "client": "[Any other agent](#other-mcp-clients) (Antigravity, Devin, Kiro, OpenHands, Pi, Amp, …)",
       "install": "Add the URL as a remote MCP server and sign in; skill: [generic route](#add-the-skill)",
       "update": "Skill: `DISABLE_TELEMETRY=1 npx skills update`",
       "oauth": "varies"
