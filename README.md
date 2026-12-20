@@ -110,6 +110,8 @@ bearer_token_env_var = "OUTEREDGE_MCP_TOKEN"
 
 ## Hermes Agent
 
+The commands below are the plugin-first route. We verified standalone OAuth in Hermes 1.0.7 (registration, a real tool call and refresh after expiry); the combined plugin and OAuth path has not yet been verified end to end.
+
 **Install the plugin first** to enable the Outeredge workflow skill:
 
 ```sh
@@ -124,7 +126,7 @@ hermes mcp add outeredge --url https://mcp.outeredge.sh/mcp --auth oauth
 
 Complete consent in your browser. If the sign-in did not start, use `hermes mcp login outeredge`. Start a new session or run `/reload mcp`, then [check the connection](#check-the-connection). Hermes uses this same-name OAuth configuration in place of the package server configuration and keeps the plugin skill enabled. [Hermes plugin guide](https://hermesagent.com/docs/user-guide/features/plugins) · [MCP guide](https://hermesagent.com/docs/user-guide/features/mcp)
 
-Use only the second step if you want MCP **without the plugin**. Automatic registration, a real tool call and refresh after expiry were verified with standalone Hermes 1.0.7; the combined plugin and OAuth path has not yet been verified end to end. If your Hermes configuration offers client metadata discovery (CIMD) and it fails, set `oauth.cimd: false` for `mcp_servers.outeredge` to use the verified DCR route. For key-based setup, run the add command without `--auth oauth`, choose bearer-token authentication and supply a [scoped API key](#create-an-api-key).
+Use only the second step if you want MCP **without the plugin**. If your Hermes configuration offers client metadata discovery (CIMD) and it fails, set `oauth.cimd: false` for `mcp_servers.outeredge` to use the verified DCR route. For key-based setup, run the add command without `--auth oauth`, choose bearer-token authentication and supply a [scoped API key](#create-an-api-key).
 
 ## More clients tested with OAuth
 

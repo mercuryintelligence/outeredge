@@ -13,10 +13,16 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--check", action="store_true")
 args = parser.parse_args()
 
-skills = [p for p in (source / "skills").rglob("*") if p.is_file()]
+manifests = [source / "plugin.json", source / "mcp.json"]
+for manifest in manifests:
+    if not manifest.is_file():
+        raise SystemExit(f"Missing package manifest: {manifest.name}")
+# This package contains Markdown skill content only. Do not copy caches,
+# checkout files, or other incidental material into the public archive.
+skills = [p for p in (source / "skills").rglob("*.md") if p.is_file()]
 if not skills or not (source / "skills/outeredge/SKILL.md").is_file():
     raise SystemExit("Missing Outeredge skill")
-files = sorted([source / "plugin.json", source / "mcp.json", *skills])
+files = sorted([*manifests, *skills])
 
 buffer = io.BytesIO()
 with zipfile.ZipFile(buffer, "w", compression=zipfile.ZIP_STORED) as archive:
