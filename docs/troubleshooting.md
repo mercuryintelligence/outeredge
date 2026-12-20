@@ -74,9 +74,9 @@ Outeredge analysis should always be based on fresh tool calls. If data looks sta
 
 ### Checks
 
-- Market data: run `health_check` and compare timestamps in tool output.
-- PubFinance: run `get_data_freshness()`.
-- Econ data: run `get_data_quality()`.
+- Market data: run `check_markets_health` and compare timestamps in tool output.
+- PubFinance: read the freshness section of `discover_public_finance`.
+- Econ data: run `query_economic_quality`.
 - Newsletters/articles: inspect `published_at`; archive search is relevance-ranked, not recency-ranked.
 
 ### Common pitfalls

@@ -99,7 +99,7 @@ Use it when the user asks “what’s moving?”, “give me a quick scan”, �
 
 1. Pull `query_volatility` / `query_correlations` for per-symbol regime reads.
 2. Pull `query_market` (overview operation) for tracked instruments and top movers.
-3. Drill into the active complex with `query_market` (asset_class operation): equities, treasuries, FX, commodities, or STIR outrights (class values via `discover_market_data`).
+3. Drill into the active complex with `query_market` (asset_class operation): `equity_index`, `treasury`, `fx`, `energy`/`metals`, or `stir` outrights (nine-class enum via `get_markets_guide` / `discover_market_data`).
 4. Use `query_volatility` (symbols operation) only for outliers or when the move may be volatility-driven.
 5. Summarize ranking, divergence, and next layer.
 
@@ -203,7 +203,7 @@ Use it for questions about ZTc1/ZFc1/ZNc1/ZBc1/UBc1, curve steepening/flattening
 
 1. Pull `query_rates` (curve operation) for the full curve spread map.
 2. Pull `query_rates` (curve_analysis operation) for targeted stance (for example TUT, NOB, FIX).
-3. Pull `query_market` (asset_class operation, treasuries) for outright Treasury futures.
+3. Pull `query_market` (asset_class operation, `treasury`) for outright Treasury futures.
 4. Pull `query_rates` (stir operation) for SOFR calendars, butterflies, and event-sensitive spreads.
 5. If needed, pull `query_rates` (stir_matrix operation, explicit contracts) for the full SR3 calendar-spread grid.
 6. If macro timing matters, add `query_economic_calendar` (events, this week, high importance).

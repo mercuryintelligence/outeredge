@@ -11,7 +11,7 @@ Use it progressively: start with the smallest useful view, check freshness, insp
 - **Authentication:** OAuth sign-in with your Mercury account
 - **Transport:** Streamable HTTP
 - **Machine schema authority:** MCP `tools/list`
-- **Runtime usage guide:** `get_capability_guide()`
+- **Runtime usage guide:** `get_news_guide()`
 - **Default inspection format:** TOON where supported
 - **Structured output:** `format="json"` where supported
 
@@ -30,10 +30,10 @@ Internal routing, deployment topology, containers, host paths, internal principa
 
 Two supporting tools help you operate the surface:
 
-- `get_capability_guide()` gives an agent a compact, goal-first operating guide.
-- `tool_health_check()` verifies MCP/database availability and reports the running server version.
+- `get_news_guide()` gives an agent a compact, goal-first operating guide.
+- `check_news_health()` verifies MCP/database availability.
 
-The v0.3.2 public surface contains **14 MCP tools**. You should not need to memorize that count; the running server identifies itself through `serverInfo.version` and `tool_health_check().version`.
+The v0.3.2 public surface contains **14 MCP tools**. You should not need to memorize that count; the running server identifies itself through `serverInfo.version`.
 
 ---
 
@@ -51,10 +51,10 @@ Do not log or commit sign-in tokens.
 ### Verify the connection
 
 ```text
-tool_health_check()
+check_news_health()
 ```
 
-This checks service/database availability and reports the running server version. It does **not** prove that market intelligence is fresh.
+This checks service/database availability. It does **not** prove that market intelligence is fresh.
 
 ### Ask what is happening now
 
@@ -225,7 +225,7 @@ Rules:
 | Article discovery | `list_articles(limit=10)` | bullets, graph, progressive search | many full details |
 | Article archive search | `search_article_bullets(limit=10)` | selected bullets/detail | assuming relevance order = recency |
 | Institutional research | `get_research(limit=10)` | `get_research_detail` | rich detail for the whole corpus |
-| Runtime guidance | `get_capability_guide()` | selected section | loading this full human guide into an agent context |
+| Runtime guidance | `get_news_guide()` | selected section | loading this full human guide into an agent context |
 
 ---
 
@@ -233,120 +233,56 @@ Rules:
 
 `tools/list` is the exact executable schema authority. This section reproduces that contract in full: every tool, every public parameter with its type, default and accepted values, and the tool description exactly as clients receive it. Parameters hidden from the published schema are not listed here either.
 
-### `tool_health_check`
+### `check_news_health`
 
 ```text
-tool_health_check() -> dict[str, str]
+check_news_health() -> dict[str, Any]
 ```
 
-Takes no parameters.
+Takes no parameters. Returns `status` (ok, degraded or down), `checked_at`, and `components` (one entry per backing component with its own name, status, as_of and detail).
 
 **Exact tool description as published to clients**
 
 ```text
-Check availability of the Feedor MCP server and its database connection.
+Check whether the Outer Edge news server can answer requests.
 
 Diagnostic probe only — returns no market intelligence. Use when calls
-fail or to verify server availability before a long workflow. A healthy
-result is a point-in-time availability status, not a freshness signal for
-any data surface. If healthy, proceed to the smallest relevant retrieval
-tool or get_capability_guide for workflow guidance; if unhealthy, no
-intelligence tool will succeed.
+fail or to verify availability before a long workflow. A healthy
+result is a point-in-time availability status, not a freshness
+signal for any data surface. If ok, proceed to the smallest relevant
+retrieval tool or get_news_guide for workflow guidance; if down, no
+news tool will succeed.
 ```
 
-### `get_capability_guide`
+### `get_news_guide`
 
 ```text
-get_capability_guide(
-    section: str | None = None
+get_news_guide(
+    section: NewsGuideSection | None = None
 ) -> dict[str, Any]
 ```
 
 | Parameter | Type | Default | Accepted values and behaviour |
 |---|---|---|---|
-| `section` | `str \| None` | `None` | Optional section name to scope the response to one topic (for example "quick_start" or "fallbacks"). When None, the full guide is returned. Legacy v1 section names remain accepted as aliases. |
+| `section` | section enum or `None` | `None` | Optional guide section to scope the response to one topic. When None, the full guide is returned. An unknown section returns a structured rejection naming the valid sections. |
 
 **Exact tool description as published to clients**
 
 ```text
-Return the Feedor capability guide - an operational usage guide.
+Return the Outer Edge news guide, one section at a time.
 
-The guide teaches goal-first usage of this server: choose workflows by
+The guide teaches goal-first usage of the news server: choose workflows by
 goal, distinguish processed context from raw evidence, apply freshness
 rules, use progressive retrieval to bound context cost, and fall back
 safely when a surface is stale, empty, or unavailable.
 
 Args:
-    section: Optional section name to scope the response to one topic
-             (for example "quick_start" or "fallbacks"). When None, the
-             full guide is returned. Legacy v1 section names remain
-             accepted as aliases.
+    section: Optional section name to scope the response to one topic.
+             When None, the full guide is returned.
 
 Returns:
     The full guide, requested section, or a structured rejection for an
     unknown section. For exact callable parameter schemas use tools/list.
-```
-
-### `get_articles` — deprecated compatibility surface
-
-```text
-get_articles(
-    source: str | None = None,
-    has_summary: bool | None = None,
-    date_from: str | None = None,
-    date_to: str | None = None,
-    limit: int = 20,
-    fields: list[str] | None = None,
-    format: str = 'toon',
-    timezone: str | None = None
-) -> str | list[dict[str, Any]] | dict[str, Any]
-```
-
-| Parameter | Type | Default | Accepted values and behaviour |
-|---|---|---|---|
-| `source` | `str \| None` | `None` | Filter by source tag. Values: 'gmail-substack', 'financial-media', 'official-documents'. If omitted, returns all sources. |
-| `has_summary` | `bool \| None` | `None` | True=only articles with LLM summary, False=unsummarized only. |
-| `date_from` | `str \| None` | `None` | ISO date lower bound (YYYY-MM-DD) on published_at. |
-| `date_to` | `str \| None` | `None` | ISO date upper bound (YYYY-MM-DD) on published_at. |
-| `limit` | `int` | `20` | Max rows to return (default 20, max 50). Higher values are rejected with a structured error naming the cap. |
-| `fields` | `list[str] \| None` | `None` | Subset of fields to include. Valid: id, title, source, url, published_at, created_at, relevance_score, sender_name, is_content_blocked. 'summary' is not available on this surface. |
-| `format` | `str` | `'toon'` | 'toon' (default, compact) or 'json'. |
-| `timezone` | `str \| None` | `None` | IANA timezone for timestamp conversion (e.g. 'Europe/Warsaw'). Defaults to UTC if omitted or invalid. |
-
-**Exact tool description as published to clients**
-
-```text
-DEPRECATED — legacy compatibility surface returning bounded article
-METADATA for a source and date window. Retained for one compatibility
-period only; use list_articles (view='compact' for discovery,
-view='analytical' for a bounded thesis/bullets) for new integrations.
-
-Retained for backward compatibility — legacy status, but not the
-preferred first tool for article research. Prefer the progressive ladder:
-list_articles for lightweight discovery, get_article_bullets for selected
-enrichment, get_article_detail for a single deep read. Full summaries
-are NOT returned: summary content is excluded from every response and
-requesting it via fields is rejected with a structured error. URLs are
-deterministically redacted of sensitive/tracking query parameters. The
-row/byte bounds — including the total-payload ceiling — form a hard
-safety ceiling; requests above them are rejected structurally.
-A concrete narrow example: get_articles(source="financial-media",
-date_from="2026-08-20", date_to="2026-08-22", limit=25).
-
-Args:
-    source: Filter by source tag. Values: 'gmail-substack', 'financial-media',
-            'official-documents'. If omitted, returns all sources.
-    has_summary: True=only articles with LLM summary, False=unsummarized only.
-    date_from: ISO date lower bound (YYYY-MM-DD) on published_at.
-    date_to: ISO date upper bound (YYYY-MM-DD) on published_at.
-    limit: Max rows to return (default 20, max 50). Higher values are
-           rejected with a structured error naming the cap.
-    fields: Subset of fields to include. Valid: id, title, source, url,
-            published_at, created_at, relevance_score, sender_name,
-            is_content_blocked. 'summary' is not available on this surface.
-    format: 'toon' (default, compact) or 'json'.
-    timezone: IANA timezone for timestamp conversion (e.g. 'Europe/Warsaw').
-              Defaults to UTC if omitted or invalid.
 ```
 
 ### `list_articles`
@@ -1074,16 +1010,16 @@ TOON escapes physical row/column separators and controls. It is optimized for co
 | Endpoint | `https://mcp.mercuryintelligence.net/mcp` |
 | Authentication | OAuth sign-in with your Mercury account |
 | Rate limit | 10 requests/second per client, burst 50 |
-| Runtime version | `serverInfo.version` and `tool_health_check().version` |
+| Runtime version | `serverInfo.version` |
 | Default inspection format | TOON where supported |
 | Structured format | JSON where supported |
 
-The final release reports the bare version string `0.3.2`. `get_articles` remains deprecated for one compatibility period; it is not the preferred article workflow.
+The final release reports the bare version string `0.3.2`.
 
 The documentation layers have separate jobs:
 
 1. `tools/list` — exact callable schema and descriptions.
-2. `get_capability_guide()` — compact runtime skill for an agent.
+2. `get_news_guide()` — compact runtime skill for an agent.
 3. This guide — human-facing workflows, complete reference, limitations and release notes.
 
 ---
@@ -1182,10 +1118,10 @@ get_research(query=..., limit=10, view="metadata")
 → get_research_detail(document_id=...)
 
 OPERATING POLICY
-get_capability_guide()
+get_news_guide()
 
 AVAILABILITY / VERSION
-tool_health_check()
+check_news_health()
 ```
 
 > **Start narrow. Check freshness. Preserve evidence. Deepen deliberately.**

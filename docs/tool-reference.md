@@ -24,7 +24,7 @@ This is the public, source-backed MCP tool reference for the live v2 tool surfac
 
 ## Market Data tools
 
-Start with `get_markets_guide` (operating guide and catalogue) or `discover_market_data` (domains, workflows, symbols, fields, freshness, examples), then call the domain `query_*` tool.
+Start with `get_markets_guide` (operating guide and catalogue), then call the domain `query_*` tool. `discover_market_data` is the canonical catalogue entry for structured workflows, formats, and examples.
 
 ### Quick selection
 
@@ -42,7 +42,7 @@ Start with `get_markets_guide` (operating guide and catalogue) or `discover_mark
 
 #### `query_market`
 
-Current prices, session levels, and the Market Card. Operations: `overview` (core symbols, or all), `asset_class` (one class; values via discovery), `symbol` (one symbol, or the Market Card for 1–8 symbols with the blocks named in `include`). Compact view available on overview/asset_class.
+Current prices, session levels, and the Market Card. Operations: `overview` (core symbols, or all), `asset_class` (one of nine classes: `equity_index`, `treasury`, `stir`, `energy`, `metals`, `fx`, `volatility`, `agriculture`, `eurex_rates`), `symbol` (one symbol, or the Market Card for 1–8 symbols with the blocks named in `include`). Compact view available on overview/asset_class.
 
 #### `query_volatility`
 

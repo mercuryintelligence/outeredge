@@ -7,7 +7,7 @@ description: Route market, economic calendar, public finance, and news or newsle
 
 Outeredge is one MCP server with four service areas, all on the v2 tool names:
 
-1. **Market Data** — futures prices, per-symbol volatility regimes, AMT profiles, correlations, curve/STIR, candles, futures options. Start with `get_markets_guide` or `discover_market_data`, then the `query_*` domain tools.
+1. **Market Data** — futures prices, per-symbol volatility regimes, AMT profiles, correlations, curve/STIR, candles, futures options. Start with `get_markets_guide`, then the `query_*` domain tools (`discover_market_data` is the canonical catalogue entry for structured workflows, formats, and examples).
 2. **Econ Data** — economic calendar, released actuals versus consensus, official history, data quality, event risk. Start with `discover_economic_data`.
 3. **Darth Feedor** — live squawks, rolling context, articles/newsletters, progressive search, research docs. Start with `get_news_guide`.
 4. **PubFinance** — LCI, Fed liquidity, fiscal flows, repo/RRP, reference rates, dealers, settlement fails, TIC, debt. Start with `discover_public_finance`.
@@ -71,9 +71,9 @@ Route by intent. Use the connected Outeredge tool list and live capability guide
 | User intent | Workflow | Start with | Then layer |
 |---|---|---|---|
 | “Morning brief”, “daily setup” | Morning Brief | `query_economic_calendar` (events) | `discover_market_data` → `query_volatility`/`query_correlations` → `query_market` → PubFinance → squawks |
-| “What’s moving?” | Market Scan | `discover_market_data` | `query_market` → domain query → vol outliers |
+| “What’s moving?” | Market Scan | `get_markets_guide` | `query_market` → domain query → vol outliers |
 | “Deep dive ESc1/ZNc1/CLc1/GCc1” | Instrument Deep Dive | `query_market` (symbol) | Profiles → vol → options if relevant → news/articles |
-| “Rates”, “Fed”, “STIR”, “curve” | Rates & STIR | `query_rates` (curve) | curve_analysis → treasuries (`query_market` asset_class) → stir → econ/liquidity |
+| “Rates”, “Fed”, “STIR”, “curve” | Rates & STIR | `query_rates` (curve) | curve_analysis → `treasury` class (`query_market` asset_class) → stir → econ/liquidity |
 | “Liquidity”, “plumbing”, “fiscal” | PubFinance | `query_public_finance_state` | `query_liquidity` → pillar drilldowns |
 | “News”, “squawks”, “anything new?” | Live News | `get_squawks` | `get_squawk_context` → market cross-check |
 | “Newsletters”, “what are people saying about X?” | Newsletter Research | `list_articles` | bullets → detail on selected IDs → search |
@@ -93,10 +93,10 @@ Read the relevant reference when the user asks for a multi-step workflow, newsle
 
 For broad market analysis:
 
-1. `discover_market_data` (domains section) or `get_markets_guide` — confirm domains/operations available, then `query_volatility` / `query_correlations` for per-symbol regime reads.
+1. `get_markets_guide` (domains/tool_roles sections; `discover_market_data` for structured workflows, formats, examples) — confirm domains/operations available, then `query_volatility` / `query_correlations` for per-symbol regime reads.
 2. `query_market` (overview operation) — cross-asset price snapshot for the symbols in scope.
 3. Zoom by complex with `query_market` (asset_class operation; confirm the class values via discovery):
-   - equities, treasuries, commodities, FX, STIR outrights.
+   - `equity_index`, `treasury`, `energy`, `metals`, `fx`, `stir` outrights (nine-class enum: equity_index, treasury, stir, energy, metals, fx, volatility, agriculture, eurex_rates).
 4. Structure/risk:
    - `query_profiles` (snapshot operation) for auction context (POC, value area, day type).
    - `query_volatility` (symbols/detail/regime operations) for vol regime and switch risk.
@@ -134,7 +134,7 @@ Call chain:
 
 ```text
 query_economic_calendar (events, today, high importance)
-discover_market_data (domains section)
+get_markets_guide (domains section)
 query_volatility / query_correlations (per-symbol regime reads)
 query_market (overview operation)
 query_public_finance_state (or query_liquidity)
@@ -198,7 +198,7 @@ Call chain:
 ```text
 query_rates (curve operation)
 query_rates (curve_analysis operation)
-query_market (asset_class operation, treasuries)
+query_market (asset_class operation, `treasury`)
 query_rates (stir operation)
 ```
 

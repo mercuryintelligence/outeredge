@@ -10,11 +10,15 @@ unknown names.
 Allowlist provenance (verified from source docstrings/registrations, short SHAs):
 
 - Market Data (market-data @ 1cf8e3535caa, api/docstrings/__init__.py
-  TOOL_DOCSTRINGS + CANONICAL_TOOL_NAMES, per-tool docstrings):
+  TOOL_DOCSTRINGS + CANONICAL_TOOL_NAMES lines 40-53, per-tool docstrings).
+  CANONICAL_TOOL_NAMES includes discover_market_data and
+  check_market_data_health but NOT the older guide entry point (superseded
+  by get_markets_guide per its docstring), so that name is excluded here;
+  discover_market_data is retained as canonical catalogue entry, while
+  get_markets_guide is the primary guide entry:
   discover_market_data, query_market, query_volatility, query_correlations,
   query_rates, query_options, query_candles, query_profiles, query_studies,
-  check_market_data_health, check_markets_health, get_market_data_guide,
-  get_markets_guide.
+  check_market_data_health, check_markets_health, get_markets_guide.
 - Econ Data (economic-data master @ d05a53ca8d23,
   mcp_server/docstrings/__init__.py CANONICAL_TOOL_NAMES + TOOL_OPERATIONS):
   discover_economic_data, query_economic_calendar, query_economic_releases,
@@ -54,6 +58,8 @@ TARGETS = [
     "plugins/outeredge/skills/outeredge/references/tool-selection-cheatsheet.md",
     "docs/tool-reference.md",
     "docs/workflows.md",
+    "docs/concepts.md",
+    "docs/troubleshooting.md",
 ]
 
 # Live v2 tool allowlist (see provenance in module docstring).
@@ -71,7 +77,6 @@ ALLOWLIST = frozenset(
         "query_studies",
         "check_market_data_health",
         "check_markets_health",
-        "get_market_data_guide",
         "get_markets_guide",
         # Econ Data
         "discover_economic_data",
@@ -127,6 +132,15 @@ NON_TOOL_TOKENS = frozenset(
         "stir_matrix",
         "next_action",
         "volume_profile",
+        # asset_class enum values that contain an underscore (AssetClass literal @1cf8e35)
+        "equity_index",
+        "eurex_rates",
+        # concepts.md volatility output fields (not tools)
+        "vol_regime",
+        "vol_rv_annual",
+        "vol_adr_pct",
+        "vol_switch_risk",
+        "tick_compression",
         "AMT_DAY",
         "AMT_EVENING",
         "POST_DAY",
