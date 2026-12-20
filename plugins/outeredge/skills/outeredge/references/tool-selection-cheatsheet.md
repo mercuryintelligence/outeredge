@@ -2,15 +2,15 @@
 
 | Question | Start with | Then use |
 |---|---|---|
-| What is the market regime? | `discover_market_data` | `query_volatility`, `query_correlations` (volatility/correlation regimes) |
-| What is moving? | `query_market` | Domain query via `discover_market_data`, `query_volatility` |
-| Why is ES/ZN/CL/GC moving? | `get_symbol_detail` | `get_amt_snapshot`, `get_market_texture`, `get_squawks` |
-| Is this a breakout or balance? | `get_amt_snapshot` | `get_market_texture`, `query_volatility` |
-| Is vol dangerous? | `query_volatility` | `get_correlation_matrix`, `query_options` |
-| What is the curve doing? | `get_curve_snapshot` | `get_curve_analysis`, `get_treasuries_bundle` |
-| What is the front end pricing? | `get_stir_snapshot` | `get_stir_matrix`, `get_stir_bundle` |
-| What data is on deck? | `get_economic_events` | `get_symbol_detail`, `query_volatility` |
-| What is liquidity doing? | `get_market_snapshot` | `get_lci_summary`, pillar drilldowns |
+| What is the regime for this symbol? | `query_volatility` (regime operation) | `query_correlations` regime labels, `query_market` |
+| What is moving? | `query_market` (overview) | `query_market` (asset_class), `discover_market_data`, `query_volatility` |
+| Why is ESc1/ZNc1/CLc1/GCc1 moving? | `query_market` (symbol operation) | `query_profiles` (snapshot), `query_volatility`, `get_squawks` |
+| Is this a breakout or balance? | `query_profiles` (snapshot) | `query_volatility`, `query_candles` (bars) |
+| Is vol dangerous? | `query_volatility` | `query_correlations` (matrix), `query_options` (state) |
+| What is the curve doing? | `query_rates` (curve) | `query_rates` (curve_analysis), `query_market` (asset_class) |
+| What is the front end pricing? | `query_rates` (stir) | `query_rates` (stir_matrix) |
+| What data is on deck? | `query_economic_calendar` (events) | `query_economic_releases`, `query_volatility` |
+| What is liquidity doing? | `query_public_finance_state` | `query_liquidity`, pillar drilldowns (`query_fiscal`, `query_market_plumbing`) |
 | What is in the news now? | `get_squawks` | `get_squawk_context` |
-| What have newsletters said about X? | `list_articles` or `progressive_article_search` | `get_article_bullets`, `article_graph`, `aggregate_articles` |
+| What have newsletters said about X? | `list_articles` | `get_article_bullets`, `get_article_detail` on selected IDs, `search_article_bullets` |
 | Need a custom cross-service statistic? | Sequential `discover_*` / `query_*` calls | Join results explicitly in the reply; no code-execution tool |

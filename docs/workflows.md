@@ -9,25 +9,18 @@ publish: true
 
 Use this guide when you know the market question but not the exact tool chain. Each workflow starts from `/outeredge` and then selects the right MCP layers.
 
-> **Market Data update:** legacy `get_*` Market Data tool names in these workflows (including `get_regime`, `get_market_overview` and `run_analysis`) are no longer exposed. Use `discover_market_data` and the `query_*` tools; see [Connect a client](connect-a-client.md).
+> **Symbols:** use the public continuous form, root plus `c1` (for example `ESc1`, `ZNc1`). Bare roots are options roots only. Confirm series availability via `discover_market_data` where it matters.
 
 ## Workflow index
 
 | Workflow | Best for | Example |
-
 |---|---|---|
-
 | Morning brief | Daily setup across calendar, regime, markets, liquidity, tape. | `/outeredge morning brief` |
-
 | Market scan | Finding what is moving and what to inspect next. | `/outeredge market scan` |
-
 | Instrument deep dive | Single-contract price, AMT, vol, options, catalysts. | `/outeredge deep dive ZN` |
-
 | Rates and STIR | Treasury curve, SOFR/STIR, Fed-sensitive spreads. | `/outeredge rates and STIR` |
-
 | Liquidity and public finance | LCI, fiscal/Fed/plumbing drivers. | `/outeredge liquidity` |
-
-| Newsletter and research | Squawks, article stubs, graph search, synthesis. | `/outeredge newsletters on Treasury refunding` |
+| Newsletter and research | Squawks, article stubs, search, synthesis. | `/outeredge newsletters on Treasury refunding` |
 
 ## Morning brief
 
@@ -43,16 +36,16 @@ Use it before the cash session, before a major macro event, or whenever a user a
 
 - Invoke the skill with `/outeredge`.
 - Treat yesterday’s tool outputs as stale.
-- Use `toon` output unless the user explicitly asks for raw JSON.
+- Use compact output unless the user explicitly asks for raw JSON.
 
 ### Steps
 
-1. Pull calendar risk with `get_economic_events(time_range="today", importance=["high"])`.
-2. Pull broad regime with `get_regime()`.
-3. Pull cross-asset movement with `get_market_overview()`.
-4. Add liquidity context with `get_market_snapshot()` or `get_lci_summary()`.
-5. Pull live tape with `get_squawks(limit=15, hours_back=6)`.
-6. If a theme dominates, call `get_squawk_context(view="topic:<theme>")`.
+1. Pull calendar risk with `query_economic_calendar` (events operation, today, high importance).
+2. Pull per-symbol regime reads with `query_volatility` (regime/symbols operations) and `query_correlations`.
+3. Pull cross-asset movement with `query_market` (overview operation).
+4. Add liquidity context with `query_public_finance_state` or `query_liquidity`.
+5. Pull live tape with `get_squawks`.
+6. If a theme dominates, call `get_squawk_context`.
 7. Summarize only the highest-signal items.
 
 ### Example prompt
@@ -67,23 +60,23 @@ A good brief has five blocks:
 
 1. **Desk summary** — two or three sentences on the dominant setup.
 2. **Event risk** — scheduled releases and consensus context.
-3. **Market state** — strongest cross-asset moves and current regime.
+3. **Market state** — strongest cross-asset moves and current regime reads.
 4. **Liquidity backdrop** — whether liquidity is supportive, neutral, or restrictive.
 5. **Tape watch** — the few live headlines or themes most likely to matter.
 
 Example structure:
 
 ```text
-Desk read: Risk is firmer but the move is rates-sensitive. Equity strength is concentrated in NQ while Treasury futures are stabilising ahead of CPI. Liquidity is neutral-to-loose, so the tape has room to extend unless the data surprise reprices the front end.
+Desk read: Risk is firmer but the move is rates-sensitive. Equity strength is concentrated in NQc1 while Treasury futures are stabilising ahead of CPI. Liquidity is neutral-to-loose, so the tape has room to extend unless the data surprise reprices the front end.
 
-Watch: CPI at 08:30 ET; ZN around value area high; RRP/fiscal impulse not a headwind today.
+Watch: CPI at 08:30 ET; ZNc1 around value area high; RRP/fiscal impulse not a headwind today.
 ```
 
 ### Related tools
 
-- [[tool-reference|get_economic_events]]
-- [[tool-reference|get_regime and get_market_overview]]
-- [[tool-reference|get_lci_summary]]
+- [[tool-reference|query_economic_calendar]]
+- [[tool-reference|query_volatility and query_market]]
+- [[tool-reference|query_liquidity]]
 - [[tool-reference|get_squawks and get_squawk_context]]
 
 ## Market scan
@@ -104,14 +97,10 @@ Use it when the user asks “what’s moving?”, “give me a quick scan”, �
 
 ### Steps
 
-1. Pull `get_regime()` for cross-asset regime classification.
-2. Pull `get_market_overview()` for tracked instruments and top movers.
-3. Drill into the active complex:
-   - `get_equities_bundle()` for ES/NQ/YM/RTY.
-   - `get_treasuries_bundle(price_format="fractional")` for ZT/ZF/ZN/TN/ZB/UB plus curve context.
-   - `get_fx_bundle()` for major FX futures.
-   - `get_commodities_bundle()` for energy/metals/agriculture.
-4. Use `get_volatility_metrics(symbols=[...])` only for outliers or when the move may be volatility-driven.
+1. Pull `query_volatility` / `query_correlations` for per-symbol regime reads.
+2. Pull `query_market` (overview operation) for tracked instruments and top movers.
+3. Drill into the active complex with `query_market` (asset_class operation): equities, treasuries, FX, commodities, or STIR outrights (class values via `discover_market_data`).
+4. Use `query_volatility` (symbols operation) only for outliers or when the move may be volatility-driven.
 5. Summarize ranking, divergence, and next layer.
 
 ### Example prompt
@@ -136,11 +125,10 @@ The scan is rates-led: Treasury futures are firmer across the curve while equiti
 
 ### Related tools
 
-- [[tool-reference|get_market_overview]]
-- [[tool-reference|get_equities_bundle]]
-- [[tool-reference|get_treasuries_bundle]]
-- [[tool-reference|get_fx_bundle]]
-- [[tool-reference|get_commodities_bundle]]
+- [[tool-reference|query_market]]
+- [[tool-reference|query_volatility]]
+- [[tool-reference|query_correlations]]
+- [[tool-reference|discover_market_data]]
 
 ## Instrument deep dive
 
@@ -150,23 +138,21 @@ A good deep dive separates “price moved” from “the market accepted the mov
 
 ### When to use this workflow
 
-Use it when the user asks for one instrument: `ZN`, `ES`, `NQ`, `CL`, `GC`, `6E`, `SR3`, or another supported contract.
+Use it when the user asks for one instrument: `ZNc1`, `ESc1`, `NQc1`, `CLc1`, `GCc1`, `6Ec1`, or another supported contract (public `c1` form).
 
 ### Before you begin
 
 - Invoke `/outeredge`.
-- Normalize the symbol if needed (`ZN` → `ZN=F` where the tool expects it).
-- Use fractional price format for Treasury futures if the user wants desk-style rates pricing.
+- Normalize the symbol to the `c1` form if needed (`ZN` → `ZNc1` for price questions; bare `ZN` only as an options root).
 
 ### Steps
 
-1. Pull `get_symbol_detail(symbol="...")` for detailed market state.
-2. Pull `get_amt_snapshot(symbol="...")` for auction structure: value, POC, profile type, tails, single prints, and session context.
-3. Pull `get_market_texture(symbol="...")` for efficiency, rotation, trend quality, and texture score.
-4. Pull `get_volatility_metrics(symbols=["..."])` for realised vol, ADR, volatility regime, and switch risk.
-5. If options matter, pull `get_futures_options(symbol="...", include_delta=true, include_greeks=true)`.
-6. If a catalyst is suspected, pull `get_squawk_context(view="topic:<theme>")` or recent squawks.
-7. Conclude with directional state, invalidation area, and what would change the read.
+1. Pull `query_market` (symbol operation) for detailed market state (the Market Card).
+2. Pull `query_profiles` (snapshot operation) for auction structure: value, POC, profile type, tails, single prints, and session context.
+3. Pull `query_volatility` (symbols/detail/regime operations) for realised vol, range statistics, volatility regime, and switch risk.
+4. If options matter, pull `query_options` (state operation, bare root).
+5. If a catalyst is suspected, pull `get_squawk_context` or recent `get_squawks`.
+6. Conclude with directional state, invalidation area, and what would change the read.
 
 ### Example prompt
 
@@ -187,16 +173,16 @@ A strong deep dive includes:
 Example:
 
 ```text
-ZN is bid but not yet cleanly accepted: price is pressing above value, but POC proximity remains close and texture is not fully trend-like. If volatility expands while price holds above VAH, the read shifts from short-covering to accepted repricing.
+ZNc1 is bid but not yet cleanly accepted: price is pressing above value, but POC proximity remains close and the profile is not fully trend-like. If volatility expands while price holds above VAH, the read shifts from short-covering to accepted repricing.
 ```
 
 ### Related tools
 
-- [[tool-reference|get_symbol_detail]]
-- [[tool-reference|get_amt_snapshot]]
-- [[tool-reference|get_market_texture]]
-- [[tool-reference|get_volatility_metrics]]
-- [[tool-reference|get_futures_options]]
+- [[tool-reference|query_market]]
+- [[tool-reference|query_profiles]]
+- [[tool-reference|query_volatility]]
+- [[tool-reference|query_options]]
+- [[tool-reference|get_squawk_context]]
 
 ## Rates and STIR
 
@@ -206,22 +192,21 @@ Rates analysis should identify which part of the curve is driving the move and w
 
 ### When to use this workflow
 
-Use it for questions about ZT/ZF/ZN/TN/ZB/UB, curve steepening/flattening, SOFR packs, Fed cuts/hikes, front-end stress, or spread structures such as TUT, NOB, and FIX.
+Use it for questions about ZTc1/ZFc1/ZNc1/ZBc1/UBc1, curve steepening/flattening, SOFR packs, Fed cuts/hikes, front-end stress, or spread structures such as TUT, NOB, and FIX.
 
 ### Before you begin
 
 - Invoke `/outeredge`.
-- Use fractional price format for Treasury futures unless decimal output is specifically needed.
 - Separate futures-price moves from yield-curve interpretation.
 
 ### Steps
 
-1. Pull `get_curve_snapshot()` for the full curve spread map.
-2. Pull `get_curve_analysis(spread_ids=["TUT", "NOB", "FIX"])` for targeted stance.
-3. Pull `get_treasuries_bundle(price_format="fractional")` for outright Treasury futures plus curve enrichment.
-4. Pull `get_stir_snapshot()` for SOFR calendars, butterflies, and event-sensitive spreads.
-5. If needed, pull `get_stir_matrix()` for the full SR3 calendar-spread grid.
-6. If macro timing matters, add `get_economic_events(time_range="this_week", importance=["high"])`.
+1. Pull `query_rates` (curve operation) for the full curve spread map.
+2. Pull `query_rates` (curve_analysis operation) for targeted stance (for example TUT, NOB, FIX).
+3. Pull `query_market` (asset_class operation, treasuries) for outright Treasury futures.
+4. Pull `query_rates` (stir operation) for SOFR calendars, butterflies, and event-sensitive spreads.
+5. If needed, pull `query_rates` (stir_matrix operation, explicit contracts) for the full SR3 calendar-spread grid.
+6. If macro timing matters, add `query_economic_calendar` (events, this week, high importance).
 
 ### Example prompt
 
@@ -241,16 +226,14 @@ A good rates read says:
 Example:
 
 ```text
-The curve read is belly-led bull flattening: ZN/TN are leading while the front end is less responsive. STIR is not pricing an aggressive near-term shift, so the move looks more duration-demand than immediate Fed repricing.
+The curve read is belly-led bull flattening: ZNc1/TNc1 are leading while the front end is less responsive. STIR is not pricing an aggressive near-term shift, so the move looks more duration-demand than immediate Fed repricing.
 ```
 
 ### Related tools
 
-- [[tool-reference|get_curve_snapshot]]
-- [[tool-reference|get_curve_analysis]]
-- [[tool-reference|get_treasuries_bundle]]
-- [[tool-reference|get_stir_snapshot]]
-- [[tool-reference|get_stir_matrix]]
+- [[tool-reference|query_rates]]
+- [[tool-reference|query_market]]
+- [[tool-reference|query_economic_calendar]]
 
 ## Liquidity and public finance
 
@@ -266,16 +249,16 @@ Use it when the user asks about liquidity conditions, LCI, Treasury General Acco
 
 - Invoke `/outeredge`.
 - Start with the aggregate LCI before drilling into components.
-- Check data freshness if the conclusion depends on very recent public data.
+- Check data freshness (`discover_public_finance`, freshness section) if the conclusion depends on very recent public data.
 
 ### Steps
 
-1. Pull `get_market_snapshot()` for broad PubFinance market context.
-2. Pull `get_lci_summary()` for current LCI, regime, percentile, and pillar breakdown.
-3. Drill fiscal if needed: `get_fiscal_daily()`, `get_fiscal_weekly()`, `get_tga_balance()`, `get_treasury_statement()`.
-4. Drill monetary if needed: `get_fed_liquidity_summary()`, `get_fed_balance_sheet()`, `get_reference_rates()`.
-5. Drill plumbing if needed: `get_rrp_operations()`, `get_repo_operations()`, `get_primary_dealers()`, `get_settlement_fails()`.
-6. Use `get_data_freshness()` if the latest update date matters.
+1. Pull `query_public_finance_state` for broad PubFinance context.
+2. Pull `query_liquidity` (series `lci`) for current LCI, regime, percentile, and pillar breakdown.
+3. Drill fiscal if needed: `query_fiscal` (daily, weekly operations).
+4. Drill monetary if needed: `query_liquidity` series `fed_liquidity`, `reference_rates`, `repo`, `rrp`.
+5. Drill plumbing if needed: `query_market_plumbing` (primary_dealers, settlement_fails operations).
+6. For foreign demand/debt: `query_treasury_debt` (tic_flows operation; default debt read). Auctions, where served: `query_treasury_auctions`.
 7. Translate the driver into market impact: supportive, neutral, restrictive, or stress-sensitive.
 
 ### Example prompt
@@ -294,18 +277,17 @@ Liquidity is neutral-to-supportive, but the support is fiscal rather than plumbi
 
 ### Related tools
 
-- [[tool-reference|get_lci_summary]]
-- [[tool-reference|get_market_snapshot]]
-- [[tool-reference|get_fiscal_daily]]
-- [[tool-reference|get_fed_liquidity_summary]]
-- [[tool-reference|get_rrp_operations]]
-- [[tool-reference|get_settlement_fails]]
+- [[tool-reference|query_liquidity]]
+- [[tool-reference|query_public_finance_state]]
+- [[tool-reference|query_fiscal]]
+- [[tool-reference|query_market_plumbing]]
+- [[tool-reference|discover_public_finance]]
 
 ## Newsletter and research workflow
 
-Use this workflow to move from live squawks to newsletter/article discovery, graph expansion, progressive search, and synthesis.
+Use this workflow to move from live squawks to newsletter/article discovery, search, and synthesis.
 
-Your agent can combine current tape with a curated article/newsletter archive without opening everything in full detail. The correct pattern is staged retrieval: discover lightweight stubs, enrich selected IDs, then expand by graph or progressive search only when the user wants thematic depth.
+Your agent can combine current tape with a curated article/newsletter archive without opening everything in full detail. The correct pattern is staged retrieval: discover lightweight stubs, enrich selected IDs, then expand by search only when the user wants thematic depth.
 
 ### When to use this workflow
 
@@ -315,20 +297,19 @@ Use it when the user asks what newsletters, research notes, or market commentary
 
 - Invoke `/outeredge`.
 - Distinguish **live squawks** from **article archives**.
-- Remember that `list_articles(query=...)` and `search_article_bullets(...)` can return relevance-ranked older items. Dates matter.
+- Remember that `list_articles` with a query and `search_article_bullets` can return relevance-ranked older items. Dates matter.
 - Do not call full article detail for many articles. Enrich selected IDs first.
 
 ### Steps
 
-1. Start with live tape if the question is current: `get_squawks(limit=20, hours_back=6)`.
-2. Get AI-processed context if a live theme is visible: `get_squawk_context(view="topic:<theme>")`.
-3. Discover article stubs: `list_articles(query="...", since_days=14, limit=10)`.
-4. Enrich selected IDs: `get_article_bullets(ids=[...])`.
-5. Open one article only if necessary: `get_article_detail(id="...")`.
-6. Expand a promising article: `article_graph(article_id="...", max_depth=1)`.
-7. Research a broad topic: `progressive_article_search(seed_query="...", max_iterations=...)`.
-8. Search the archive by concept: `search_article_bullets(query="...")`.
-9. Synthesize many pieces: `aggregate_articles(query="...", since_days=..., limit=...)`.
+1. Start with live tape if the question is current: `get_squawks`.
+2. Get AI-processed context if a live theme is visible: `get_squawk_context`.
+3. Discover article stubs: `list_articles`.
+4. Enrich selected IDs: `get_article_bullets`.
+5. Open one article only if necessary: `get_article_detail`.
+6. Search the archive by concept: `search_article_bullets`.
+7. For deep research documents: `get_research`, then `get_research_detail` on one document.
+8. Synthesize many pieces yourself from the staged results; label recency versus relevance.
 
 ### Example prompt
 
@@ -345,14 +326,14 @@ Current tape: no major live refunding squawk in the last few hours.
 Recent newsletter view: three recent pieces focus on coupon supply and term premium; two older but relevant pieces frame the issue through dealer balance-sheet capacity.
 Consensus: refunding risk is less about the headline size and more about duration distribution and auction tails.
 Dissent: one article argues liquidity is adequate if bill supply absorbs cash without pressuring coupons.
-Market link: watch ZN/ZB, curve steepeners, and auction tail metrics.
+Market link: watch ZNc1/ZBc1, curve steepeners, and auction tail metrics.
 ```
 
 ### Common mistakes
 
 - Treating archive results as breaking news.
-- Opening full detail for 10+ articles instead of using bullets/aggregation.
-- Ignoring `published_at` when the query is similarity-ranked.
+- Opening full detail for 10+ articles instead of using bullets first.
+- Ignoring dates when the query is similarity-ranked.
 - Mixing live squawks and newsletters without labeling them.
 
 ### Related tools
@@ -361,6 +342,6 @@ Market link: watch ZN/ZB, curve steepeners, and auction tail metrics.
 - [[tool-reference|get_squawk_context]]
 - [[tool-reference|list_articles]]
 - [[tool-reference|get_article_bullets]]
-- [[tool-reference|article_graph]]
-- [[tool-reference|progressive_article_search]]
-- [[tool-reference|aggregate_articles]]
+- [[tool-reference|get_article_detail]]
+- [[tool-reference|search_article_bullets]]
+- [[tool-reference|get_research]]

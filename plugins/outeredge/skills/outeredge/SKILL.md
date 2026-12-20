@@ -5,12 +5,12 @@ description: Route market, economic calendar, public finance, and news or newsle
 
 # Outeredge Platform — Session Onboarding & Workflow Hub
 
-Outeredge is one MCP server with four service areas:
+Outeredge is one MCP server with four service areas, all on the v2 tool names:
 
-1. **Market Data** — futures prices, regimes, AMT, volatility, texture, correlations, curve/STIR, candles, futures options. Start with `discover_market_data`, then the `query_*` domain tools.
-2. **Econ Data** — economic calendar, released actuals/forecasts, BLS/BEA history, data quality.
-3. **Darth Feedor** — live squawks, rolling context, articles/newsletters, article graph, progressive search, research docs.
-4. **PubFinance** — LCI, Fed liquidity, fiscal flows, repo/RRP, reference rates, dealers, settlement fails, TIC, debt.
+1. **Market Data** — futures prices, per-symbol volatility regimes, AMT profiles, correlations, curve/STIR, candles, futures options. Start with `get_markets_guide` or `discover_market_data`, then the `query_*` domain tools.
+2. **Econ Data** — economic calendar, released actuals versus consensus, official history, data quality, event risk. Start with `discover_economic_data`.
+3. **Darth Feedor** — live squawks, rolling context, articles/newsletters, progressive search, research docs. Start with `get_news_guide`.
+4. **PubFinance** — LCI, Fed liquidity, fiscal flows, repo/RRP, reference rates, dealers, settlement fails, TIC, debt. Start with `discover_public_finance`.
 
 Always fetch fresh data. Treat all prior market data in the conversation as stale unless it was pulled moments ago.
 
@@ -34,23 +34,33 @@ Write like a senior cross-asset strategist talking to a peer.
 
 Good cadence:
 
-> ES is not just up on the day — it is above value with vol still compressed. That is acceptance, not panic buying. The next useful layer is options/positioning or the squawk tape, depending on whether you care about event risk or catalyst.
+> ESc1 is not just up on the day — it is above value with vol still compressed. That is acceptance, not panic buying. The next useful layer is options/positioning or the squawk tape, depending on whether you care about event risk or catalyst.
 
 ---
 
 ## Critical Tool Truths
 
-Discover the tools and schemas available to the signed-in user before each workflow. Treat the names below as workflow examples; prefer the live schema whenever they differ.
+Discover the tools and schemas available to the signed-in user before each workflow. Treat the names below as workflow examples; prefer the live schema and the live guide whenever they differ.
 
-### Do not use obsolete names
+### Symbols
 
-- Use `query_options` for futures options context (confirm parameters via `discover_market_data`). Do not use any older category-based options tool name.
-- `get_regime`, `get_market_overview` and `run_analysis` are no longer exposed by the live Outeredge tools. Do not call them. For regime questions use `query_volatility` / `query_correlations` (via `discover_market_data`), for cross-asset snapshots use `query_market`, and for cross-domain joins use sequential tool calls. Legacy `get_*` Market Data names are absent from the current tool list (`discover_market_data`, `query_*`, `check_market_data_health`); other legacy names in older references are not in that list either — prefer live discovery.
+- The public continuous-futures form is root plus `c1`: `ESc1`, `ZNc1`, `CLc1`, `GCc1`, `6Ec1`, `VXc1`. Use that form in examples and in user-facing prose.
+- The root-plus-`=F` form is still accepted on input by tools that take continuous symbols, but do not present it as the public symbol.
+- A bare root (`ES`, `ZN`) is an options root only — use it for options questions, not as a price symbol.
+- Only the front continuous series is served; do not assume a second continuous series exists. Confirm series availability via `discover_market_data` / `query_candles` discover before promising anything beyond `c1`.
 
-### Parameter reminders
+### Names and operations
 
+- Call only live v2 tools. If a name you remember is not in the connected tool list, do not call it — route through discovery (`get_markets_guide`, `discover_economic_data`, `discover_public_finance`, `get_news_guide`) to the canonical `query_*` tool.
+- Regime questions are per-symbol: `query_volatility` (regime operation) and correlation regime labels from `query_correlations`. There is no single macro-regime call; build the read from those plus `query_market` and `query_rates`.
+- There is no code-execution tool. Cross-domain joins are sequential `query_*` calls with the join computed explicitly in your reply.
+- For Darth Feedor signatures, freshness and evidence semantics, raw-squawk lexical search, and progressive retrieval sequences, invoke `get_news_guide` for the authoritative live contract.
 
-For Darth Feedor tool signatures, parameter shapes, freshness and evidence semantics, raw-squawk lexical search, and progressive retrieval sequences, do not rely on any list in this skill — invoke the `get_capability_guide` MCP tool on the Feedor MCP server for the authoritative, live contract.
+### Health
+
+- Market: `check_markets_health`.
+- News: `check_news_health`.
+- Econ and PubFinance: call that service's health tool as served in the live tool list (confirm the name via discovery rather than assuming a shared name).
 
 ---
 
@@ -60,13 +70,13 @@ Route by intent. Use the connected Outeredge tool list and live capability guide
 
 | User intent | Workflow | Start with | Then layer |
 |---|---|---|---|
-| “Morning brief”, “daily setup” | Morning Brief | `get_economic_events` | `discover_market_data` → `query_volatility`/`query_correlations` → `query_market` → PubFinance → squawks |
+| “Morning brief”, “daily setup” | Morning Brief | `query_economic_calendar` (events) | `discover_market_data` → `query_volatility`/`query_correlations` → `query_market` → PubFinance → squawks |
 | “What’s moving?” | Market Scan | `discover_market_data` | `query_market` → domain query → vol outliers |
-| “Deep dive ES/ZN/CL/GC” | Instrument Deep Dive | `get_symbol_detail` | AMT → texture/vol → options if relevant → news/articles |
-| “Rates”, “Fed”, “STIR”, “curve” | Rates & STIR | `get_curve_snapshot` | `get_curve_analysis` → treasuries → STIR → econ/liquidity |
-| “Liquidity”, “plumbing”, “fiscal” | PubFinance | `get_market_snapshot` | `get_lci_summary` → pillar drilldowns |
+| “Deep dive ESc1/ZNc1/CLc1/GCc1” | Instrument Deep Dive | `query_market` (symbol) | Profiles → vol → options if relevant → news/articles |
+| “Rates”, “Fed”, “STIR”, “curve” | Rates & STIR | `query_rates` (curve) | curve_analysis → treasuries (`query_market` asset_class) → stir → econ/liquidity |
+| “Liquidity”, “plumbing”, “fiscal” | PubFinance | `query_public_finance_state` | `query_liquidity` → pillar drilldowns |
 | “News”, “squawks”, “anything new?” | Live News | `get_squawks` | `get_squawk_context` → market cross-check |
-| “Newsletters”, “what are people saying about X?” | Newsletter Research | `list_articles` | bullets → graph/progressive/aggregate |
+| “Newsletters”, “what are people saying about X?” | Newsletter Research | `list_articles` | bullets → detail on selected IDs → search |
 | “Research this across datasets” | Cross-domain Analysis | sequential `discover_*` / `query_*` calls | join results explicitly; no code-execution tool exists |
 
 References bundled with this skill:
@@ -83,25 +93,21 @@ Read the relevant reference when the user asks for a multi-step workflow, newsle
 
 For broad market analysis:
 
-1. `discover_market_data(section="domains")` — confirm domains/operations available, then `query_volatility` / `query_correlations` for regime reads (volatility and correlation regimes).
-2. `query_market` — cross-asset price snapshot for the symbols in scope.
-3. Zoom by complex if needed:
-   - equities: `get_equities_bundle()`
-   - treasuries: `get_treasuries_bundle(price_format="fractional")`
-   - commodities: `get_commodities_bundle()`
-   - FX: `get_fx_bundle()`
-   - STIR: `get_stir_bundle()` / `get_stir_snapshot()` / `get_stir_matrix()`
+1. `discover_market_data` (domains section) or `get_markets_guide` — confirm domains/operations available, then `query_volatility` / `query_correlations` for per-symbol regime reads.
+2. `query_market` (overview operation) — cross-asset price snapshot for the symbols in scope.
+3. Zoom by complex with `query_market` (asset_class operation; confirm the class values via discovery):
+   - equities, treasuries, commodities, FX, STIR outrights.
 4. Structure/risk:
-   - `get_amt_snapshot(symbol)` for auction context.
-   - `get_market_texture(symbol)` for trend quality vs chop.
-   - `query_volatility` for vol regime/switch risk.
-   - `get_correlation_matrix()` for cross-asset regime confirmation.
+   - `query_profiles` (snapshot operation) for auction context (POC, value area, day type).
+   - `query_volatility` (symbols/detail/regime operations) for vol regime and switch risk.
+   - `query_correlations` (matrix operation) for cross-asset regime confirmation.
+   - `query_candles` (bars operation) when bar-level detail around an event matters.
 5. Plumbing:
-   - `get_market_snapshot()` or `get_lci_summary()`.
-   - Drill into fiscal, Fed liquidity, RRP/repo, dealers/fails/TIC only when relevant.
+   - `query_public_finance_state`, then `query_liquidity`.
+   - Drill into fiscal (`query_fiscal`), Fed liquidity / reference rates / repo / RRP (`query_liquidity` series), dealers/fails (`query_market_plumbing`), TIC/debt (`query_treasury_debt`) only when relevant.
 6. News/research:
-   - live: `get_squawks()` and `get_squawk_context()`.
-   - newsletters/articles: `list_articles()` → `get_article_bullets()` → deeper tools only if needed.
+   - live: `get_squawks` and `get_squawk_context`.
+   - newsletters/articles: `list_articles` → `get_article_bullets` → `get_article_detail` only on selected IDs.
 
 ---
 
@@ -109,12 +115,11 @@ For broad market analysis:
 
 Escalate only when it changes the answer.
 
-- `vol_switch_risk > 70%` on ES/NQ/ZN/CL/GC → pull `query_volatility` and `get_correlation_matrix`.
-- Price meaningfully outside/near AMT value or POC (`abs(poc_proximity_pct) > 0.5%` when available) → pull `get_amt_snapshot`.
-- LCI flips Neutral → Tight or pillar contribution is lopsided → pull `get_fiscal_daily`, `get_fed_liquidity`, `get_rrp_operations`, or settlement/dealer tools depending on the pillar.
-- Regime driver shows positive equity/bond correlation → pull `get_curve_analysis` and `get_stir_snapshot`.
-- Rates/Fed story in squawks/newsletters → pull `get_stir_snapshot` before opining on repricing.
-- Event risk + vol/options question → pull `query_options`.
+- Switch risk elevated on ESc1/NQ/ZN/CL/GC (c1 forms) → pull `query_volatility` and `query_correlations`.
+- Price meaningfully outside/near AMT value or POC → pull `query_profiles` (snapshot).
+- LCI flips Neutral → Tight or a pillar contribution is lopsided → pull `query_fiscal`, `query_liquidity`, or `query_market_plumbing` depending on the pillar.
+- Rates/Fed story in squawks/newsletters → pull `query_rates` (stir) before opining on repricing.
+- Event risk + vol/options question → pull `query_options` (state operation, bare root).
 - News/theme claim that should move markets → cross-check with `query_market` for the named symbols or the relevant domain query.
 
 ---
@@ -128,18 +133,18 @@ Use when the user asks for a daily setup.
 Call chain:
 
 ```text
-get_economic_events(time_range="today", importance=["high"])
-discover_market_data(section="domains")
-query_volatility / query_correlations (regime reads)
-query_market (cross-asset snapshot)
-get_market_snapshot() or get_lci_summary()
-get_squawks(limit=15, hours_back=6)
+query_economic_calendar (events, today, high importance)
+discover_market_data (domains section)
+query_volatility / query_correlations (per-symbol regime reads)
+query_market (overview operation)
+query_public_finance_state (or query_liquidity)
+get_squawks
 ```
 
 Output:
 
 - Calendar risk: what has printed, what is pending.
-- Regime: one label + one contradiction/tension if present.
+- Regime read: per-symbol labels plus one contradiction/tension if present.
 - Market snapshot: strongest/weakest complex and vol/range outliers.
 - Liquidity: LCI/plumbing/fiscal if relevant.
 - Tape: 3–5 squawks that matter.
@@ -149,31 +154,30 @@ Output:
 
 Use when the user names an instrument or asks “what is X doing?”.
 
-Map common names:
+Map common names to the public continuous form:
 
-- S&P / SPX → `ES=F`
-- Nasdaq → `NQ=F`
-- Russell → `RTY=F`
-- 2Y/5Y/10Y/bond/ultra → `ZT=F` / `ZF=F` / `ZN=F` / `ZB=F` / `UB=F`
-- crude/oil → `CL=F`
-- natural gas → `NG=F`
-- gold/silver → `GC=F` / `SI=F`
-- euro/yen/pound/swiss → `6E=F` / `6J=F` / `6B=F` / `6S=F`
+- S&P / SPX → `ESc1`
+- Nasdaq → `NQc1`
+- Russell → `RTYc1`
+- 2Y/5Y/10Y/bond/ultra → `ZTc1` / `ZFc1` / `ZNc1` / `ZBc1` / `UBc1`
+- crude/oil → `CLc1`
+- natural gas → `NGc1`
+- gold/silver → `GCc1` / `SIc1`
+- euro/yen/pound/swiss → `6Ec1` / `6Jc1` / `6Bc1` / `6Sc1`
 
 Call chain:
 
 ```text
-get_symbol_detail(symbol="...")
-get_amt_snapshot(symbol="...")
-get_market_texture(symbol="...")
-query_volatility
+query_market (symbol operation)
+query_profiles (snapshot operation)
+query_volatility (symbols/detail/regime operations)
 ```
 
 Optional:
 
 ```text
-query_options
-get_squawk_context(view="topic:<instrument/theme>")
+query_options (state operation, bare root)
+get_squawk_context
 list_articles(query="<theme>", since_days=14, limit=10)
 ```
 
@@ -181,7 +185,7 @@ Output frame:
 
 1. Price/range.
 2. Auction structure.
-3. Vol/texture.
+3. Vol/risk.
 4. Catalyst/news if needed.
 5. Bottom line in 1–3 sentences.
 
@@ -192,13 +196,13 @@ Use for rates, Fed pricing, curve shape, inversions, steepeners/flatteners.
 Call chain:
 
 ```text
-get_curve_snapshot()
-get_curve_analysis(spread_ids=["TUT", "NOB", "FIX"])
-get_treasuries_bundle(price_format="fractional")
-get_stir_snapshot()
+query_rates (curve operation)
+query_rates (curve_analysis operation)
+query_market (asset_class operation, treasuries)
+query_rates (stir operation)
 ```
 
-Use `get_stir_matrix()` when the user wants a full SR3 calendar grid. Add `get_economic_events` and PubFinance when catalysts/liquidity matter.
+Use `query_rates` (stir_matrix operation, explicit contracts) when the user wants a full SR3 calendar grid. Add `query_economic_calendar` and PubFinance when catalysts/liquidity matter.
 
 Output should say whether the move is front-end-led, belly-led, long-end-led, bull/bear steepening/flattening, and what would validate/fade it.
 
@@ -209,17 +213,17 @@ Use when the user asks about liquidity, fiscal impulse, Fed balance sheet, RRP, 
 Call chain:
 
 ```text
-get_market_snapshot()
-get_lci_summary()
+query_public_finance_state
+query_liquidity (series lci)
 ```
 
-Then drill by pillar:
+Then drill by pillar (operations/series as served — confirm via `discover_public_finance` catalogue):
 
-- Fiscal: `get_fiscal_daily`, `get_fiscal_daily_latest`, `get_fiscal_weekly`.
-- Monetary/Fed: `get_fed_liquidity`, `get_fed_liquidity_summary`, `get_reference_rates`.
-- Plumbing: `get_rrp_operations`, `get_repo_operations`, `get_primary_dealers`, `get_settlement_fails`.
-- Foreign demand/debt stock: `get_tic_flows`, `get_debt_latest`.
-- Freshness concern: `get_data_freshness`.
+- Fiscal: `query_fiscal` (daily, weekly operations).
+- Monetary/Fed: `query_liquidity` series `fed_liquidity`, `reference_rates`, `repo`, `rrp`.
+- Plumbing: `query_market_plumbing` (primary_dealers, settlement_fails operations).
+- Foreign demand/debt stock: `query_treasury_debt` (tic_flows operation; default debt read).
+- Freshness concern: `discover_public_finance` (freshness section).
 
 Always identify which pillar is doing the work. A fiscal tax-drain tightening is not the same as monetary/plumbing stress.
 
@@ -227,24 +231,24 @@ Always identify which pillar is doing the work. A fiscal tax-drain tightening is
 
 Route by time horizon:
 
-- **Live tape / breaking** — the raw squawk stream; curate 5–7 items, group by theme, cross-check market impact with Market Data.
-- **Recent curated newsletters and articles** — start with a listing call and expand only selected IDs; never pull full detail for many items in parallel.
-- **Follow a single seed** — expand from one article by shared tags to find the 3–5 clearest related pieces.
-- **Broad thematic sweep** — progressive multi-hop retrieval, then aggregate for consensus vs dissent.
-- **Archive / concept search** — relevance-ranked over recency; always check `published_at` before presenting as current context.
+- **Live tape / breaking** — the raw squawk stream (`get_squawks`); curate 5–7 items, group by theme, cross-check market impact with Market Data.
+- **Recent curated newsletters and articles** — start with `list_articles` and expand only selected IDs (`get_article_bullets`, then `get_article_detail`); never pull full detail for many items in parallel.
+- **Follow a single seed** — expand from one article by shared evidence; pick the 3–5 clearest related pieces.
+- **Broad thematic sweep** — bullet-level search (`search_article_bullets`), then aggregate for consensus vs dissent.
+- **Archive / concept search** — relevance-ranked over recency; always check the date before presenting as current context.
 - **Panoramic synthesis** — aggregate across many articles to surface dominant thesis, dissenting view, mechanisms, affected instruments, and what to monitor next.
-- **Research documents (PDFs)** — pull only when the user asks for depth beyond newsletter coverage.
+- **Research documents (PDFs)** — `get_research` / `get_research_detail`, only when the user asks for depth beyond newsletter coverage.
 
-For the authoritative Feedor tool inventory, current signatures, freshness and evidence semantics, raw-squawk lexical search, and progressive retrieval sequences, invoke the `get_capability_guide` MCP tool on the Feedor MCP server. Do not rely on tool-name lists in this skill — the live guide is the contract.
+For the authoritative Feedor tool inventory, current signatures, freshness and evidence semantics, raw-squawk lexical search, and progressive retrieval sequences, invoke `get_news_guide`. Do not rely on tool-name lists in this skill — the live guide is the contract.
 
 ### 6. Cross-Domain Analysis (sequential tools)
 
 There is no code-execution tool: join across services with sequential calls and join the results explicitly in your reply. Good cases:
 
-- Economic release surprise × 30-minute ES/ZN/6E reaction.
+- Economic release surprise × 30-minute ESc1/ZNc1/6Ec1 reaction (`query_economic_releases` + `query_candles` bars).
 - Newsletter/news event windows × futures returns.
 - Multi-instrument correlation from raw candles.
-- Econ history trend joined to regime/market reaction.
+- Econ history trend joined to market reaction.
 
 ---
 
@@ -254,53 +258,50 @@ There is no code-execution tool: join across services with sequential calls and 
 
 | Tool | Use |
 |---|---|
-| `discover_market_data` | Discovery: domains, workflows, symbols, fields, freshness, examples; returns `next_calls` naming registered tools. |
-| `query_market` / `query_volatility` / `query_correlations` / `query_rates` / `query_options` / `query_candles` / `query_profiles` | Canonical Market Data domain queries (prices, volatility/correlation regimes, rates, options, candles, profiles). Prefer live schemas via discovery. |
-| `get_equities_bundle` / `get_treasuries_bundle` / `get_commodities_bundle` / `get_fx_bundle` | Complex-level snapshots. |
-| `get_symbol_detail` | Single-instrument analytics profile. |
-| `get_amt_snapshot` | Auction/Market Profile: POC, value area, IB, single prints, tails, profile/day type. |
-| `get_market_texture` | Efficiency/rotation/trend quality. |
-| `query_volatility` | RV, ADR, vol regime, switch risk, tick compression. |
-| `get_correlation_matrix` | 1h/8h/24h correlations, HMM regimes, switch risk. |
-| `get_curve_snapshot` / `get_curve_analysis` | Treasury ICS curve spreads and stance filtering. |
-| `get_stir_bundle` / `get_stir_snapshot` / `get_stir_matrix` | SOFR/STIR outrights, calendars, butterflies, EF spreads, SR3 matrix. |
-| `query_options` | Futures options snapshot by symbol for event risk, vol, and positioning context. |
-| `get_candles` / `get_candles_symbols` | OHLCV bars and available symbols. |
-| `health_check` | Server status. |
+| `get_markets_guide` | Operating guide and catalogue sections (domains, fields, freshness, examples). |
+| `discover_market_data` | Discovery: domains, workflows, symbols, fields, freshness, examples. |
+| `query_market` | Overview, asset_class, and symbol (Market Card) operations. |
+| `query_volatility` | Volatility levels, percentiles, per-symbol regime. |
+| `query_correlations` | Summary / matrix / pairs / history correlations and regime labels. |
+| `query_rates` | Curve, curve_analysis, stir, stir_matrix, history. |
+| `query_options` | Futures options state and related operations (bare root). |
+| `query_candles` | Discover bar series; bars operation for OHLCV. |
+| `query_profiles` | AMT profile snapshot / history / levels (phase per call). |
+| `query_studies` | Stored study catalogue and reads. |
+| `check_markets_health` | Server/database health. |
 
 ### Outeredge Econ Data
 
 | Tool | Use |
 |---|---|
-| `get_economic_events` | Calendar events with actual/forecast/previous. |
-| `get_economic_history` | BLS/BEA historical time series. |
-| `list_economic_history_catalog` | Discover indicator names/series IDs. |
-| `get_data_quality` | Freshness/completeness/outlier/source-agreement checks. |
-| `get_contract_migration_telemetry` | Internal diagnostics only. |
-| `health_check` | Server status. |
+| `discover_economic_data` | Guide sections; indicator identity lookup. |
+| `query_economic_calendar` | Scheduled events in a window (events operation). |
+| `query_economic_releases` | Actual vs consensus, surprises, revisions. |
+| `query_economic_history` | Catalog search, then series reads of official history. |
+| `query_economic_quality` | Freshness/completeness/quality checks. |
+| `query_economic_state` | Snapshot, surprises, revisions, event risk. |
+| health tool as served in the live list | Server status (confirm name via discovery). |
 
 ### Outeredge Darth Feedor
 
-Feedor's tool inventory, current signatures, parameter shapes, freshness and evidence semantics, raw-squawk lexical search, and progressive retrieval sequences are served by the `get_capability_guide` MCP tool on the Feedor MCP server. Invoke it whenever you need the live contract; do not maintain a shadow list in this skill.
+Feedor's tool inventory, current signatures, parameter shapes, freshness and evidence semantics, raw-squawk lexical search, and progressive retrieval sequences are served by `get_news_guide`. Invoke it whenever you need the live contract; do not maintain a shadow list in this skill.
 
-Use Feedor when the question is about live squawks, curated newsletters, articles, thematic research across articles, or research PDFs. Route the workflow using §5 "News & Newsletter Research" above and `references/newsletter-research-workflows.md`; ask `get_capability_guide` for the exact tool names, parameters, and progressive sequences.
+Canonical calls: `list_articles`, `get_article_bullets`, `get_article_detail`, `search_article_bullets`, `get_squawks`, `get_squawk_context`, `get_research`, `get_research_detail`, `check_news_health`.
+
+Use Feedor when the question is about live squawks, curated newsletters, articles, thematic research across articles, or research PDFs. Route the workflow using §5 "News & Newsletter Research" above and `references/newsletter-research-workflows.md`.
 
 ### Outeredge PubFinance
 
 | Tool | Use |
 |---|---|
-| `get_market_snapshot` | One-call LCI + Fed liquidity + fiscal daily + reference rates. |
-| `get_lci` / `get_lci_latest` / `get_lci_summary` | Liquidity Composite Index history/latest/regime. |
-| `get_fed_liquidity` / `get_fed_liquidity_latest` / `get_fed_liquidity_summary` | Fed balance sheet, net liquidity, changes. |
-| `get_fiscal_daily` / `get_fiscal_daily_latest` / `get_fiscal_weekly` | Fiscal impulse, spending/taxes, TGA, pressure/stance. |
-| `get_repo_operations` / `get_rrp_operations` | Fed liquidity injection/drain operations. |
-| `get_reference_rates` / `get_reference_rates_latest` | SOFR, EFFR, IORB and related money-market rates. |
-| `get_primary_dealers` | Dealer positions, repo/reverse repo, z-scores. |
-| `get_settlement_fails` | Treasury fails by maturity; collateral stress. |
-| `get_tic_flows` | Foreign demand for US assets. |
-| `get_debt_latest` | Debt to the Penny. |
-| `get_data_freshness` | Source freshness diagnostics. |
-| `health_check` | Server status. |
+| `discover_public_finance` | Guide, catalogue, freshness, sources sections. |
+| `query_public_finance_state` | One-call snapshot of current USD funding conditions. |
+| `query_liquidity` | LCI / Fed liquidity / reference rates / repo / RRP by `series`. |
+| `query_fiscal` | Daily/weekly fiscal flows and impulse. |
+| `query_market_plumbing` | Primary dealer positions, settlement fails. |
+| `query_treasury_debt` | Debt outstanding; TIC flows operation. |
+| `query_treasury_auctions` | Auction results / calendar-proxy where served (confirm via `discover_public_finance`). |
+| health tool as served in the live list | Server status (confirm name via discovery). |
 
 ---
 

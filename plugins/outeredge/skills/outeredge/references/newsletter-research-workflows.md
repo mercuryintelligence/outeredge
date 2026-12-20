@@ -30,7 +30,7 @@ Feedor tells you what people are saying. Market Data tells you whether the marke
 
 ## Authoritative tool contract
 
-For the current Feedor tool inventory, tool signatures, parameter shapes, freshness and evidence semantics, raw-squawk lexical search, and progressive retrieval sequences, invoke the `get_capability_guide` MCP tool on the Feedor MCP server. Do not rely on any tool-name or parameter list embedded in this skill — the live guide is the contract.
+For the current Feedor tool inventory, tool signatures, parameter shapes, freshness and evidence semantics, raw-squawk lexical search, and progressive retrieval sequences, invoke `get_news_guide` on the Feedor MCP server. Do not rely on any tool-name or parameter list embedded in this skill — the live guide is the contract. Canonical calls used here: `list_articles`, `get_article_bullets`, `get_article_detail`, `search_article_bullets`, `get_squawks`, `get_squawk_context`, `get_research`, `get_research_detail`.
 
 ## Good newsletter prompts
 

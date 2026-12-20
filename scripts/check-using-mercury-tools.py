@@ -1,0 +1,181 @@
+#!/usr/bin/env python3
+"""Check that the using-mercury/outeredge skill and docs cite only live v2 tools.
+
+Extracts every backticked snake_case token from the skill files and the two
+docs files, drops wildcard patterns (``query_*``) and a small explicit list of
+non-tool backticked tokens (field names, enum windows, phases), and verifies
+the rest against the pinned v2 allowlist below. Exits non-zero and lists any
+unknown names.
+
+Allowlist provenance (verified from source docstrings/registrations, short SHAs):
+
+- Market Data (market-data @ 1cf8e3535caa, api/docstrings/__init__.py
+  TOOL_DOCSTRINGS + CANONICAL_TOOL_NAMES, per-tool docstrings):
+  discover_market_data, query_market, query_volatility, query_correlations,
+  query_rates, query_options, query_candles, query_profiles, query_studies,
+  check_market_data_health, check_markets_health, get_market_data_guide,
+  get_markets_guide.
+- Econ Data (economic-data master @ d05a53ca8d23,
+  mcp_server/docstrings/__init__.py CANONICAL_TOOL_NAMES + TOOL_OPERATIONS):
+  discover_economic_data, query_economic_calendar, query_economic_releases,
+  query_economic_history, query_economic_quality, query_economic_state,
+  health_check.
+- PubFinance (treasury-cb xt/program38-docstrings @ b2a00d6e99ed,
+  mcp_pubfinance/server.py registrations + mcp_pubfinance/v2 modules;
+  cross-checked on xt/tcb-lead-2 @ 115df880dc95):
+  discover_public_finance, query_public_finance_state, query_liquidity,
+  query_fiscal, query_market_plumbing, query_treasury_debt,
+  query_treasury_auctions, health_check.
+- News (darth-feedor origin/main @ dff4a7c3e44c, ext_mcp/server.py
+  @mcp.tool registrations; get_research_series is NOT registered there):
+  check_news_health, list_articles, search_article_bullets,
+  get_article_bullets, get_article_detail, aggregate_articles,
+  article_graph, progressive_article_search, get_squawks,
+  get_squawk_context, get_research, get_research_detail, get_news_guide.
+
+Mapping source: REV section 7 ("Modifiche proposte 7") in
+mcp-review-2026-12-20.txt. This script deliberately contains no legacy tool
+names; do not add any here.
+"""
+
+from __future__ import annotations
+
+import re
+import sys
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parent.parent
+
+TARGETS = [
+    "plugins/outeredge/skills/outeredge/SKILL.md",
+    "plugins/outeredge/skills/outeredge/references/advanced-workflows.md",
+    "plugins/outeredge/skills/outeredge/references/filing-bugs.md",
+    "plugins/outeredge/skills/outeredge/references/newsletter-research-workflows.md",
+    "plugins/outeredge/skills/outeredge/references/tool-selection-cheatsheet.md",
+    "docs/tool-reference.md",
+    "docs/workflows.md",
+]
+
+# Live v2 tool allowlist (see provenance in module docstring).
+ALLOWLIST = frozenset(
+    {
+        # Market Data
+        "discover_market_data",
+        "query_market",
+        "query_volatility",
+        "query_correlations",
+        "query_rates",
+        "query_options",
+        "query_candles",
+        "query_profiles",
+        "query_studies",
+        "check_market_data_health",
+        "check_markets_health",
+        "get_market_data_guide",
+        "get_markets_guide",
+        # Econ Data
+        "discover_economic_data",
+        "query_economic_calendar",
+        "query_economic_releases",
+        "query_economic_history",
+        "query_economic_quality",
+        "query_economic_state",
+        "health_check",
+        # PubFinance
+        "discover_public_finance",
+        "query_public_finance_state",
+        "query_liquidity",
+        "query_fiscal",
+        "query_market_plumbing",
+        "query_treasury_debt",
+        "query_treasury_auctions",
+        # News (canonical registrations only)
+        "check_news_health",
+        "list_articles",
+        "search_article_bullets",
+        "get_article_bullets",
+        "get_article_detail",
+        "aggregate_articles",
+        "article_graph",
+        "progressive_article_search",
+        "get_squawks",
+        "get_squawk_context",
+        "get_research",
+        "get_research_detail",
+        "get_news_guide",
+    }
+)
+
+# Backticked snake_case tokens that are field names, parameters, enum values,
+# or phases — not tool citations. Keep minimal and explicit.
+NON_TOOL_TOKENS = frozenset(
+    {
+        "source_asof_utc",
+        "published_at",
+        "next_7_days",
+        "this_week",
+        "last_week",
+        "next_week",
+        "event_risk",
+        "primary_dealers",
+        "settlement_fails",
+        "fed_liquidity",
+        "reference_rates",
+        "tic_flows",
+        "asset_class",
+        "curve_analysis",
+        "stir_matrix",
+        "next_action",
+        "volume_profile",
+        "AMT_DAY",
+        "AMT_EVENING",
+        "POST_DAY",
+    }
+)
+
+BACKTICK_RE = re.compile(r"`([^`\n]+)`")
+SNAKE_RE = re.compile(r"^[a-z][a-z0-9_]*_[a-z0-9_]+$")
+
+
+def extract(text: str) -> set[str]:
+    found: set[str] = set()
+    for raw in BACKTICK_RE.findall(text):
+        token = raw.strip()
+        # Skip wildcards (query_*, get_*), paths, and anything with spaces,
+        # slashes, parens, or uppercase tool-like futures symbols.
+        if "*" in token or " " in token or "/" in token or "(" in token:
+            continue
+        if SNAKE_RE.match(token):
+            found.add(token)
+    return found - NON_TOOL_TOKENS
+
+
+def main() -> int:
+    unknown: dict[str, list[str]] = {}
+    cited: set[str] = set()
+    for rel in TARGETS:
+        path = REPO / rel
+        if not path.exists():
+            print(f"MISSING: {rel}", file=sys.stderr)
+            unknown.setdefault("<missing-target>", []).append(rel)
+            continue
+        names = extract(path.read_text(encoding="utf-8"))
+        cited |= names
+        for name in sorted(names - ALLOWLIST):
+            unknown.setdefault(name, []).append(rel)
+
+    if unknown:
+        print(f"UNKNOWN tool-like names ({len(unknown)}):")
+        for name in sorted(unknown):
+            print(f"  {name}  cited in: {', '.join(unknown[name])}")
+        return 1
+
+    print(
+        f"OK: {len(cited)} tool-like names cited across {len(TARGETS)} files; "
+        f"0 unknown (allowlist of {len(ALLOWLIST)} live v2 tools)."
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
