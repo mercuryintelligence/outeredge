@@ -78,3 +78,74 @@ test("the one-call fixing recipe selects the two exact field names", () => {
   const args = JSON.parse(skill.match(/query_liquidity once with (\{.*\})\./)[1])
   assert.deepEqual(args.request, {operation: "latest", series: "fed_liquidity", fields: ["SOFR_Rate", "IORB_Rate"]})
 })
+
+test("direct and delegated plans preserve selected evidence within shared quotas", async () => {
+  const replay = async delegated => {
+    const calls = []
+    let active = 0, news = 0, peak = 0, newsPeak = 0
+    const owner = delegated ? "documents" : "parent"
+    const evidence = await wave([
+      {id: "rates", service: "market", tool: "query_rates"},
+      {id: "articles", service: "news", owner, tool: "list_articles",
+        refine: items => [{
+          id: "bullets", service: "news", tool: "get_article_bullets",
+          args: {ids: items.filter(item => item.has_summary).map(item => item.id)}
+        }]},
+      {id: "papers", service: "news", owner, tool: "get_research"}
+    ], async (tool, args) => {
+      calls.push(tool)
+      peak = Math.max(peak, ++active)
+      if (tool !== "query_rates") newsPeak = Math.max(newsPeak, ++news)
+      await delay(2)
+      active--
+      if (tool !== "query_rates") news--
+      if (tool === "list_articles") return [{id: 12, has_summary: true}, {id: 14, has_summary: false}]
+      if (tool === "get_article_bullets") return args.ids
+      if (tool === "get_research") return {state: "partial", titleOnly: true}
+      return {state: "ok"}
+    }, read, {
+      maxCalls: 4, concurrency: 2, quotas: {news: 1},
+      ownerBudgets: delegated ? {parent: 1, documents: 3} : {}
+    })
+    assert.deepEqual(evidence.bullets, [12])
+    assert.equal(evidence.papers.state, "partial")
+    assert.equal(peak, 2)
+    assert.equal(newsPeak, 1)
+    assert.equal(new Set(calls).size, 4)
+    assert.equal(calls.length, 4)
+    return evidence
+  }
+  assert.deepEqual(await replay(true), await replay(false))
+})
+
+test("worker follow-ups cannot borrow the parent reserve or invent another owner", async () => {
+  const calls = []
+  const result = await wave([
+    {id: "screen", owner: "worker", service: "news", tool: "get_research",
+      refine: () => [{id: "extra", owner: "parent", service: "news", tool: "get_research_detail"}]},
+    {id: "unknown", owner: "other", service: "news", tool: "list_articles"},
+    {id: "verify", service: "market", tool: "query_options"}
+  ], async tool => { calls.push(tool); return "ok" }, read,
+  {maxCalls: 2, ownerBudgets: {parent: 1, worker: 1}, concurrency: 1})
+  assert.deepEqual(calls, ["get_research", "query_options"])
+  assert.equal(result.screen, "ok")
+  assert.equal(result.verify, "ok")
+  assert.equal(result.unknown.code, "call_budget")
+  assert.equal(result.extra.code, "call_budget")
+})
+
+test("failed attempts count and invalid allocations never start reads", async () => {
+  let calls = 0
+  const invoke = async () => { calls++; throw Error("unavailable") }
+  for (const plan of [
+    {maxCalls: 1, ownerBudgets: {parent: 1, worker: 1}},
+    {maxCalls: -1}, {ownerBudgets: {worker: 1.5}}
+  ]) await assert.rejects(wave(jobs, invoke, read, plan), /budget/)
+  const empty = await wave(jobs, invoke, read, {maxCalls: 0})
+  assert.equal(empty[0].code, "call_budget")
+  assert.equal(calls, 0)
+  const result = await wave(jobs, invoke, read, {maxCalls: 1})
+  assert.equal(calls, 1)
+  assert.equal(result[0].code, "call_or_decode_failed")
+  assert.equal(result[1].code, "call_budget")
+})

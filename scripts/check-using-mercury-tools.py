@@ -53,6 +53,8 @@ REPO = Path(__file__).resolve().parent.parent
 TARGETS = [
     "plugins/outeredge/skills/outeredge/SKILL.md",
     "plugins/outeredge/skills/outeredge/references/advanced-workflows.md",
+    "plugins/outeredge/skills/outeredge/references/client-reads.md",
+    "plugins/outeredge/skills/outeredge/references/delegated-research.md",
     "plugins/outeredge/skills/outeredge/references/filing-bugs.md",
     "plugins/outeredge/skills/outeredge/references/newsletter-research-workflows.md",
     "plugins/outeredge/skills/outeredge/references/tool-selection-cheatsheet.md",

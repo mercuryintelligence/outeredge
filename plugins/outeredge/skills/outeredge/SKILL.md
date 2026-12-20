@@ -99,6 +99,8 @@ results, join compatible data and pass a small evidence summary to the model.
 Without Code Mode, use parallel tool calls in the same turn when supported.
 On serial-only clients, preserve dependencies and use native multi-item calls.
 
+Keep simple questions direct. For broad research, use [selective delegation](references/delegated-research.md) when the host and user allow it. A smaller available model can screen documents or check coverage while the parent handles numerical analysis and verifies citations. Give each branch one owner. Share one deadline and global and per-service quotas across the parent and workers. If access, cost or quota controls are uncertain, use [bounded direct reads](references/client-reads.md).
+
 Outeredge does not require a remote execution tool for client-side batching.
 Use only tools available to this user. Keep actions within the requested scope.
 
