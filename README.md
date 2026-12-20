@@ -23,7 +23,7 @@ Outeredge connects your agents to market data, economic calendars, public financ
 
 **Prefer an API key, or using a different client?** Use the [standalone MCP setup](#other-mcp-clients) on any client that supports remote Streamable HTTP and bearer headers, including the clients above when they support manual bearer authentication. No plugin or skill is required.
 
-**Client setup:** [ChatGPT](#chatgpt) · [Claude](#claude) · [Claude Code](#claude-code) · [Codex](#codex) · [Hermes Agent](#hermes-agent) · [More tested OAuth clients](#more-clients-tested-with-oauth) · [Grok Build](#grok-build) · [Other MCP clients](#other-mcp-clients)
+**Client setup:** [Agent Plugins bundle](#agent-plugins-bundle) · [ChatGPT](#chatgpt) · [Claude](#claude) · [Claude Code](#claude-code) · [Codex](#codex) · [Hermes Agent](#hermes-agent) · [More tested OAuth clients](#more-clients-tested-with-oauth) · [Grok Build](#grok-build) · [Other MCP clients](#other-mcp-clients)
 
 ## ChatGPT
 
@@ -42,9 +42,26 @@ For **Claude Desktop, claude.ai, and Cowork**, use a remote connector rather tha
 
 Claude also offers **OAuth → Automatic registration (DCR)**. This is not a generally verified path for Claude: in a fresh Desktop setup, Outeredge rejected the app's callback before consent. If OAuth is declined, use the API-key path rather than retrying the same sign-in. Managed workspaces may require an administrator to add the connector first. [Claude's connector guide](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp)
 
-## Plugins
+## Agent Plugins bundle
 
-The Claude Code and Codex plugins bundle the connection configuration with a **provisional workflow skill**. The skill is optional when using standalone MCP; it is still being developed and does not grant data access. For a client that accepts skill uploads, such as Claude, [download the current preview ZIP](https://github.com/mercuryintelligence/outeredge/raw/refs/heads/main/skills/outeredge.zip) and [upload it as a skill](https://support.claude.com/en/articles/12512180-use-skills-in-claude). Connect to MCP separately.
+[Install the Outeredge bundle](https://github.com/mercuryintelligence/outeredge/tree/main/plugins/outeredge) if you want the **workflow skill and MCP server together**. It follows [Agent Plugins v1](https://agent-plugins.org/specification): `plugin.json`, `mcp.json`, and `skills/` in one directory. Marketplace catalog files such as Codex’s `.agents/plugins/marketplace.json` are installer-specific, not the portable format. The skill is provisional; it does not grant data access. Sign in through your client after installing.
+
+Use the bundled server where your client offers sign-in for it. If the client requires a separate OAuth setup, use its documented method for the same server; do not keep two active Outeredge connections. If you only want tools, skip the plugin and use [standalone MCP](#other-mcp-clients). For clients that accept a skill upload, [download the skill preview ZIP](https://github.com/mercuryintelligence/outeredge/raw/refs/heads/main/skills/outeredge.zip). The ZIP is the skill only, not the plugin bundle.
+
+### Other Agent Plugins clients
+
+The [official compatibility list](https://agent-plugins.org/compatible-clients) covers both skills and remote MCP. The following are documented host installation routes for the same package; **they are not claims of a verified Outeredge plugin login**. Run local-path commands from a checkout of [the Outeredge repository](https://github.com/mercuryintelligence/outeredge).
+
+| Client | Install the Outeredge bundle |
+| --- | --- |
+| GitHub Copilot CLI | `copilot plugin install mercuryintelligence/outeredge:plugins/outeredge` ([CLI reference](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-plugin-reference)). |
+| VS Code (Copilot) | Run **Chat: Install Plugin from Source**, choose the local `plugins/outeredge` directory and the Copilot harness. VS Code can also discover Copilot CLI installs ([VS Code guide](https://code.visualstudio.com/docs/agent-customization/agent-plugins)). |
+| Kiro IDE | In **Powers → Add Custom Power**, import the [bundle’s GitHub directory URL](https://github.com/mercuryintelligence/outeredge/tree/main/plugins/outeredge) ([Kiro guide](https://kiro.dev/docs/powers/installation/)). |
+| OpenClaw | `openclaw plugins install ./plugins/outeredge` ([compatible bundles](https://docs.openclaw.ai/plugins/bundles)). |
+| Google Antigravity | `agy plugin install ./plugins/outeredge` ([Antigravity plugins](https://antigravity.google/docs/plugins/)). |
+| Command Code | `cmd plugins add ./plugins/outeredge`; use `cmd plugins list` to find the bundled server and `cmd mcp auth <server>` to sign in ([Command Code plugins](https://commandcode.ai/docs/plugins)). |
+
+The same standard also lists [Grok Bot](https://docs.grok.com/grok-bot/computer-and-apps), Cursor, NanoClaw, OpenHands, Perplexity Computer and Devin. We do not yet publish a verified Outeredge bundle install path for these clients. **Grok Bot is not Grok Web or Grok Build**; a working Web connector does not verify the Bot plugin.
 
 ### Claude Code
 
@@ -60,23 +77,23 @@ On earlier versions, run `/plugin marketplace add mercuryintelligence/outeredge`
 
 ### Codex
 
-**Recommended: sign in with Outeredge.** For a standalone MCP connection in the CLI, add the endpoint without an API-key header and complete browser sign-in:
-
-```sh
-codex mcp add outeredge --url https://mcp.outeredge.sh/mcp
-codex mcp login outeredge
-```
-
-In the Codex app, use the configured server and complete its OAuth prompt if shown. Then [check the connection](#check-the-connection). If you already use the plugin's bundled connection, sign in on that entry instead of adding a duplicate.
-
-To install the marketplace plugin and provisional skill:
+**Install the marketplace plugin first** for the provisional skill and bundled MCP entry:
 
 ```sh
 codex plugin marketplace add mercuryintelligence/outeredge
 codex plugin add outeredge@outeredge
 ```
 
-If you prefer an API key, use a standalone MCP connection instead. The plugin does not inject a bearer header. [Create a scoped API key](#create-an-api-key). Set `OUTEREDGE_MCP_TOKEN` in the Codex process environment and add this to its `config.toml`:
+Use the bundled server’s OAuth prompt if shown, then [check the connection](#check-the-connection). We verified the plugin import separately from standalone OAuth. Do not configure a second server if the bundled server is already active.
+
+**Standalone alternative:** if you only want MCP, or your Codex surface cannot sign in to the bundled entry, use this instead of enabling that entry:
+
+```sh
+codex mcp add outeredge --url https://mcp.outeredge.sh/mcp
+codex mcp login outeredge
+```
+
+For API-key setup, keep this standalone and set `OUTEREDGE_MCP_TOKEN` to a [scoped API key](#create-an-api-key) in the Codex process environment:
 
 ```toml
 [mcp_servers.outeredge]
@@ -84,22 +101,25 @@ url = "https://mcp.outeredge.sh/mcp"
 bearer_token_env_var = "OUTEREDGE_MCP_TOKEN"
 ```
 
-Use either the plugin or a standalone connection, not both. [Codex’s MCP guide](https://learn.chatgpt.com/docs/extend/mcp?surface=cli)
+[Codex MCP guide](https://learn.chatgpt.com/docs/extend/mcp?surface=cli)
 
 ## Hermes Agent
 
-**Recommended: OAuth with automatic registration.** In your Hermes `config.yaml`, add this entry under `mcp_servers` (merge it into the existing map if there is one):
+**Install the plugin first** to enable the Outeredge workflow skill:
 
-```yaml
-mcp_servers:
-  outeredge:
-    url: https://mcp.outeredge.sh/mcp
-    auth: oauth
-    oauth:
-      cimd: false
+```sh
+hermes plugins install mercuryintelligence/outeredge/plugins/outeredge --enable
 ```
 
-Start Hermes or run `/reload mcp`, complete browser sign-in, and [check the connection](#check-the-connection). Automatic registration, a real tool call, and refresh after expiry without another login were verified in Hermes 1.0.7. For key-based setup instead, run `hermes mcp add outeredge --url https://mcp.outeredge.sh/mcp`, choose bearer-token authentication and supply a [scoped API key](#create-an-api-key). [Hermes MCP guide](https://hermesagent.com/docs/user-guide/features/mcp)
+**Authorize its MCP server** with the same name (`outeredge`), not a second connection:
+
+```sh
+hermes mcp add outeredge --url https://mcp.outeredge.sh/mcp --auth oauth
+```
+
+Complete consent in your browser. If the sign-in did not start, use `hermes mcp login outeredge`. Start a new session or run `/reload mcp`, then [check the connection](#check-the-connection). Hermes uses this same-name OAuth configuration in place of the package server configuration and keeps the plugin skill enabled. [Hermes plugin guide](https://hermesagent.com/docs/user-guide/features/plugins) · [MCP guide](https://hermesagent.com/docs/user-guide/features/mcp)
+
+Use only the second step if you want MCP **without the plugin**. Automatic registration, a real tool call and refresh after expiry were verified with standalone Hermes 1.0.7; the combined plugin and OAuth path has not yet been verified end to end. If your Hermes configuration offers client metadata discovery (CIMD) and it fails, set `oauth.cimd: false` for `mcp_servers.outeredge` to use the verified DCR route. For key-based setup, run the add command without `--auth oauth`, choose bearer-token authentication and supply a [scoped API key](#create-an-api-key).
 
 ## More clients tested with OAuth
 
