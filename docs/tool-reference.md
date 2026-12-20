@@ -24,7 +24,7 @@ This is the public, source-backed MCP tool reference for the live v2 tool surfac
 
 ## Market Data tools
 
-Start with `get_markets_guide` (operating guide and catalogue), then call the domain `query_*` tool. `discover_market_data` is the older catalogue entry point (`get_markets_guide` preferred; only `discover_market_data` lists structured workflows, formats, and examples) and is slated for removal under the tool-surface sibling work (REV section 6 / PROGRAM-38) — its remaining domains/symbols uses are transitional.
+Start with `get_markets_guide` (operating guide and catalogue), then call the domain `query_*` tool. `discover_market_data` is the older catalogue entry point (`get_markets_guide` preferred; only `discover_market_data` lists structured workflows, formats, and examples) and may be removed in a future release — prefer `get_markets_guide` — so its remaining domains/symbols uses are transitional.
 
 ### Quick selection
 
@@ -75,7 +75,7 @@ Stored quantitative-study results. `catalogue` (default) lists served pipelines 
 #### Discovery and health
 
 - `get_markets_guide` — the operating guide and catalogue sections. Call first when unsure which tool or argument to use.
-- `discover_market_data` — older catalogue entry point (`get_markets_guide` preferred): domains, symbols, sessions, asset classes, fields, freshness, plus structured workflows, formats, and examples unique to this tool. Slated for removal (REV section 6 / PROGRAM-38); remaining uses transitional.
+- `discover_market_data` — older catalogue entry point (`get_markets_guide` preferred): domains, symbols, sessions, asset classes, fields, freshness, plus structured workflows, formats, and examples unique to this tool. May be removed in a future release — prefer `get_markets_guide`; remaining uses transitional.
 - `check_markets_health` — both market databases probed at once. Prefer it over the older health entry point, which is retained for existing callers.
 
 ## Econ Data tools
