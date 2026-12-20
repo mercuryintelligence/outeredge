@@ -3,8 +3,10 @@
     "outeredge": {
       "type": "http",
       "url": "https://mcp.outeredge.sh/mcp",
-      "headers": {
-        "Authorization": "Bearer ${OUTEREDGE_MCP_TOKEN}"
+      "oauth": {
+        "clientId": "9d04ff0c-87ca-42e2-b269-c037f5046770",
+        "callbackPort": 8766,
+        "scopes": "openid offline_access"
       }
     }
   }

@@ -1,5 +1,10 @@
 # Outeredge MCP examples
 
+**Sign in with OAuth first.** Every client that supports MCP authorization should be added by URL only
+(`https://mcp.outeredge.sh/mcp`) and signed in with OAuth; see
+[Connect a client](../../docs/connect-a-client.md). The templates below that carry an
+`Authorization` header are the **API-key fallback** for clients that cannot sign in with OAuth.
+
 These are configuration examples based on each client's documented transport.
 Merge the relevant entry into the client configuration rather than replacing
 the entire file. No sample contains a credential. Never commit your PAT.
