@@ -8,7 +8,7 @@ Setup is optional. A new user gets an answer first and is never asked to fill in
 2. **No request.** Offer *Give me a brief*, *Set up in three questions*, *Use without saving*.
 3. **Saved state.** When the session can reach the user's own device, read only the state index (`state.json`) at the resolved location. Read nothing else to decide whether to offer setup. If the index cannot be read, treat the state as unknown, not as absent.
 4. **Offer once, after the first useful result**: "Do you want me to remember the markets you follow and the brief format on this device?" Offer it only when the session can reach the user's own device and the workspace helper below runs (`status` succeeds). Skip it for a single value or an urgent answer and wait for the next natural moment.
-5. **On acceptance of that offer.** Show the path that will be used, save only what the offer named and the user confirmed, atomically, and confirm with one line. Do not add the other questions. The three questions below are asked only when the user chose *Set up in three questions* or said "Set up Outeredge". No download, extra login, audit, loop or model activation comes with setup.
+5. **On acceptance of that offer.** Show the path that will be used, save only what the offer named and the user confirmed, atomically, and confirm with one line. Do not add the other questions. The three questions below are asked only when the user chose *Set up in three questions* or said "Set up Outeredge"; that path follows the same steps: show the path, save the confirmed answers atomically, confirm with one line, and say plainly when the choices can only last for this session. No download, extra login, audit, loop or model activation comes with setup.
 6. **When the user wants help through the session**, the operational proposal comes first. Never end a reply with two competing requests.
 
 ## The three optional questions (one turn, in the user's language)
@@ -61,23 +61,36 @@ A custom path is shown, resolved and confirmed before use. If the chosen locatio
 
 ## How it is saved
 
-Write only through the workspace helper bundled with this skill, `<skill folder>/scripts/workspace/workspace.py`, run with the interpreter that exists on the system. Call it with an argument vector, never a composed shell string, and never put a path on the command line: paths (`root`, `to`) and data go in one JSON object on stdin. Spec section 4.2 of the Workspace design is the layout this helper implements.
+Write only through the workspace helper bundled with this skill, `<skill folder>/scripts/workspace/workspace.py`, run with the interpreter that exists on the system. Never put a user path or user data on the command line: paths (`root`, `to`) and data go in one JSON object on stdin. With a shell tool, pass that object through a quoted heredoc, which the shell does not expand:
+
+```sh
+python3 "<skill folder>/scripts/workspace/workspace.py" export markets <<'JSON'
+{"to": "/Users/ana/Documents/outeredge-markets.json"}
+JSON
+```
 
 | Command | Stdin JSON (all keys optional unless noted) | Effect |
 |---|---|---|
 | `status` | `{"root"}` | Resolve the root and report the state; creates nothing |
 | `read <category>...` | `{"root"}` | Return the named categories only |
-| `write <category> --expect-revision N` | `{"root", "data"}` (`data` required) | Replace that category if its revision is still N; revision becomes N+1 |
+| `write <category> --expect-revision N` | `{"root", "data", "setup"}` (`data` required; `setup` is `partial` or `ready`) | Replace that category if its revision is still N (revision becomes N+1), then set `state.json` to `setup` when given |
 | `defer --days N` or `defer --until <UTC>` | `{"root"}` | Write only `state.json` with `setup: deferred` |
 | `dismiss` | `{"root"}` | Write only `state.json` with `setup: dismissed` |
-| `export <category>...` | `{"root", "to"}` (`to` required) | Copy the named categories to a new file chosen by the user |
+| `set-root` | `{"root"}` (required, already confirmed by the user) | Store only a pointer to that custom root in the default location |
+| `export <category>...` | `{"root", "to"}` (`to` required) | Write the named categories to a new file chosen by the user |
 | `forget <category>...` | `{"root"}` | Delete the named categories only |
 
-Categories and files: `preferences` → `preferences.json`, `markets` → `profile/markets.json`, `presentation` → `profile/presentation.json`, `about` → `profile/about-me.md`, `interests` → `profile/research-interests.md`. Every JSON category carries `schema_version` and `revision` (0 when absent). `workspace.json` indexes the categories that exist, with paths relative to the root.
+**Setup state.** Send `setup: partial` with the first write after the user accepted saving some categories, and `setup: ready` with the last write of a completed three-question setup. A write without `setup` leaves the state as it is. A missing `state.json` reports `"setup": null` (unknown).
 
-Output is one JSON object on stdout. `status` returns `{"schema_version", "root", "setup", "defer_until_utc", "writable", "categories": {"<name>": {"revision": n}}}`; `read` returns `{"categories": {"<name>": {...}}}`. Failures return `{"error": {"code", "message"}}` with sanitised text and exit codes `2` invalid input, `3` revision conflict, `4` denied, locked or unwritable, `5` newer or unknown schema (read-only). Exit `0` means success.
+**Categories.** `preferences` → `preferences.json`, `markets` → `profile/markets.json`, `presentation` → `profile/presentation.json`, `about` → `profile/about-me.md`, `interests` → `profile/research-interests.md`. `workspace.json` indexes the categories that exist, with paths relative to the root and the current `revision` of each (0 when absent); JSON categories also carry `schema_version` and the same `revision` inline. Markdown categories are written and read as one text value.
 
-If the helper is missing, cannot run here, or reports a newer schema, keep the choices for this session only and say so.
+**Custom root.** After `set-root`, the default location holds only `pointer.json` (`{"schema_version": 1, "root": "<absolute path>"}`), and every later command follows it. If the pointed root is not reachable, commands fail with exit `4` and never fall back to a second profile.
+
+**Export.** One JSON file: `{"schema_version": 1, "exported_at_utc", "categories": {"<name>": <JSON value or Markdown text>}}`. The `to` file must not exist yet (exit `2`); nothing is overwritten.
+
+**Output.** One JSON object on stdout. `status` returns `{"schema_version", "root", "setup", "defer_until_utc", "writable", "categories": {"<name>": {"revision": n}}}`; `read` returns `{"categories": {"<name>": ...}}`. Failures return `{"error": {"code", "message"}}` with sanitised text and exit codes `2` invalid input, `3` revision conflict, `4` denied, locked, unreachable or unwritable, `5` corrupt, unreadable, newer or unknown schema (left untouched, read-only). Exit `0` means success.
+
+If the helper is missing, cannot run here, or exits `5`, keep the choices for this session only and say so.
 
 Load `markets` for a brief and `presentation` for rendering. Do not send the rest of the profile to the model or the server. Tell the user which saved preferences shaped an answer and how to change them.
 
