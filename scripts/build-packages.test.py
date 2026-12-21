@@ -182,7 +182,7 @@ class BuildPackagesTest(unittest.TestCase):
     def test_guide_duplicate_section_fails(self):
         path = self.repo / GUIDE
         path.write_text(path.read_text(encoding="utf-8") + "\n## Grok web\n\n**Status:** duplicate.\n", encoding="utf-8")
-        self.assertFails(self.run_script("--check"), "has 2 sections for #grok-web")
+        self.assertFails(self.run_script("--check"), "Duplicate heading slug 'grok-web'")
 
     def test_guide_step_without_expected_fails(self):
         self.edit(GUIDE, "**Expected:** the connector is created and shows as connected.", "Expected: the connector is created and shows as connected.")
@@ -227,6 +227,11 @@ class BuildPackagesTest(unittest.TestCase):
     def test_guide_missing_skill_route_fails(self):
         self.edit(GUIDE, "**Skill/plugin route:** no plugin format; install the Outeredge skill with `DISABLE_TELEMETRY=1 npx skills add mercuryintelligence/outeredge --skill outeredge`.\n", "")
         self.assertFails(self.run_script("--check"), "missing **Skill/plugin route:**")
+
+    def test_guide_duplicate_heading_slug_fails(self):
+        self.edit(GUIDE, "### Fallback: API key (Pi)", "### Fallback: API key (Claude)")
+        self.assertFails(self.run_script("--check"), "Duplicate heading slug 'fallback-api-key-claude'")
+        self.assertFails(self.run_script(), "Duplicate heading slug 'fallback-api-key-claude'")
 
     def test_guide_plugin_route_without_install_step_fails(self):
         self.edit(
