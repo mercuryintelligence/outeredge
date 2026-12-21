@@ -65,7 +65,7 @@ Write only through the workspace helper bundled with this skill, `<skill folder>
 
 ```sh
 python3 "<skill folder>/scripts/workspace/workspace.py" export markets <<'JSON'
-{"to": "/Users/ana/Documents/outeredge-markets.json"}
+{"to": "/Users/you/Documents/outeredge-markets.json"}
 JSON
 ```
 
