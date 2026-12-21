@@ -116,6 +116,18 @@ def github_anchor(heading):
 
 def validate_guide_structure(text):
     """Enforce docs/guide-template.md across every harness section in docs/connect-a-client.md."""
+    seen_slugs = {}
+    for line in text.splitlines():
+        match = re.match(r"^#{2,6}\s+(.+?)\s*$", line)
+        if not match:
+            continue
+        slug = github_anchor(match.group(1))[1:]
+        if slug in seen_slugs:
+            raise SystemExit(
+                f"Duplicate heading slug {slug!r} in docs/connect-a-client.md ({seen_slugs[slug]!r} and {match.group(1)!r}): "
+                "Platform mirrors this guide and its renderer requires unique heading slugs; make the heading harness-specific"
+            )
+        seen_slugs[slug] = match.group(1)
     if re.search(r"\b3\.0\b", text):
         raise SystemExit("docs/connect-a-client.md must not mention a 3.0 version (the plugin line is 1.0.x)")
     lines = text.splitlines()

@@ -61,7 +61,7 @@ The private **Outer Edge** app connects ChatGPT Web and Desktop to Outeredge wit
 
 **Skill/plugin route:** ChatGPT has no plugin format for this connection; the private **Outer Edge** app is the route. In a local agent that supports skills, install the Outeredge skill with `DISABLE_TELEMETRY=1 npx skills add mercuryintelligence/outeredge --skill outeredge`.
 
-### Fallback: API key
+### Fallback: API key (ChatGPT)
 
 The private **Outer Edge** app does not expose a self-service API-key route. If your account cannot use OAuth or the private app, use [Other MCP clients](#other-mcp-clients) with a client that supports the fallback.
 
@@ -84,7 +84,7 @@ A managed workspace may require an administrator to add the connector first.
 
 **Skill/plugin route:** upload the [Outeredge skill ZIP](https://github.com/mercuryintelligence/outeredge/raw/refs/heads/main/skills/outeredge.zip) as a skill in Claude, or install it in a local agent with `DISABLE_TELEMETRY=1 npx skills add mercuryintelligence/outeredge --skill outeredge`. The skill is optional when using standalone MCP; it is still being developed and does not grant data access.
 
-### Fallback: API key
+### Fallback: API key (Claude)
 
 Only if your Claude plan or workspace does not offer OAuth for custom connectors, or the OAuth sign-in is refused: in the connector form under **Sign-in method** select **API key**, [create a scoped Outeredge API key](#create-an-api-key), select **Authorization: Bearer** under **Send as**, and paste the key without the `Bearer` prefix.
 
@@ -104,7 +104,7 @@ The Claude Code plugin bundles the connection configuration with a **provisional
 
 **Skill/plugin route:** plugin install (step 1: `/plugin install outeredge --marketplace mercuryintelligence/outeredge`); the plugin bundles the Outeredge skill, so no separate skill install is needed.
 
-### Fallback: API key
+### Fallback: API key (Claude Code)
 
 Only if OAuth sign-in is not possible on your machine: use the [API-key setup](#create-an-api-key) and add a standalone server with an `Authorization: Bearer` header.
 
@@ -123,7 +123,7 @@ Official documentation: [Claude Code: MCP servers](https://code.claude.com/docs/
 
 **Skill/plugin route:** plugin install (step 1: `codex plugin marketplace add mercuryintelligence/outeredge`, then `codex plugin add outeredge@outeredge`); the plugin bundles the connection and the provisional skill, so no separate skill install is needed.
 
-### Fallback: API key
+### Fallback: API key (Codex app)
 
 Only if OAuth sign-in is not possible: [create a scoped API key](#create-an-api-key), set `OUTEREDGE_MCP_TOKEN` in the Codex process environment, and add this to `~/.codex/config.toml` (the Codex app and Codex CLI share this file):
 
@@ -148,7 +148,7 @@ Official documentation: [OpenAI: Model Context Protocol — Codex app](https://l
 
 **Skill/plugin route:** plugin install (step 1: `codex plugin marketplace add mercuryintelligence/outeredge`, then `codex plugin add outeredge@outeredge`); the plugin bundles the connection and the provisional skill, so no separate skill install is needed.
 
-### Fallback: API key
+### Fallback: API key (Codex CLI)
 
 Only if OAuth sign-in is not possible: [create a scoped API key](#create-an-api-key), set `OUTEREDGE_MCP_TOKEN` in the Codex process environment, and add this to `~/.codex/config.toml`:
 
@@ -171,7 +171,7 @@ Official documentation: [OpenAI: Model Context Protocol — Codex CLI](https://l
 
 **Skill/plugin route:** no plugin format; install the Outeredge skill with `DISABLE_TELEMETRY=1 npx skills add mercuryintelligence/outeredge --skill outeredge -a hermes-agent`, or use [Add the skill](#add-the-skill) without `-a`.
 
-### Fallback: API key
+### Fallback: API key (Hermes Agent)
 
 Only if OAuth sign-in is not possible: [create a scoped API key](#create-an-api-key), run `hermes mcp add outeredge --url https://mcp.outeredge.sh/mcp` again, choose bearer-token authentication at the prompt, and paste the key. Hermes stores the token separately from its YAML configuration.
 
@@ -189,7 +189,7 @@ Official documentation: [Hermes Agent: MCP](https://hermesagent.com/docs/user-gu
 
 **Skill/plugin route:** plugin install (step 1: `copilot plugin marketplace add mercuryintelligence/outeredge`, then `copilot plugin install outeredge@outeredge`); the plugin bundles the Outeredge skill, so no separate skill install is needed.
 
-### Fallback: API key
+### Fallback: API key (GitHub Copilot CLI)
 
 Only if OAuth sign-in is not possible: [create a scoped API key](#create-an-api-key), set `OUTEREDGE_MCP_TOKEN` in the environment, and add the server with the header:
 
@@ -211,7 +211,7 @@ Official documentation: [GitHub Copilot CLI: Add MCP servers](https://docs.githu
 
 **Skill/plugin route:** plugin install (step 1: `vscode://chat-plugin/install?source=mercuryintelligence%2Fouteredge&plugin=outeredge`); the plugin bundles the Outeredge skill, so no separate skill install is needed.
 
-### Fallback: API key
+### Fallback: API key (VSCode Copilot)
 
 Only if OAuth sign-in is not possible: [create a scoped API key](#create-an-api-key) and merge [the VS Code example](https://github.com/mercuryintelligence/outeredge/blob/main/examples/mcp/vscode.mcp.json) into `.vscode/mcp.json`; VS Code prompts for the token and sends it as an `Authorization: Bearer` header.
 
@@ -231,7 +231,7 @@ Grok Build supports remote Streamable HTTP. The Terminal UI and the Agents Windo
 
 **Skill/plugin route:** no plugin format; install the Outeredge skill with `DISABLE_TELEMETRY=1 npx skills add mercuryintelligence/outeredge --skill outeredge`.
 
-### Fallback: API key
+### Fallback: API key (Grok Build)
 
 Only if OAuth sign-in is not possible: [create a scoped API key](#create-an-api-key), set `OUTEREDGE_MCP_TOKEN` in the Grok process environment, and use [the Terminal UI TOML example](https://github.com/mercuryintelligence/outeredge/blob/main/examples/mcp/grok-build.toml) in `~/.grok/config.toml` or [the Agents Window JSON example](https://github.com/mercuryintelligence/outeredge/blob/main/examples/mcp/grok-build.json). Both examples send the key as an `Authorization: Bearer` header.
 
@@ -251,7 +251,7 @@ Grok web connects through a custom MCP connector on `grok.com` with OAuth as the
 
 **Skill/plugin route:** no plugin format; the Grok web connector is the connection. In a local agent that supports skills, install the Outeredge skill with `DISABLE_TELEMETRY=1 npx skills add mercuryintelligence/outeredge --skill outeredge`.
 
-### Fallback: API key
+### Fallback: API key (Grok web)
 
 Grok web custom connectors use OAuth; there is no documented API-key header path for this connector. If you need an API-key connection, use [Other MCP clients](#other-mcp-clients).
 
@@ -268,7 +268,7 @@ Official documentation: [Grok: Connectors](https://docs.grok.com/grok/connectors
 
 **Skill/plugin route:** no plugin format; install the Outeredge skill with `DISABLE_TELEMETRY=1 npx skills add mercuryintelligence/outeredge --skill outeredge -a gemini-cli` (or omit `-a` to let the CLI detect your agents).
 
-### Fallback: API key
+### Fallback: API key (Gemini CLI)
 
 Only if OAuth sign-in is not possible: [create a scoped API key](#create-an-api-key), set `OUTEREDGE_MCP_TOKEN` in the environment, and add the server with the header:
 
@@ -291,7 +291,7 @@ Official documentation: [Gemini CLI: MCP servers](https://geminicli.com/docs/too
 
 **Skill/plugin route:** no plugin format; install the Outeredge skill with `DISABLE_TELEMETRY=1 npx skills add mercuryintelligence/outeredge --skill outeredge`.
 
-### Fallback: API key
+### Fallback: API key (OpenCode)
 
 Only if OAuth sign-in is not possible: [create a scoped API key](#create-an-api-key), set `OUTEREDGE_MCP_TOKEN` in the environment, and add the server with an explicit header and `oauth: false` in `opencode.jsonc`:
 
@@ -327,7 +327,7 @@ Official documentation: [OpenCode: MCP servers](https://opencode.ai/docs/mcp-ser
 
 **Skill/plugin route:** plugin install (step 1: `openclaw plugins install outeredge --marketplace mercuryintelligence/outeredge`); the plugin bundles the Outeredge skill, so no separate skill install is needed.
 
-### Fallback: API key
+### Fallback: API key (OpenClaw)
 
 Only if OAuth sign-in is not possible: [create a scoped API key](#create-an-api-key), set `OUTEREDGE_MCP_TOKEN` in the Gateway environment, and merge [the OpenClaw example](https://github.com/mercuryintelligence/outeredge/blob/main/examples/mcp/openclaw.json) into your OpenClaw configuration under `mcp.servers.outeredge`; the example sends the key as an `Authorization: Bearer` header.
 
@@ -344,7 +344,7 @@ Official documentation: [OpenClaw: MCP](https://docs.openclaw.ai/tools/mcp)
 
 **Skill/plugin route:** no plugin format; install the Outeredge skill with `DISABLE_TELEMETRY=1 npx skills add mercuryintelligence/outeredge --skill outeredge`.
 
-### Fallback: API key
+### Fallback: API key (Pi)
 
 Only if OAuth sign-in is not possible: [create a scoped API key](#create-an-api-key), set `OUTEREDGE_MCP_TOKEN` in the environment, and run `pi mcp add outeredge --url https://mcp.outeredge.sh/mcp --bearer-token-env-var OUTEREDGE_MCP_TOKEN`, then `pi mcp list`. This is the API-key path that passed a live check on 2026-12-19 (PROGRAM-29 seq9 row 10).
 
@@ -385,7 +385,7 @@ DISABLE_TELEMETRY=1 npx skills add mercuryintelligence/outeredge --skill outered
 
 `-g` installs it for your user in every project; leave it out to install it in the current project only. The CLI finds your agents, or name one with `-a`, for example `-a gemini-cli`. Updates are not automatic: run `DISABLE_TELEMETRY=1 npx skills update` to get the latest version. `DISABLE_TELEMETRY=1` stops the CLI from reporting the install to skills.sh.
 
-### Fallback: API key
+### Fallback: API key (Other MCP clients)
 
 **Fallback for clients that cannot sign in with OAuth:** send a scoped API key as an **Authorization: Bearer** header. Start from the snippet below or the [client-specific config examples](https://github.com/mercuryintelligence/outeredge/tree/main/examples/mcp).
 
