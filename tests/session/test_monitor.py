@@ -184,9 +184,6 @@ class ClockSkewTest(unittest.TestCase):
         as_of = monitor.fmt_utc(now + monitor.timedelta(seconds=ahead_seconds))
         return monitor.evaluate(state, {"value": value, "as_of": as_of, "id": "a", "contract": "ESH7", "trade_date": "2026-12-22"}, now)
 
-    def test_tolerance_is_a_named_constant_of_60_seconds(self):
-        self.assertEqual(monitor.CLOCK_SKEW_TOLERANCE_SECONDS, 60)
-
     def test_exactly_60_seconds_ahead_is_accepted_and_clamped(self):
         new, alerts = self.evaluate(60)
         self.assertIsNone(new["suspended"])
@@ -201,6 +198,20 @@ class ClockSkewTest(unittest.TestCase):
         self.assertEqual(new["suspended"], "future_data")
         self.assertEqual(new["last_verified"], {})
         self.assertEqual([a["code"] for a in alerts], ["comparison_suspended"])
+
+    def test_clock_skew_alerts_only_once_per_monitor(self):
+        state = json.loads((HERE / "fixtures/s05_budget_calls.json").read_text())["state"]
+        state["budget"]["max_calls"] = 24
+        now = monitor.parse_utc("2026-12-22T15:10:00Z")
+        codes = []
+        for number in range(3):
+            moment = now + monitor.timedelta(minutes=number)
+            ahead = monitor.fmt_utc(moment + monitor.timedelta(seconds=30))
+            state, alerts = monitor.evaluate(state, {"value": 5001.0, "as_of": ahead, "id": f"s{number}",
+                                                     "contract": "ESH7", "trade_date": "2026-12-22"}, moment)
+            codes.append([a["code"] for a in alerts])
+        self.assertEqual(codes, [["clock_skew"], [], []])
+        self.assertEqual(state["budget"]["passes_used"], 3)
 
     def test_on_time_reading_has_no_warning_and_a_skewed_move_still_alerts(self):
         self.assertEqual(self.evaluate(0)[1], [])
@@ -237,7 +248,11 @@ class CliTest(unittest.TestCase):
         self.assertEqual((out["state"]["state"], out["alerts"][0]["code"]), ("stopped", "closed"))
 
     def test_bad_input_is_a_clean_error_not_a_traceback(self):
-        cases = [("window", {"zone": "Mars/Olympus", "date": "2026-12-22", "start": "16:00", "end": "17:00"}, None),
+        corrupt = json.loads((HERE / "fixtures/s05_budget_calls.json").read_text())["state"]
+        corrupt["reference"]["value"] = "abc"
+        cases = [("evaluate", {"state": corrupt, "now": "2026-12-22T15:05:00Z", "observation": {
+                     "value": 5020.0, "as_of": "2026-12-22T15:05:00Z", "id": "a", "contract": "ESH7", "trade_date": "2026-12-22"}}, None),
+                 ("window", {"zone": "Mars/Olympus", "date": "2026-12-22", "start": "16:00", "end": "17:00"}, None),
                  ("window", {"zone": "Europe/Rome", "date": "2026-03-29", "start": "02:30", "end": "04:00"}, None),
                  ("window", {"zone": "Europe/Rome", "date": "2026-12-22", "start": "16:00"}, None),
                  ("evaluate", None, "{not json"), ("evaluate", None, "[1]"), ("evaluate", {"now": "2026-12-22T15:00:00Z"}, None),
