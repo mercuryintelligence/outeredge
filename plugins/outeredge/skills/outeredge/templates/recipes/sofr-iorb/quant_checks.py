@@ -1,14 +1,17 @@
 """Cross-checks for the Q03 scale rules (spec 10.3). Pure, stdlib only, no network."""
+import re
 from decimal import Decimal, InvalidOperation
 
 # fed_liquidity latest/history: RRP_Balance is USD billions; the other balances are USD millions.
 RRP_FIELD = "RRP_Balance"
 RRP_FIELD_MILLIONS = "RRP_Balance_millions"
 BILLIONS_TO_MILLIONS = Decimal(1000)
+RRP_MAX_BILLIONS = Decimal(10) ** 9  # plausibility bound; keeps the product far from overflow
+_NUMBER = re.compile(r"[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?")
 
 # query_volatility fields. Different estimators on different bases: never convert one into the other.
 VOL_FIELDS = {
-    "rv_annualized_fraction": {"estimator": "realised volatility", "basis": "annualised, 252 days", "unit": "fraction"},
+    "rv_annualized_fraction": {"estimator": "realised volatility", "basis": "annualised, 252 trading days per year", "unit": "fraction"},
     "gk_daily_fraction": {"estimator": "Garman-Klass", "basis": "daily", "unit": "fraction"},
 }
 # Options: IV is a Black-76 decimal fraction on the future price, ACT/365F. RR25 and BF25 are
@@ -21,12 +24,14 @@ def _millions(value):
     """RRP billions -> millions; None when missing; ValueError when not a finite number."""
     if value is None:
         return None
+    if isinstance(value, bool) or not _NUMBER.fullmatch(str(value)):
+        raise ValueError("RRP_Balance is not a plain number")
     try:
-        number = Decimal(str(value).strip())
-    except (InvalidOperation, ValueError):
-        raise ValueError("RRP_Balance is not a number") from None
-    if isinstance(value, bool) or not number.is_finite():
-        raise ValueError("RRP_Balance is not a finite number")
+        number = Decimal(str(value))
+    except InvalidOperation:
+        raise ValueError("RRP_Balance is not a plain number") from None
+    if abs(number) > RRP_MAX_BILLIONS:
+        raise ValueError("RRP_Balance is out of range")
     return number * BILLIONS_TO_MILLIONS
 
 

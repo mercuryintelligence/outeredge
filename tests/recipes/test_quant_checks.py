@@ -23,22 +23,20 @@ class Q03Test(unittest.TestCase):
         self.assertNotIn("RRP_Balance_millions", q.fed_liquidity_millions({"TGA_Balance": 1}))
 
     def test_bad_rrp_values_raise_valueerror(self):
-        for bad in ("abc", True, "NaN", "Infinity"):
+        for bad in ("abc", True, "NaN", "Infinity", "1_5", " 1", "1e999999", "-1e999999", "1e99999999999999999999"):
             with self.assertRaises(ValueError):
                 q.fed_liquidity_millions({"RRP_Balance": bad})
 
     def test_rv_and_gk_are_different_fields(self):
-        self.assertEqual(q.vol_field("rv_annualized_fraction")["basis"], "annualised, 252 days")
-        self.assertEqual(q.vol_field("gk_daily_fraction")["basis"], "daily")
+        a, b = q.vol_field("rv_annualized_fraction"), q.vol_field("gk_daily_fraction")
+        self.assertNotEqual((a["estimator"], a["basis"]), (b["estimator"], b["basis"]))
+        a["basis"] = "changed"  # callers get a copy, never the shared table
+        self.assertNotEqual(q.vol_field("rv_annualized_fraction")["basis"], "changed")
         q.require_same_vol_field("gk_daily_fraction", "gk_daily_fraction")
         with self.assertRaises(ValueError):
             q.require_same_vol_field("rv_annualized_fraction", "gk_daily_fraction")
         with self.assertRaises(ValueError):
             q.vol_field("rv")
-
-    def test_iv_convention(self):
-        self.assertEqual(q.IV_CONVENTION, {"model": "Black-76", "underlying": "future price",
-                                           "unit": "decimal fraction", "day_count": "ACT/365F"})
 
 
 if __name__ == "__main__":

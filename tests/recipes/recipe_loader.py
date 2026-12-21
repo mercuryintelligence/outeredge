@@ -20,6 +20,19 @@ def load(name, file="recipe.py"):
     return module
 
 
+def run_args(name, args):
+    """Run recipe.py with exactly these arguments, from an empty temp dir."""
+    with tempfile.TemporaryDirectory() as tmp:
+        argv = [sys.executable, "-B", str(RECIPES / name / "recipe.py")] + list(args)
+        return subprocess.run(argv, capture_output=True, text=True, timeout=60, cwd=tmp)
+
+
+def missing_path():
+    """A path that does not exist: inside a fresh temp dir that is removed again."""
+    with tempfile.TemporaryDirectory() as tmp:
+        return str(Path(tmp) / "absent.json")
+
+
 def run_cli(name, payload=None, raw=None, extra=()):
     """Write payload (JSON) or raw text to a temp file and run recipe.py --offline --input FILE."""
     with tempfile.TemporaryDirectory() as tmp:

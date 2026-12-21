@@ -12,7 +12,7 @@ import argparse
 import json
 import re
 import sys
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation, localcontext
 
 METHOD = "es_zn_rolling_correlation"
@@ -33,7 +33,12 @@ PARAMS = {
     "min_variance": str(MIN_VARIANCE),
     "zn_returns": "futures price returns, not bond yield changes",
     "gap_fill": "none",
+    "expected_breaks": "weekend and daily Globex break (17:00-18:00 US Eastern): reset the window, not an anomaly",
+    "price_range": ["1e-9", "1e12"],
 }
+_NUMBER = re.compile(r"[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?")
+PRICE_MIN, PRICE_MAX = Decimal("1e-9"), Decimal("1e12")
+_ALIASES = ("ESC1", "ZNC1")
 _TS = re.compile(r"(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})(Z|[+-]\d{2}:\d{2})?")
 
 
@@ -62,13 +67,18 @@ def _parse_ts(text):
 
 
 def _price(value):
-    if value is None or isinstance(value, bool):
-        return None
+    """Return (Decimal, None) or (None, reason). Strict format; bounded so no return can overflow."""
+    if value is None or isinstance(value, bool) or not _NUMBER.fullmatch(str(value)):
+        return None, "invalid_price"
     try:
-        number = Decimal(str(value).strip())
-    except (InvalidOperation, ValueError):
-        return None
-    return number if number.is_finite() and number > 0 else None
+        number = Decimal(str(value))
+    except InvalidOperation:
+        return None, "invalid_price"
+    if number <= 0:
+        return None, "invalid_price"
+    if not PRICE_MIN <= number <= PRICE_MAX:
+        return None, "price_out_of_range"
+    return number, None
 
 
 def _check(row):
@@ -90,10 +100,38 @@ def _check(row):
     contract = row.get("contract")
     if not isinstance(contract, str) or not contract.strip():
         return info, "missing_contract"
-    close = _price(row.get("close"))
-    if close is None:
-        return info, "invalid_price"
+    if contract.strip().upper() in _ALIASES:
+        return info, "contract_is_continuous_alias"
+    close, reason = _price(row.get("close"))
+    if reason:
+        return info, reason
     return (symbol, moment, contract.strip(), close), None
+
+
+def _us_dst(moment):
+    """True while US daylight time applies (second Sunday of March to first Sunday of November)."""
+    march = date(moment.year, 3, 1)
+    start = datetime(moment.year, 3, 1 + (6 - march.weekday()) % 7 + 7, 7, tzinfo=timezone.utc)  # 02:00 EST
+    november = date(moment.year, 11, 1)
+    end = datetime(moment.year, 11, 1 + (6 - november.weekday()) % 7, 6, tzinfo=timezone.utc)  # 02:00 EDT
+    return start <= moment < end
+
+
+def _market_closed(moment):
+    """Is the bar starting at this UTC time inside the weekend or daily Globex closure?
+
+    Closed from Friday 17:00 to Sunday 18:00 US Eastern, and 17:00-18:00 Monday to Thursday.
+    Exchange holidays are not modelled: a holiday gap is reported as unexpected.
+    """
+    local = moment + timedelta(hours=-4 if _us_dst(moment) else -5)
+    day, hour = local.weekday(), local.hour
+    return day == 5 or (day == 4 and hour >= 17) or (day == 6 and hour < 18) or (day < 4 and hour == 17)
+
+
+def _expected_gap(prev, moment):
+    """True when every missing bar between two aligned bars falls in a closure."""
+    missing = (moment - prev) // BAR - 1
+    return missing <= 3 * 288 and all(_market_closed(prev + k * BAR) for k in range(1, missing + 1))
 
 
 def _pearson(xs, ys):
@@ -105,8 +143,7 @@ def _pearson(xs, ys):
     if sxx / n < MIN_VARIANCE or syy / n < MIN_VARIANCE:
         return None, "zero_variance"
     sxy = sum((x - mx) * (y - my) for x, y in zip(xs, ys))
-    r = max(Decimal(-1), min(Decimal(1), sxy / (sxx * syy).sqrt()))
-    return format(r.quantize(Decimal("0.0000000001")), "f"), None
+    return format((sxy / (sxx * syy).sqrt()).quantize(Decimal("0.0000000001")), "f"), None
 
 
 def compute(rows):
@@ -133,7 +170,7 @@ def compute(rows):
 
     common = sorted(set(bars["ESc1"]) & set(bars["ZNc1"]))
     unaligned = sum(len(v) for v in bars.values()) - 2 * len(common)
-    anomalies, windows, dates = [], [], set()
+    anomalies, breaks, windows, dates = [], [], [], set()
     run_x, run_y, longest, prev = [], [], 0, None
     with localcontext() as ctx:
         ctx.prec = 28
@@ -143,8 +180,9 @@ def compute(rows):
                 before = (bars["ESc1"][prev], bars["ZNc1"][prev])
                 broken = False
                 if moment - prev != BAR:
-                    anomalies.append({"type": "gap", "from": _iso(prev), "to": _iso(moment),
-                                      "returns_discarded": len(run_x)})
+                    kind = breaks if _expected_gap(prev, moment) else anomalies
+                    kind.append({"type": "market_break" if kind is breaks else "gap", "from": _iso(prev),
+                                 "to": _iso(moment), "returns_discarded": len(run_x)})
                     broken = True
                 changed = [s for s, b0, b1 in (("ESc1", before[0], es), ("ZNc1", before[1], zn)) if b0[2] != b1[2]]
                 if changed:
@@ -173,6 +211,8 @@ def compute(rows):
         warnings.append("%d of %d rows excluded; no value was filled in" % (len(excluded), len(rows)))
     if duplicates:
         warnings.append("%d identical duplicate rows dropped" % duplicates)
+    if breaks:
+        warnings.append("%d weekend or daily market breaks reset the window (expected, not anomalies)" % len(breaks))
     if unaligned:
         warnings.append("%d valid bars have no counterpart in the other series" % unaligned)
     if windows and windows[-1]["end"] != _iso(common[-1]):
@@ -194,6 +234,7 @@ def compute(rows):
                             % (WINDOW_PAIRS + 1, WINDOW_PAIRS, longest),
                   "window_pairs": WINDOW_PAIRS, "latest": None, "windows": []}
     result["anomalies"] = anomalies
+    result["market_breaks"] = breaks
     warnings.append("descriptive short-window correlation; no causal or predictive reading")
     return {"method": METHOD, "version": VERSION, "params": dict(PARAMS),
             "included": sorted(dates), "excluded": excluded, "result": result, "warnings": warnings}
@@ -202,8 +243,9 @@ def compute(rows):
 def exit_code(output):
     """0 when every row was used and the latest window is available, else 4.
 
-    Any anomaly counts, including the normal daily market break and weekends, so input
-    spanning several sessions exits 4 even when the latest window is valid.
+    Weekends and the daily Globex break are expected: they reset the window and are listed
+    in result.market_breaks, not in result.anomalies. An unexpected gap, a roll, an excluded
+    row or an unavailable window is an anomaly and exits 4.
     """
     result = output["result"]
     return 0 if result["status"] == "ok" and not output["excluded"] and not result["anomalies"] else 4

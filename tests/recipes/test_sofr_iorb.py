@@ -3,7 +3,7 @@ import json
 import unittest
 from decimal import Decimal
 
-from recipe_loader import CONTRACT_KEYS, RECIPES, load, run_cli
+from recipe_loader import CONTRACT_KEYS, RECIPES, load, missing_path, run_args, run_cli
 
 recipe = load("sofr-iorb")
 
@@ -59,6 +59,18 @@ class SofrIorbTest(unittest.TestCase):
                 self.assertEqual(recipe.exit_code(out), 4)
         for bad in ("NaN", "Infinity"):
             self.assertEqual(recipe.compute([row(sofr=bad)])["excluded"][0]["reason"], "invalid_number")
+
+    def test_strict_numbers_and_plausible_range(self):
+        cases = {"4_17": "invalid_number", "1e999999": "rate_out_of_range", "-1e999999": "rate_out_of_range",
+                 "100.01": "rate_out_of_range", "-50.01": "rate_out_of_range", " 4.17": "invalid_number",
+                 "4.17 ": "invalid_number", "": "invalid_number", ".": "invalid_number", "1e": "invalid_number"}
+        for value, reason in cases.items():
+            with self.subTest(value):
+                out = recipe.compute([row(sofr=value)])
+                self.assertEqual([e["reason"] for e in out["excluded"]], [reason])
+        for value in ("100", "-50", "+4.17", ".5", "4.", "417e-2", "4.17E0"):
+            self.assertEqual(recipe.compute([row(sofr=value)])["excluded"], [], value)
+        self.assertEqual(recipe.compute([row(sofr="417e-2")])["result"]["latest"]["spread_bp"], "2")
 
     def test_partial_evidence_keeps_good_rows_and_flags_exit_4(self):
         out = recipe.compute([SAMPLE, row(sofr_date="2026-12-18", status="stale")])
@@ -138,11 +150,19 @@ class SofrIorbCliTest(unittest.TestCase):
             self.assertNotIn(secret, proc.stdout + proc.stderr)
 
     def test_missing_offline_flag_or_file_exit_2(self):
-        import subprocess, sys
-        base = [sys.executable, "-B", str(RECIPES / "sofr-iorb/recipe.py")]
-        self.assertEqual(subprocess.run(base + ["--input", "x.json"], capture_output=True).returncode, 2)
-        proc = subprocess.run(base + ["--offline", "--input", "/nonexistent/in.json"], capture_output=True)
-        self.assertEqual(proc.returncode, 2)
+        self.assertEqual(run_args("sofr-iorb", ["--input", "x.json"]).returncode, 2)
+        self.assertEqual(run_args("sofr-iorb", ["--offline", "--input", missing_path()]).returncode, 2)
+
+    def test_overflow_and_underscore_inputs_stay_on_exit_codes(self):
+        bad = ('[{"unit":"percent","status":"ok","sofr_date":"2026-12-17","iorb_date":"2026-12-17",'
+               '"sofr":"%s","iorb":"4.15"}]')
+        for value in ("1e999999", "1e99999999999999999999", "-1e999999", "4_17", " 4.17", "0x10"):
+            with self.subTest(value):
+                proc = run_cli("sofr-iorb", raw=bad % value)
+                self.assertEqual(proc.returncode, 4, proc.stderr)
+                self.assertNotIn("Traceback", proc.stderr)
+                self.assertEqual(proc.stderr, "")
+                self.assertEqual(len(json.loads(proc.stdout)["excluded"]), 1)
 
 
 if __name__ == "__main__":

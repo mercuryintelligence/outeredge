@@ -23,24 +23,32 @@ PARAMS = {
     "status_required": "ok",
     "order": "ascending by date",
     "gap_fill": "none",
+    "rate_range_percent": [-50, 100],
 }
 
 _DAY = re.compile(r"\d{4}-\d{2}-\d{2}")
+_NUMBER = re.compile(r"[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?")
+RATE_MIN, RATE_MAX = Decimal(-50), Decimal(100)  # plausible percent range for a policy or repo rate
 
 
 class InputError(ValueError):
     """The input is not a list of rows (exit 2). Never carries row content."""
 
 
-def _num(text):
-    """Decimal from a number or numeric string; None when missing or not finite."""
-    if text is None or isinstance(text, bool):
+def _num(value):
+    """Decimal from a number or a strictly formatted numeric string; None otherwise.
+
+    No underscores, spaces, NaN or Infinity: Decimal alone would accept "4_17" as 417.
+    """
+    if value is None or isinstance(value, bool):
+        return None
+    text = str(value)
+    if not _NUMBER.fullmatch(text):
         return None
     try:
-        value = Decimal(str(text).strip())
-    except (InvalidOperation, ValueError):
+        return Decimal(text)
+    except InvalidOperation:
         return None
-    return value if value.is_finite() else None
 
 
 def _fmt(value):
@@ -77,6 +85,8 @@ def _check(row):
     sofr, iorb = _num(row["sofr"]), _num(row["iorb"])
     if sofr is None or iorb is None:
         return day, None, "invalid_number"
+    if not (RATE_MIN <= sofr <= RATE_MAX and RATE_MIN <= iorb <= RATE_MAX):
+        return day, None, "rate_out_of_range"
     return day, (sofr, iorb), None
 
 

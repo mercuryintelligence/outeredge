@@ -4,7 +4,7 @@ import unittest
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal, localcontext
 
-from recipe_loader import CONTRACT_KEYS, RECIPES, load, run_cli
+from recipe_loader import CONTRACT_KEYS, RECIPES, load, missing_path, run_args, run_cli
 
 recipe = load("es-zn")
 T0 = datetime(2026, 12, 17, 22, 0, tzinfo=timezone.utc)
@@ -161,6 +161,31 @@ class EsZnTest(unittest.TestCase):
         naive = recipe.compute([dict(good, ts="2026-12-17T14:00:00")])
         self.assertEqual(naive["excluded"][0]["reason"], "timestamp_not_utc")
 
+    def test_continuous_alias_is_not_a_contract(self):
+        good = bar("ESc1", 0, "5000")
+        for alias in ("ESc1", "ZNc1", "esc1"):
+            out = recipe.compute([dict(good, contract=alias)])
+            self.assertEqual([e["reason"] for e in out["excluded"]], ["contract_is_continuous_alias"], alias)
+
+    def test_strict_prices_and_bounds(self):
+        good = bar("ESc1", 0, "5000")
+        cases = {"5_000": "invalid_price", " 5000": "invalid_price", "NaN": "invalid_price", "0": "invalid_price",
+                 "-1": "invalid_price", "1e999999": "price_out_of_range", "1e13": "price_out_of_range",
+                 "1e-10": "price_out_of_range", "1e99999999999999999999": "invalid_price"}
+        for value, reason in cases.items():
+            with self.subTest(value):
+                self.assertEqual([e["reason"] for e in recipe.compute([dict(good, close=value)])["excluded"]], [reason])
+        self.assertEqual(recipe.compute([dict(good, close="5.0e3")])["excluded"], [])
+
+    def test_perfect_correlation_is_exactly_bounded(self):
+        self.assertEqual(recipe.compute(pair(31, RETURNS, [-r for r in RETURNS]))["result"]["latest"]["correlation"],
+                         "-1.0000000000")
+        self.assertEqual(recipe.compute(pair(31, RETURNS, RETURNS))["result"]["latest"]["correlation"],
+                         "1.0000000000")
+        mixed = [RETURNS[i] if i % 3 else -RETURNS[(i * 5) % 200] for i in range(120)]
+        for w in recipe.compute(pair(120, RETURNS, mixed))["result"]["windows"]:
+            self.assertLessEqual(abs(Decimal(w["correlation"])), 1)
+
     def test_duplicates(self):
         rows = pair(31, RETURNS, RETURNS)
         out = recipe.compute(rows + [dict(rows[3])])
@@ -184,7 +209,97 @@ class EsZnTest(unittest.TestCase):
         self.assertEqual(recipe.compute([])["result"]["reason"], "insufficient_sample")
 
 
+def timeline(start, minutes_list):
+    """Aligned ES/ZN bars at the given UTC datetimes, with deterministic opposite returns."""
+    es, zn = Decimal(5000), Decimal(110)
+    rows = []
+    with localcontext() as ctx:
+        ctx.prec = 40
+        for k, moment in enumerate(minutes_list):
+            if k:
+                es, zn = es * (1 + RETURNS[k % 200]), zn * (1 - RETURNS[k % 200])
+            stamp = moment.strftime("%Y-%m-%dT%H:%M:%SZ")
+            rows.append(dict(bar("ESc1", 0, es), ts=stamp))
+            rows.append(dict(bar("ZNc1", 0, zn), ts=stamp))
+    return rows
+
+
+def bars_between(start, end, skip=lambda m: False):
+    out, m = [], start
+    while m < end:
+        if not skip(m):
+            out.append(m)
+        m += STEP
+    return out
+
+
+class MarketBreakTest(unittest.TestCase):
+    def utc(self, *a):
+        return datetime(*a, tzinfo=timezone.utc)
+
+    def run_between(self, start, end, closed):
+        return recipe.compute(timeline(start, bars_between(start, end, closed)))
+
+    def test_winter_daily_break_is_expected(self):
+        # 17:00-18:00 EST = 22:00-23:00 UTC on 2026-12-17 (Thursday).
+        start, end = self.utc(2026, 12, 17, 19, 0), self.utc(2026, 12, 18, 3, 0)
+        out = self.run_between(start, end, lambda m: self.utc(2026, 12, 17, 22) <= m < self.utc(2026, 12, 17, 23))
+        r = out["result"]
+        self.assertEqual((r["status"], r["anomalies"], recipe.exit_code(out)), ("ok", [], 0))
+        self.assertEqual([(b["from"], b["to"]) for b in r["market_breaks"]],
+                         [("2026-12-17T21:55:00Z", "2026-12-17T23:00:00Z")])
+        self.assertTrue(any("market breaks" in w for w in out["warnings"]))
+        for w in r["windows"]:  # no window spans the break
+            self.assertFalse(w["start"] < "2026-12-17T23:00:00Z" <= w["end"], w)
+
+    def test_summer_daily_break_is_one_hour_earlier(self):
+        start, end = self.utc(2026, 7, 15, 19, 0), self.utc(2026, 7, 16, 3, 0)
+        out = self.run_between(start, end, lambda m: self.utc(2026, 7, 15, 21) <= m < self.utc(2026, 7, 15, 22))
+        self.assertEqual((out["result"]["anomalies"], recipe.exit_code(out)), ([], 0))
+        wrong = self.run_between(start, end, lambda m: self.utc(2026, 7, 15, 22) <= m < self.utc(2026, 7, 15, 23))
+        self.assertEqual([a["type"] for a in wrong["result"]["anomalies"]], ["gap"])  # market was open
+        self.assertEqual(recipe.exit_code(wrong), 4)
+
+    def test_weekend_is_expected(self):
+        # Friday 17:00 EST = 22:00 UTC close; Sunday 18:00 EST = 23:00 UTC open.
+        start, end = self.utc(2026, 12, 18, 19, 0), self.utc(2026, 12, 21, 3, 0)
+        closed = lambda m: self.utc(2026, 12, 18, 22) <= m < self.utc(2026, 12, 20, 23)
+        out = self.run_between(start, end, closed)
+        self.assertEqual((out["result"]["anomalies"], recipe.exit_code(out)), ([], 0))
+        self.assertEqual(len(out["result"]["market_breaks"]), 1)
+
+    def test_missing_bar_in_open_market_is_unexpected(self):
+        start, end = self.utc(2026, 12, 17, 19, 0), self.utc(2026, 12, 18, 3, 0)
+        out = self.run_between(start, end, lambda m: m == self.utc(2026, 12, 17, 20, 30))
+        self.assertEqual([a["type"] for a in out["result"]["anomalies"]], ["gap"])
+        self.assertEqual(out["result"]["market_breaks"], [])
+        self.assertEqual(recipe.exit_code(out), 4)
+        # a break plus one extra missing open-market bar next to it is still unexpected
+        extra = self.run_between(start, end, lambda m: self.utc(2026, 12, 17, 21, 55) <= m < self.utc(2026, 12, 17, 23))
+        self.assertEqual([a["type"] for a in extra["result"]["anomalies"]], ["gap"])
+
+    def test_too_short_after_a_break_is_not_available_and_exit_4(self):
+        start, end = self.utc(2026, 12, 17, 19, 0), self.utc(2026, 12, 17, 23, 30)
+        out = self.run_between(start, end, lambda m: self.utc(2026, 12, 17, 22) <= m < self.utc(2026, 12, 17, 23))
+        self.assertEqual(out["result"]["reason"], "insufficient_sample_since_reset")
+        self.assertEqual(recipe.exit_code(out), 4)
+
+
 class EsZnCliTest(unittest.TestCase):
+    def test_overflow_inputs_stay_on_exit_codes(self):
+        for value in ("1e999999", "5_000", "1e99999999999999999999"):
+            rows = pair(31, RETURNS, RETURNS)
+            rows[40] = dict(rows[40], close=value)
+            proc = run_cli("es-zn", rows)
+            self.assertEqual(proc.returncode, 4, (value, proc.stderr))
+            self.assertNotIn("Traceback", proc.stderr)
+            self.assertEqual(proc.stderr, "")
+            self.assertEqual(len(json.loads(proc.stdout)["excluded"]), 1)
+
+    def test_missing_file_and_missing_flag_exit_2(self):
+        self.assertEqual(run_args("es-zn", ["--offline", "--input", missing_path()]).returncode, 2)
+        self.assertEqual(run_args("es-zn", ["--input", "x.json"]).returncode, 2)
+
     def test_ok_exit_0(self):
         proc = run_cli("es-zn", pair(31, RETURNS, [-r for r in RETURNS]))
         self.assertEqual(proc.returncode, 0, proc.stderr)
