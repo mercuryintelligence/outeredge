@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "monitoring.v1.json",
+  "title": "Outeredge assisted-session monitor state, version 1",
+  "type": "object",
+  "required": ["schema_version", "state", "monitor_id", "zone", "start_utc", "end_exclusive_utc", "instrument", "reference", "trigger", "budget", "last_verified", "last_notification_utc"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "state": {"enum": ["proposed", "active", "paused", "stopped", "expired", "failed"]},
+    "monitor_id": {"type": "string", "minLength": 1},
+    "zone": {"type": "string", "minLength": 1},
+    "start_utc": {"$ref": "#/$defs/utc"},
+    "end_exclusive_utc": {"$ref": "#/$defs/utc"},
+    "instrument": {"type": "string", "minLength": 1},
+    "reference": {
+      "type": "object",
+      "required": ["value", "unit", "as_of"],
+      "properties": {
+        "value": {"type": "number", "exclusiveMinimum": 0},
+        "unit": {"type": "string", "minLength": 1},
+        "as_of": {"$ref": "#/$defs/utc"},
+        "contract": {"type": "string", "minLength": 1},
+        "trade_date": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$"}
+      }
+    },
+    "trigger": {
+      "type": "object",
+      "required": ["absolute_return_fraction", "cooldown_seconds"],
+      "properties": {
+        "absolute_return_fraction": {"type": "number", "exclusiveMinimum": 0, "maximum": 1},
+        "cooldown_seconds": {"type": "integer", "minimum": 0},
+        "max_age_seconds": {"type": "integer", "minimum": 1}
+      }
+    },
+    "budget": {
+      "type": "object",
+      "required": ["max_passes", "max_calls", "calls_used", "passes_used"],
+      "properties": {
+        "max_passes": {"type": "integer", "minimum": 1},
+        "max_calls": {"type": "integer", "minimum": 1},
+        "calls_used": {"type": "integer", "minimum": 0},
+        "passes_used": {"type": "integer", "minimum": 0}
+      }
+    },
+    "last_verified": {
+      "type": "object",
+      "properties": {
+        "as_of": {"$ref": "#/$defs/utc"},
+        "id": {"type": "string"},
+        "cursor": {"type": "string"},
+        "value": {"type": "number"},
+        "source_as_of": {"$ref": "#/$defs/utc"}
+      }
+    },
+    "last_notification_utc": {"type": ["string", "null"], "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"},
+    "armed": {"type": "boolean"},
+    "clock_skew_noted": {"type": "boolean"},
+    "suspended": {"type": ["string", "null"]},
+    "closed_reason": {"type": ["string", "null"], "enum": ["end_time", "budget", "stopped", "failed", null]},
+    "next_eligible_utc": {"type": ["string", "null"], "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"}
+  },
+  "$defs": {
+    "utc": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"}
+  }
+}
