@@ -229,17 +229,29 @@ def guide_text():
 
 
 # CommonMark raw HTML, which Platform's docs-bundle validator rejects (marked `html` tokens): an open or
-# closing tag, a comment, a declaration, a processing instruction or CDATA. Autolinks such as
-# <https://x> are not HTML. Fenced blocks and code spans are removed first, since code may show tags.
+# closing tag, an HTML block start with no closing '>' yet (types 1 and 6: `<div` or `<script` then a
+# space or end of line), a comment, a declaration, a processing instruction or CDATA. Autolinks such as
+# <https://x> are not HTML. Fenced blocks and code spans are removed first, since code may show tags; a
+# code span never crosses a blank line, so a stray backtick cannot hide what follows. The guard fails
+# closed: a few things marked does not lex as HTML (an escaped \<br>, a tag in an indented code block, a
+# <...> link destination) are refused too; write those differently in the guide.
+HTML_BLOCK_TAGS = (
+    "address|article|aside|base|basefont|blockquote|body|caption|center|col|colgroup|dd|details|dialog|dir|"
+    "div|dl|dt|fieldset|figcaption|figure|footer|form|frame|frameset|h[1-6]|head|header|hr|html|iframe|"
+    "legend|li|link|main|menu|menuitem|nav|noframes|ol|optgroup|option|p|param|search|section|summary|"
+    "table|tbody|td|tfoot|th|thead|title|tr|track|ul|pre|script|style|textarea"
+)
 RAW_HTML_RE = re.compile(
     r"<(?:[A-Za-z][A-Za-z0-9-]*(?:\s[^<>]*)?/?>|/[A-Za-z][A-Za-z0-9-]*\s*>|!--|![A-Za-z]|\?|!\[CDATA\[)"
+    rf"|</?(?i:{HTML_BLOCK_TAGS})(?=\s|/?>|$)"
 )
-CODE_RE = re.compile(r"^ {0,3}(`{3,}|~{3,})[^\n]*\n.*?^ {0,3}\1[^\n]*$|(`+)(?!`).+?(?<!`)\2(?!`)", re.M | re.S)
+FENCE_RE = re.compile(r"^ {0,3}(`{3,}|~{3,})[^\n]*\n.*?^ {0,3}\1[^\n]*$", re.M | re.S)
+CODE_SPAN_RE = re.compile(r"(`+)(?!`)(?:(?!\n[ \t]*\n).)+?(?<!`)\1(?!`)", re.S)
 
 
 def raw_html(text):
     """First raw HTML construct outside code in a Markdown text, or None."""
-    match = RAW_HTML_RE.search(CODE_RE.sub("", text))
+    match = RAW_HTML_RE.search(CODE_SPAN_RE.sub("", FENCE_RE.sub("", text)))
     return match.group(0) if match else None
 
 

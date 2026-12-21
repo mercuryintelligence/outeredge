@@ -178,6 +178,14 @@ class BuildPackagesTest(unittest.TestCase):
         self.assertIsNone(raw_html("a < b and 2<3, [//]: # (comment)\n"))
         self.assertEqual(raw_html("x <br/> y"), "<br/>")
         self.assertEqual(raw_html("x <span class='a'>y"), "<span class='a'>")
+        # outeredge#154 review: a stray backtick must not hide HTML in a later paragraph,
+        # and an HTML block start with no '>' is still HTML.
+        self.assertEqual(raw_html("Use ` to quote.\n\n<div>raw</div>\n\nAnother ` here.\n"), "<div>")
+        self.assertEqual(raw_html("a ` b\n\nc <br> d\n\ne ` f"), "<br>")
+        self.assertEqual(raw_html("para\n\n<div\nclass=x\n"), "<div")
+        self.assertEqual(raw_html("para\n\n<script\nalert(1)\n"), "<script")
+        self.assertEqual(raw_html("para\n\n<DIV"), "<DIV")
+        self.assertIsNone(raw_html("A `span\nover one line break` is code: `<div>`.\n"))
 
     def test_guide_has_no_raw_html(self):
         self.assertIsNone(BUILD.raw_html((self.repo / "docs/connect-a-client.md").read_text(encoding="utf-8")))
