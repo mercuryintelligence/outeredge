@@ -228,6 +228,15 @@ class BuildPackagesTest(unittest.TestCase):
         self.edit(GUIDE, "**Skill/plugin route:** no plugin format; install the Outeredge skill with `DISABLE_TELEMETRY=1 npx skills add mercuryintelligence/outeredge --skill outeredge`.\n", "")
         self.assertFails(self.run_script("--check"), "missing **Skill/plugin route:**")
 
+    def test_guide_plugin_route_without_install_step_fails(self):
+        self.edit(
+            GUIDE,
+            "1. Install the plugin: run `copilot plugin marketplace add mercuryintelligence/outeredge`, then `copilot plugin install outeredge@outeredge`. **Expected:** `copilot plugin list` shows `outeredge@outeredge`.\n",
+            "",
+        )
+        self.assertFails(self.run_script("--check"), "no numbered OAuth step installs the plugin")
+        self.assertFails(self.run_script(), "no numbered OAuth step installs the plugin")
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=1)

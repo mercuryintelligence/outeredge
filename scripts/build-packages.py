@@ -145,11 +145,8 @@ def validate_guide_structure(text):
             raise SystemExit(f"{where}: the first line after the heading must be a **Status:** line")
         if "**Skill/plugin route:**" not in section:
             raise SystemExit(f"{where}: missing **Skill/plugin route:** line")
-        if row["route"] == "skills.sh":
-            if SKILL_ONE_LINER not in section:
-                raise SystemExit(f"{where}: route is skills.sh but the skills.sh one-liner is missing: {SKILL_ONE_LINER}")
-        elif not re.search(r"/plugin install|plugin install|plugins install|plugin add|chat-plugin/install", section):
-            raise SystemExit(f"{where}: route is plugin but no plugin install command is present")
+        if row["route"] == "skills.sh" and SKILL_ONE_LINER not in section:
+            raise SystemExit(f"{where}: route is skills.sh but the skills.sh one-liner is missing: {SKILL_ONE_LINER}")
         step_starts = []
         for idx, line in enumerate(body):
             match = re.match(r"^(\d+)\.\s+", line)
@@ -182,6 +179,14 @@ def validate_guide_structure(text):
                 raise SystemExit(f"{where}: Fallback heading appears before the OAuth steps")
         if len(oauth_steps) < 3:
             raise SystemExit(f"{where}: the OAuth path needs at least 3 numbered steps, found {len(oauth_steps)}")
+        if row["route"] == "plugin" and not any(
+            re.search(
+                r"/plugin install|plugin (?:install|add) \S|plugins install \S|chat-plugin/install",
+                block.split("\n**Skill/plugin route:**", 1)[0],
+            )
+            for _, block in oauth_steps
+        ):
+            raise SystemExit(f"{where}: route is plugin but no numbered OAuth step installs the plugin")
         nonempty = [line.strip() for line in body if line.strip()]
         last = nonempty[-1] if nonempty else ""
         match = re.fullmatch(r"Official documentation: \[([^\]]+)\]\(([^)]+)\)", last)

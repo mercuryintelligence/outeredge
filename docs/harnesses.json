@@ -66,7 +66,7 @@
       "route": "skills.sh"
     },
     {
-      "client": "GitHub Copilot CLI",
+      "client": "[GitHub Copilot CLI](#github-copilot-cli)",
       "install": "`copilot plugin marketplace add mercuryintelligence/outeredge`, then `copilot plugin install outeredge@outeredge`",
       "update": "`copilot plugin update outeredge`",
       "oauth": "documented",
@@ -75,7 +75,7 @@
       "route": "plugin"
     },
     {
-      "client": "VS Code (Copilot)",
+      "client": "[VS Code (Copilot)](#vscode-copilot)",
       "install": "Open `vscode://chat-plugin/install?source=mercuryintelligence%2Fouteredge&plugin=outeredge`, then **Authenticate** on the server",
       "update": "**Chat: Update Plugins**",
       "oauth": "documented",
@@ -102,7 +102,7 @@
       "oauth": "documented"
     },
     {
-      "client": "Gemini CLI",
+      "client": "[Gemini CLI](#gemini-cli)",
       "install": "Add the URL as an `httpUrl` MCP server, then `/mcp auth outeredge`; skill: [generic route](#add-the-skill)",
       "update": "Skill: `DISABLE_TELEMETRY=1 npx skills update`",
       "oauth": "documented",
@@ -111,7 +111,7 @@
       "route": "skills.sh"
     },
     {
-      "client": "OpenCode",
+      "client": "[OpenCode](#opencode)",
       "install": "Add the URL as a `remote` MCP server, then `opencode mcp auth outeredge`; skill: [generic route](#add-the-skill)",
       "update": "Skill: `DISABLE_TELEMETRY=1 npx skills update`",
       "oauth": "documented",
@@ -120,7 +120,7 @@
       "route": "skills.sh"
     },
     {
-      "client": "OpenClaw",
+      "client": "[OpenClaw](#openclaw)",
       "install": "`openclaw plugins install outeredge --marketplace mercuryintelligence/outeredge`, then `openclaw mcp login outeredge`",
       "update": "`openclaw plugins update outeredge`",
       "oauth": "documented",
@@ -139,7 +139,7 @@
       "oauth": "documented"
     },
     {
-      "client": "[Any other agent](#other-mcp-clients) (Antigravity, Devin, Kiro, OpenHands, Pi, Amp, …)",
+      "client": "[Any other agent](#other-mcp-clients) (Antigravity, Devin, Kiro, OpenHands, Amp, …)",
       "install": "Add the URL as a remote MCP server and sign in; skill: [generic route](#add-the-skill)",
       "update": "Skill: `DISABLE_TELEMETRY=1 npx skills update`",
       "oauth": "varies",
