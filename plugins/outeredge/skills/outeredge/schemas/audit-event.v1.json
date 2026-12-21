@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Outeredge normalized audit event v1",
+  "description": "One structured metadata event for the offline Outeredge usage audit. It never stores question text, prompts, arguments, results, paths, URLs or credentials.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "v",
+    "source",
+    "profile",
+    "session",
+    "call_id",
+    "at",
+    "server",
+    "tool",
+    "status"
+  ],
+  "properties": {
+    "v": {
+      "const": 1,
+      "description": "Event format version."
+    },
+    "source": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9._:@+-]+$",
+      "description": "Opaque local identifier for the event source or registry."
+    },
+    "profile": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9._:@+-]+$",
+      "description": "Opaque pseudonymous profile identifier."
+    },
+    "session": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9._:@+-]+$",
+      "description": "Opaque session identifier."
+    },
+    "call_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9._:@+-]+$",
+      "description": "Opaque invocation identifier. A call is unique on source, session, profile and call_id; progress events share it and a retry uses a new id."
+    },
+    "at": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$",
+      "description": "UTC timestamp in ISO 8601 form with an explicit offset or Z."
+    },
+    "server": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9._:@+-]+$",
+      "description": "Verified MCP server name."
+    },
+    "tool": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9._:@+-]+$",
+      "description": "Exact canonical tool name for that server; never a suffix or regex match."
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "started",
+        "ok",
+        "error",
+        "cancelled",
+        "unknown"
+      ],
+      "description": "Invocation state. Progress events are not new calls."
+    },
+    "duration_ms": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Optional non-negative duration in milliseconds."
+    }
+  }
+}
