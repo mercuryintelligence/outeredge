@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "outeredge",
-  "version": "3.0.1",
+  "version": "1.0.0",
   "description": "Outeredge market intelligence: the Outeredge MCP endpoint and the Outeredge skill",
   "author": {
     "name": "Outeredge",

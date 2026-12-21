@@ -87,6 +87,35 @@ class BuildPackagesTest(unittest.TestCase):
         self.commit()
         self.assertFails(self.run_script("--bump-base", self.base), "not higher than")
 
+    def rebase_at(self, version):
+        self.set_version(version)
+        self.assertPasses(self.run_script())
+        self.commit()
+        return git(self.repo, "rev-parse", "HEAD").strip()
+
+    def test_listed_reset_passes(self):
+        base = self.rebase_at("3.0.1")
+        self.set_version("1.0.0")
+        self.assertPasses(self.run_script())
+        self.commit()
+        result = self.run_script("--bump-base", base)
+        self.assertPasses(result)
+        self.assertIn("version reset 3.0.1 -> 1.0.0", result.stdout)
+
+    def test_unlisted_reset_fails(self):
+        base = self.rebase_at("3.0.1")
+        self.set_version("0.9.0")
+        self.assertPasses(self.run_script())
+        self.commit()
+        self.assertFails(self.run_script("--bump-base", base), "not higher than")
+
+    def test_change_after_reset_needs_bump(self):
+        self.rebase_at("3.0.1")
+        base = self.rebase_at("1.0.0")
+        self.edit("plugins/outeredge/skills/outeredge/SKILL.md", "\n", "\n\n")
+        self.commit()
+        self.assertFails(self.run_script("--bump-base", base), "not higher than")
+
     def test_bump_without_regenerate_is_stale(self):
         self.set_version("99.0.0")
         self.assertFails(self.run_script("--check"), "Stale generated files")
