@@ -1,6 +1,6 @@
 {
   "name": "outeredge",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "displayName": "Outeredge",
   "description": "Outeredge market intelligence: the Outeredge MCP server (OAuth sign-in) and the Outeredge skill",
   "author": {

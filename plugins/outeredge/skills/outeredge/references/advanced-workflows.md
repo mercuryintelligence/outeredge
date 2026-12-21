@@ -61,9 +61,24 @@ Output: explicitly say which pillar is doing the work and whether the impulse is
 
 ## 5. Cross-Domain Quant Check
 
-There is no code-execution tool. Join data with sequential MCP calls and compute the join explicitly in your reply. Good cases:
+Run independent reads together and align observations in the client. Use the connected schemas and the smallest sufficient response.
 
-- CPI/NFP surprise versus ZNc1/ESc1 reaction windows.
-- Multi-instrument correlations from candles (`query_candles` bars, then `query_correlations`).
-- Newsletter/news event windows versus futures returns.
-- Econ history trend plus market reaction.
+### SOFR, policy, futures and options
+
+For a broad literature review, assign the narrative branch to one [research worker](delegated-research.md) while the parent runs the quantitative reads. Ask for dated evidence, conflicting explanations and missing summaries. The parent skips document calls already assigned. A fixing alone needs no worker.
+
+1. For SOFR versus IORB, read reference_rates SOFR_Rate and fed_liquidity IORB_Rate in parallel and match observation dates as in the main skill. Read the required overnight fixings, policy calendar and STIR snapshots together with term information for SR3 options. If correlation is requested, check compatible pair coverage in the same group. Include research or squawks only for a requested narrative.
+2. Use the returned spread IDs for history. Match each option expiry and underlying future to the term result before requesting smile, distribution or exposure. Read independent selections together. Check observation times, stale flags, price versus rate terms and quote conventions. Keep policy expectations separate from realized overnight rates.
+3. Fill material gaps only. If the first two expiries lack analytics, look for the exact requested identity in term. Report unavailable coverage instead of substituting a contract. Compare correlation estimates only for compatible transformations, sampling, horizons and sessions. For custom estimates align independent series, report sample size and distinguish observations from inference.
+
+For a single fixing spread, use only the two-field query_liquidity call in SKILL.md.
+
+### CPI and the ESc1 / ZNc1 reaction
+
+Keep the event time and bar calculations with the parent. If the user also requests a news chronology, pass the verified event time and timezone to one worker to screen the tape while the parent reads the bars. Identify later corrections separately.
+
+Read query_economic_releases list with any necessary query_candles discovery for both instruments. Once publication time is verified, request bars for both instruments concurrently around that time. Read selected release keys in detail only if needed. Use record for revisions. Distinguish the information available at publication from later revisions. Verify that bar coverage spans the event before measuring a response.
+
+### Custom statistics
+
+Prefer query_correlations matrix when its method fits. Otherwise fetch each series independently, page each stream in cursor order, align timestamps and transformations and count usable observations. Do not subtract estimates with incompatible methods. See [the client example](client-reads.md) for bounded retrieval.

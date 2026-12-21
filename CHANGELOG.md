@@ -2,9 +2,14 @@
 
 All notable changes to this project are documented here.
 
-## [1.0.0]
+## [1.0.1] — first planned public release
 
-First public release of the Outeredge plugin. Earlier drafts carried 3.0.x; nobody installed them, and the line restarts at 1.0.0 (PROGRAM-69).
+- Read independent market and research queries in parallel within the client's limits. Refine only the branches that need more evidence.
+- Compare SOFR and IORB from separate sources on aligned observation dates. Use economic state snapshots only on profiles that serve them.
+
+## [1.0.0] — unreleased baseline
+
+PROGRAM-69 reset the earlier 3.0.x drafts to this baseline. The following changes carry into the first release.
 
 - Introduce the `outeredge` marketplace, plugin, MCP server, and shared workflow skill for Claude Code and Codex.
 - OAuth sign-in is the default in every client (PROGRAM-55). The Claude Code plugin carries its OAuth block (registered client, local callback 8766, scopes `openid offline_access`), so it signs in without an API key or `OUTEREDGE_MCP_TOKEN`.
