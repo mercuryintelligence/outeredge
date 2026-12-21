@@ -376,9 +376,14 @@ def _release_lock(fd):
 
 
 def _sweep_stale_temps(root):
-    stack = [root]
-    while stack:
-        current = stack.pop()
+    directories = [root]
+    profile = os.path.join(root, "profile")
+    try:
+        if not os.path.islink(profile) and os.path.isdir(profile):
+            directories.append(profile)
+    except OSError:
+        pass
+    for current in directories:
         try:
             with os.scandir(current) as entries:
                 items = list(entries)
@@ -388,9 +393,7 @@ def _sweep_stale_temps(root):
             try:
                 if entry.is_symlink():
                     continue
-                if entry.is_dir(follow_symlinks=False):
-                    stack.append(entry.path)
-                elif entry.is_file(follow_symlinks=False) and entry.name.startswith(TEMP_PREFIX):
+                if entry.is_file(follow_symlinks=False) and entry.name.startswith(TEMP_PREFIX):
                     try:
                         os.unlink(entry.path)
                     except OSError:
@@ -470,7 +473,7 @@ def _load_json_file(path, name):
     text = _decode_utf8(raw, name)
     try:
         data = json.loads(text, parse_constant=_reject_json_constant)
-    except (ValueError, TypeError):
+    except (ValueError, TypeError, RecursionError):
         raise HelperError(
             5, "%s is corrupt or unreadable; restore or move it before retrying" % name
         )
@@ -702,6 +705,13 @@ def _category_path(root, name):
     return _safe_join(root, CATEGORIES[name][0])
 
 
+def _missing_indexed_message(rel, name):
+    return "%s is listed in workspace.json but missing; run forget %s to remove it" % (
+        rel,
+        name,
+    )
+
+
 def _read_category(root, name, workspace):
     """Return the public read value for an indexed category."""
     rel, kind = CATEGORIES[name]
@@ -709,9 +719,7 @@ def _read_category(root, name, workspace):
     if kind == "json":
         data = _load_json_file(path, rel)
         if data is None:
-            raise HelperError(
-                5, "%s is listed in workspace.json but corrupt or missing" % rel
-            )
+            raise HelperError(5, _missing_indexed_message(rel, name))
         _check_schema_version(data, rel)
         # The inline revision in a JSON category file is authoritative.
         revision = _extract_revision(data, rel)
@@ -721,9 +729,7 @@ def _read_category(root, name, workspace):
         return result
     raw = _read_bytes(path, rel)
     if raw is None:
-        raise HelperError(
-            5, "%s is listed in workspace.json but corrupt or missing" % rel
-        )
+        raise HelperError(5, _missing_indexed_message(rel, name))
     return _decode_utf8(raw, rel)
 
 
@@ -736,9 +742,7 @@ def _current_revision(root, name, workspace):
         data = _load_json_file(path, rel)
         if data is None:
             if entry is not None:
-                raise HelperError(
-                    5, "%s is listed in workspace.json but corrupt or missing" % rel
-                )
+                raise HelperError(5, _missing_indexed_message(rel, name))
             return 0
         _check_schema_version(data, rel)
         # Inline JSON revision is authoritative; workspace.json mirrors it.
@@ -746,13 +750,13 @@ def _current_revision(root, name, workspace):
     # Markdown categories have no in-file revision: workspace.json is the only one.
     if entry is not None:
         if not os.path.exists(path) and not os.path.islink(path):
-            raise HelperError(
-                5, "%s is listed in workspace.json but corrupt or missing" % rel
-            )
+            raise HelperError(5, _missing_indexed_message(rel, name))
         return entry.get("revision", 0)
     if os.path.exists(path) or os.path.islink(path):
         raise HelperError(
-            3, "revision conflict for %s: existing unindexed file" % name
+            3,
+            "revision conflict for %s: existing unindexed file; run forget %s or move the file"
+            % (name, name),
         )
     return 0
 
@@ -846,7 +850,10 @@ def _cmd_write(payload, name, expected):
                     5,
                     "%s schema_version %s is not supported (read-only)" % (rel, version),
                 )
-        _check_finite_data(data, rel)
+        try:
+            _check_finite_data(data, rel)
+        except RecursionError:
+            raise HelperError(2, "stdin nesting is too deep")
     else:
         if not isinstance(data, str):
             raise HelperError(2, "markdown category data must be a text string")
@@ -979,20 +986,25 @@ def _create_set_root_leaf(root):
     if os.path.exists(root):
         if not os.path.isdir(root):
             raise HelperError(4, "set-root target is not a directory")
-        return
+        return False
     try:
         os.mkdir(root, 0o700)
     except FileExistsError:
         if os.path.islink(root) or not os.path.isdir(root):
             raise HelperError(4, "set-root target is not usable")
-        return
+        return False
     except OSError:
         raise HelperError(4, "set-root target cannot be created")
     if os.name != "nt":
         try:
             os.chmod(root, 0o700)
         except OSError:
+            try:
+                os.rmdir(root)
+            except OSError:
+                pass
             raise HelperError(4, "set-root target permissions cannot be set")
+    return True
 
 
 def _inspect_pointer_for_repair(default_root):
@@ -1006,7 +1018,7 @@ def _inspect_pointer_for_repair(default_root):
         return "corrupt"
     try:
         data = json.loads(text, parse_constant=_reject_json_constant)
-    except (ValueError, TypeError):
+    except (ValueError, TypeError, RecursionError):
         return "corrupt"
     if not isinstance(data, dict):
         return "corrupt"
@@ -1035,11 +1047,19 @@ def _cmd_set_root(payload):
         if not _can_write(default_root):
             raise HelperError(4, "default workspace location is not writable")
         _inspect_pointer_for_repair(default_root)
-        _create_set_root_leaf(root)
-        _atomic_write(
-            _pointer_path(default_root),
-            _encode_json({"schema_version": SCHEMA_VERSION, "root": root}),
-        )
+        created = _create_set_root_leaf(root)
+        try:
+            _atomic_write(
+                _pointer_path(default_root),
+                _encode_json({"schema_version": SCHEMA_VERSION, "root": root}),
+            )
+        except Exception:
+            if created:
+                try:
+                    os.rmdir(root)
+                except OSError:
+                    pass
+            raise
     return {"ok": True, "root": root}
 
 
@@ -1135,57 +1155,69 @@ def _cmd_forget(payload, names):
         _check_root_path(root)
         _check_root_access(root, read=True, write=True)
         workspace = _load_workspace(root)
-        if workspace is None:
-            return {"ok": True, "forgotten": []}
-        indexed = workspace.get("categories") or {}
+        indexed = (workspace or {}).get("categories") or {}
         forgotten = []
-        targets = []
-        seen = set()
+        indexed_forgotten = []
+        files_to_remove = []
+        seen_names = set()
         for name in names:
-            if name in seen:
+            if name in seen_names:
                 continue
-            seen.add(name)
-            if name not in indexed:
-                continue
+            seen_names.add(name)
             rel, kind = CATEGORIES[name]
             path = _category_path(root, name)
             if os.path.islink(path):
                 raise HelperError(4, "symbolic link refused for %s" % rel)
-            if not os.path.exists(path):
+            is_indexed = name in indexed
+            if is_indexed and not os.path.exists(path):
                 # An indexed but missing file is already forgotten; finish the index repair.
-                targets.append((name, path))
+                indexed_forgotten.append(name)
                 forgotten.append(name)
+                continue
+            if not is_indexed and not os.path.exists(path):
                 continue
             if not os.path.isfile(path):
                 raise HelperError(4, "%s is not a regular file" % rel)
-            if kind == "json":
-                data = _load_json_file(path, rel)
-                if data is None:
+            try:
+                if kind == "json":
+                    data = _load_json_file(path, rel)
+                    if data is None:
+                        if is_indexed:
+                            indexed_forgotten.append(name)
+                            forgotten.append(name)
+                        continue
+                    _check_schema_version(data, rel)
+                    _extract_revision(data, rel)
+                else:
+                    raw = _read_bytes(path, rel)
+                    if raw is None:
+                        if is_indexed:
+                            indexed_forgotten.append(name)
+                            forgotten.append(name)
+                        continue
+                    _decode_utf8(raw, rel)
+            except HelperError as exc:
+                if exc.code == 5:
                     raise HelperError(
-                        5, "%s is listed in workspace.json but corrupt or missing" % rel
+                        5, "%s; inspect the file at %s" % (exc.message, path)
                     )
-                _check_schema_version(data, rel)
-                _extract_revision(data, rel)
-            else:
-                raw = _read_bytes(path, rel)
-                if raw is None:
-                    targets.append((name, path))
-                    forgotten.append(name)
-                    continue
-                _decode_utf8(raw, rel)
-            targets.append((name, path))
+                raise
+            files_to_remove.append(path)
             forgotten.append(name)
+            if is_indexed:
+                indexed_forgotten.append(name)
 
         # Remove data files first, then update the index.
-        for name, path in targets:
-            if os.path.exists(path):
-                try:
-                    os.unlink(path)
-                except OSError:
-                    raise HelperError(4, "workspace file could not be deleted")
-        if targets:
+        for path in files_to_remove:
+            try:
+                os.unlink(path)
+            except FileNotFoundError:
+                continue
+            except OSError:
+                raise HelperError(4, "workspace file could not be deleted")
+        if indexed_forgotten:
             categories = workspace.get("categories", {})
-            for name, _path in targets:
+            for name in indexed_forgotten:
                 categories.pop(name, None)
             if workspace.get("schema_version") != SCHEMA_VERSION:
                 workspace["schema_version"] = SCHEMA_VERSION
@@ -1253,7 +1285,7 @@ def _parse_stdin(stdin_text):
         return {}
     try:
         payload = json.loads(stdin_text, parse_constant=_reject_json_constant)
-    except (ValueError, TypeError):
+    except (ValueError, TypeError, RecursionError):
         raise HelperError(2, "stdin must be one JSON object")
     if not isinstance(payload, dict):
         raise HelperError(2, "stdin must be one JSON object")

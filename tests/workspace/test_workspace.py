@@ -790,6 +790,14 @@ class IntegrityTests(WorkspaceTestBase):
         stale_profile = self.path("profile", workspace.TEMP_PREFIX + "stale-profile")
         for stale in (stale_root, stale_profile):
             Path(stale).write_bytes(b"partial")
+        os.makedirs(self.path("notes", "deep"), mode=0o700)
+        user_stale = self.path("notes", "deep", workspace.TEMP_PREFIX + "keep-root")
+        Path(user_stale).write_bytes(b"user")
+        os.makedirs(self.path("profile", "notes", "deep"), mode=0o700)
+        profile_user_stale = self.path(
+            "profile", "notes", "deep", workspace.TEMP_PREFIX + "keep-profile"
+        )
+        Path(profile_user_stale).write_bytes(b"user")
         fd = workspace._acquire_lock(self.root)
         try:
             with mock.patch.object(workspace, "LOCK_TIMEOUT_SECONDS", 0.2):
@@ -810,6 +818,8 @@ class IntegrityTests(WorkspaceTestBase):
         self.assertEqual(out["revision"], 2)
         self.assertFalse(os.path.exists(stale_root))
         self.assertFalse(os.path.exists(stale_profile))
+        self.assertTrue(os.path.exists(user_stale))
+        self.assertTrue(os.path.exists(profile_user_stale))
 
     def test_w03_data_is_written_before_index(self):
         calls = []
@@ -1065,8 +1075,65 @@ class IntegrityTests(WorkspaceTestBase):
             {"root": self.root, "data": "# Generated\n"},
         )
         self.assertEqual(rc, 3, out)
+        self.assertIn("forget about", out["error"]["message"])
+        self.assertIn("move the file", out["error"]["message"])
         self.assertEqual(Path(about).read_bytes(), before)
         self.assertFalse(os.path.exists(self.path("workspace.json")))
+        rc, out, _ = self.run_cli(["forget", "about"])
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(out["forgotten"], ["about"])
+        self.assertFalse(os.path.exists(about))
+        self.assertFalse(os.path.exists(self.path("workspace.json")))
+        rc, out, _ = self.run_cli(
+            ["write", "about", "--expect-revision", "0"],
+            {"root": self.root, "data": "# Generated\n"},
+        )
+        self.assertEqual(rc, 0, out)
+        rc, out, _ = self.run_cli(["read", "about"])
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(out["categories"]["about"], "# Generated\n")
+
+    def test_w03_missing_indexed_categories_hint_forget(self):
+        for name, data in (("preferences", {"language": "en"}), ("about", "# About\n")):
+            rc, out, _ = self.run_cli(
+                ["write", name, "--expect-revision", "0"],
+                {"root": self.root, "data": data},
+            )
+            self.assertEqual(rc, 0, (name, out))
+        os.unlink(self.path("preferences.json"))
+        os.unlink(self.path("profile", "about-me.md"))
+        rc, status, _ = self.run_cli(["status"])
+        self.assertEqual(rc, 0, status)
+        self.assertEqual(status["categories"], {})
+        for name, data in (("preferences", {"language": "it"}), ("about", "# New\n")):
+            rc, out, _ = self.run_cli(["read", name])
+            self.assertEqual(rc, 5, (name, out))
+            self.assertIn("forget %s" % name, out["error"]["message"])
+            rc, out, _ = self.run_cli(
+                ["write", name, "--expect-revision", "1"],
+                {"root": self.root, "data": data},
+            )
+            self.assertEqual(rc, 5, (name, out))
+            self.assertIn("forget %s" % name, out["error"]["message"])
+        self.assertFalse(os.path.exists(self.path("preferences.json")))
+        self.assertFalse(os.path.exists(self.path("profile", "about-me.md")))
+
+    def test_w03_forget_corrupt_category_exits5_and_names_file(self):
+        rc, out, _ = self.run_cli(
+            ["write", "preferences", "--expect-revision", "0"],
+            {"root": self.root, "data": {"language": "en"}},
+        )
+        self.assertEqual(rc, 0, out)
+        target = self.path("preferences.json")
+        with open(target, "w", encoding="utf-8") as handle:
+            handle.write("{broken")
+        before = Path(target).read_bytes()
+        rc, out, _ = self.run_cli(["forget", "preferences"])
+        self.assertEqual(rc, 5, out)
+        self.assertIn(target, out["error"]["message"])
+        self.assertEqual(Path(target).read_bytes(), before)
+        index = self.load_json(self.path("workspace.json"))
+        self.assertIn("preferences", index["categories"])
 
     def test_w03_unknown_fields_survive_state_and_index_updates(self):
         rc, out, _ = self.run_cli(
@@ -1412,6 +1479,69 @@ class NewContractTests(WorkspaceTestBase):
         self.assertEqual(rc, 0, status)
         self.assertEqual(status["root"], repaired)
 
+    def test_w03_deeply_nested_stdin_exits2(self):
+        depth = 2000
+        raw = (
+            '{"root": %s, "data": {"nested": %s0%s}}'
+            % (json.dumps(self.root), "[" * depth, "]" * depth)
+        )
+        rc, out, _ = cli(
+            ["write", "preferences", "--expect-revision", "0"],
+            raw=raw,
+            root_home=self.home,
+            tmpdir=self.tmp,
+        )
+        self.assertEqual(rc, 2, out)
+        self.assertEqual(out["error"]["code"], 2)
+        self.assertFalse(os.path.exists(self.root))
+
+    def test_w01_set_root_future_pointer_is_read_only(self):
+        future_home = os.path.join(self.tmp, "future-home")
+        future_default = os.path.join(future_home, ".local", "share", "outeredge")
+        os.makedirs(future_default, mode=0o700)
+        pointer = os.path.join(future_default, "pointer.json")
+        with open(pointer, "w", encoding="utf-8") as handle:
+            json.dump({"schema_version": 2, "root": os.path.join(self.tmp, "old-root")}, handle)
+        before = Path(pointer).read_bytes()
+        target = os.path.join(self.tmp, "future-target-root")
+        rc, out, _ = cli(
+            ["set-root"],
+            {"root": target},
+            root_home=future_home,
+            tmpdir=self.tmp,
+        )
+        self.assertEqual(rc, 5, out)
+        self.assertEqual(Path(pointer).read_bytes(), before)
+        self.assertFalse(os.path.exists(target))
+
+    def test_w01_set_root_removes_created_leaf_when_pointer_write_fails(self):
+        default_root = os.path.join(self.tmp, "set-root-failure-default")
+        target = os.path.join(self.tmp, "set-root-failure-target")
+        with mock.patch.object(
+            workspace, "_default_root_path", return_value=default_root
+        ), mock.patch.object(
+            workspace, "_atomic_write", side_effect=OSError("simulated pointer write failure")
+        ):
+            code, payload = workspace.execute(
+                ["set-root"], json.dumps({"root": target})
+            )
+        self.assertEqual(code, 4, payload)
+        self.assertFalse(os.path.exists(target))
+        self.assertFalse(os.path.exists(os.path.join(default_root, "pointer.json")))
+
+        existing = os.path.join(self.tmp, "set-root-existing-target")
+        os.makedirs(existing, mode=0o700)
+        with mock.patch.object(
+            workspace, "_default_root_path", return_value=default_root
+        ), mock.patch.object(
+            workspace, "_atomic_write", side_effect=OSError("simulated pointer write failure")
+        ):
+            code, payload = workspace.execute(
+                ["set-root"], json.dumps({"root": existing})
+            )
+        self.assertEqual(code, 4, payload)
+        self.assertTrue(os.path.isdir(existing))
+
     def test_w01_set_root_creates_missing_leaf_and_validates_target(self):
         default_root = os.path.join(self.home, ".local", "share", "outeredge")
         pointer = os.path.join(default_root, "pointer.json")
@@ -1541,11 +1671,13 @@ class NewContractTests(WorkspaceTestBase):
         os.unlink(os.path.join(missing_root, "preferences.json"))
         rc, out, _ = self.run_cli(["read", "preferences"], {"root": missing_root})
         self.assertEqual(rc, 5, out)
+        self.assertIn("forget preferences", out["error"]["message"])
         rc, out, _ = self.run_cli(
             ["write", "preferences", "--expect-revision", "1"],
             {"root": missing_root, "data": {"language": "it"}},
         )
         self.assertEqual(rc, 5, out)
+        self.assertIn("forget preferences", out["error"]["message"])
         self.assertFalse(os.path.exists(os.path.join(missing_root, "preferences.json")))
 
         if os.name == "posix" and os.geteuid() != 0:
