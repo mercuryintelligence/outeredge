@@ -22,6 +22,7 @@ GUIDE = root / "docs/connect-a-client.md"
 # validator rejects raw HTML (ERR_RAW_HTML). They render as nothing on GitHub and in the docs site.
 TABLE_START = "[//]: # (BEGIN CLIENT-TABLE, generated from docs/harnesses.json by scripts/build-packages.py)\n"
 TABLE_END = "[//]: # (END CLIENT-TABLE)"
+SKILL_ONE_LINER = "DISABLE_TELEMETRY=1 npx skills add mercuryintelligence/outeredge --skill outeredge"
 PLACEHOLDER = re.compile(r"\b(n/?a|not recorded|unknown|unrecorded|tbd|todo|none)\b|^\W*$", re.I)
 OAUTH = {
     "verified": "Verified",
@@ -76,25 +77,126 @@ def client_table():
         "| --- | --- | --- | --- | --- |",
     ]
     for row in rows:
+        name = row.get("client", "?")
+        anchor = row.get("anchor")
+        if not isinstance(anchor, str) or not re.fullmatch(r"#[a-z0-9-]+", anchor):
+            raise SystemExit(f"{name}: anchor must be a GitHub anchor like #chatgpt, got {anchor!r}")
+        official = row.get("official_link")
+        if not isinstance(official, str) or not official.startswith("https://"):
+            raise SystemExit(f"{name}: official_link must be an https URL, got {official!r}")
+        if row.get("route") not in ("plugin", "skills.sh"):
+            raise SystemExit(f"{name}: route must be plugin or skills.sh, got {row.get('route')!r}")
         status = row.get("oauth")
         if status not in OAUTH:
-            raise SystemExit(f"{row.get('client')}: oauth must be one of {sorted(OAUTH)}, got {status!r}")
+            raise SystemExit(f"{name}: oauth must be one of {sorted(OAUTH)}, got {status!r}")
         proof = row.get("verified")
         if status == "verified":
             if not proof or not all(str(proof.get(k, "")).strip() for k in ("date", "version", "evidence")):
-                raise SystemExit(f"{row['client']}: verified needs verified.date, verified.version and verified.evidence")
+                raise SystemExit(f"{name}: verified needs verified.date, verified.version and verified.evidence")
             for key in ("version", "evidence"):
                 if PLACEHOLDER.search(str(proof[key])):
-                    raise SystemExit(f"{row['client']}: verified.{key} is a placeholder ({proof[key]!r}); record the real value or use documented")
+                    raise SystemExit(f"{name}: verified.{key} is a placeholder ({proof[key]!r}); record the real value or use documented")
             if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", proof["date"]):
-                raise SystemExit(f"{row['client']}: verified.date must be YYYY-MM-DD")
+                raise SystemExit(f"{name}: verified.date must be YYYY-MM-DD")
             oauth, last = f"Verified ({proof['version']})", proof["date"]
         else:
             if proof:
-                raise SystemExit(f"{row['client']}: verified block is only allowed when oauth is verified")
+                raise SystemExit(f"{name}: verified block is only allowed when oauth is verified")
             oauth, last = OAUTH[status], "Not yet"
-        lines.append("| " + " | ".join(cell(v) for v in (row["client"], row["install"], row["update"], oauth, last)) + " |")
+        if row.get("in_table", True):
+            lines.append("| " + " | ".join(cell(v) for v in (row["client"], row["install"], row["update"], oauth, last)) + " |")
     return "\n".join(lines) + "\n"
+
+
+def github_anchor(heading):
+    """Approximate GitHub's heading anchor: lowercase, drop punctuation, spaces to hyphens."""
+    slug = re.sub(r"[^\w\s-]", "", heading.strip().lower())
+    return "#" + re.sub(r"\s+", "-", slug)
+
+
+def validate_guide_structure(text):
+    """Enforce docs/guide-template.md across every harness section in docs/connect-a-client.md."""
+    if re.search(r"\b3\.0\b", text):
+        raise SystemExit("docs/connect-a-client.md must not mention a 3.0 version (the plugin line is 1.0.x)")
+    lines = text.splitlines()
+    headings = [(i, m.group(1)) for i, line in enumerate(lines) if (m := re.match(r"^##\s+(.+?)\s*$", line))]
+    sections = {}
+    for pos, (start, title) in enumerate(headings):
+        end = headings[pos + 1][0] if pos + 1 < len(headings) else len(lines)
+        anchor = github_anchor(title)
+        sections.setdefault(anchor, []).append((title, lines[start + 1:end]))
+    rows = read_json("docs/harnesses.json")["harnesses"]
+    seen_anchors = set()
+    for row in rows:
+        anchor = row["anchor"]
+        if anchor in seen_anchors:
+            raise SystemExit(f"docs/harnesses.json has duplicate anchor {anchor}")
+        seen_anchors.add(anchor)
+        found = sections.get(anchor, [])
+        if not found:
+            raise SystemExit(f"docs/connect-a-client.md is missing the harness section for {anchor}")
+        if len(found) > 1:
+            raise SystemExit(f"docs/connect-a-client.md has {len(found)} sections for {anchor}; expected one")
+        title, body = found[0]
+        section = "\n".join(body)
+        where = f"{anchor} ({title})"
+        first = next((line.strip() for line in body if line.strip()), "")
+        if not first.startswith("**Status:**"):
+            raise SystemExit(f"{where}: the first line after the heading must be a **Status:** line")
+        if "**Skill/plugin route:**" not in section:
+            raise SystemExit(f"{where}: missing **Skill/plugin route:** line")
+        if row["route"] == "skills.sh" and SKILL_ONE_LINER not in section:
+            raise SystemExit(f"{where}: route is skills.sh but the skills.sh one-liner is missing: {SKILL_ONE_LINER}")
+        step_starts = []
+        for idx, line in enumerate(body):
+            match = re.match(r"^(\d+)\.\s+", line)
+            if match:
+                step_starts.append((idx, int(match.group(1))))
+        steps = []
+        for start, _number in step_starts:
+            end = len(body)
+            for nxt, _ in step_starts:
+                if nxt > start:
+                    end = min(end, nxt)
+            for idx in range(start + 1, end):
+                if re.match(r"^#{2,6}\s+", body[idx]):
+                    end = min(end, idx)
+            steps.append((start, "\n".join(body[start:end])))
+        for start, block in steps:
+            if "**Expected:**" not in block:
+                raise SystemExit(f"{where}: numbered step at line {start + 1} of the section has no **Expected:** result")
+        fallback_idx = next((i for i, line in enumerate(body) if re.match(r"^#{3,6}\s+Fallback\b", line, re.I)), None)
+        if fallback_idx is None:
+            if re.search(r"bearer", section, re.I):
+                raise SystemExit(f"{where}: API-key/Bearer route appears without a Fallback heading")
+            oauth_steps = steps
+        else:
+            before = "\n".join(body[:fallback_idx])
+            if re.search(r"bearer", before, re.I):
+                raise SystemExit(f"{where}: a Bearer header/config appears before the Fallback heading")
+            oauth_steps = [(start, block) for start, block in steps if start < fallback_idx]
+            if not oauth_steps:
+                raise SystemExit(f"{where}: Fallback heading appears before the OAuth steps")
+        if len(oauth_steps) < 3:
+            raise SystemExit(f"{where}: the OAuth path needs at least 3 numbered steps, found {len(oauth_steps)}")
+        if row["route"] == "plugin" and not any(
+            re.search(
+                r"/plugin install|plugin (?:install|add) \S|plugins install \S|chat-plugin/install",
+                block.split("\n**Skill/plugin route:**", 1)[0],
+            )
+            for _, block in oauth_steps
+        ):
+            raise SystemExit(f"{where}: route is plugin but no numbered OAuth step installs the plugin")
+        nonempty = [line.strip() for line in body if line.strip()]
+        last = nonempty[-1] if nonempty else ""
+        match = re.fullmatch(r"Official documentation: \[([^\]]+)\]\(([^)]+)\)", last)
+        if not match:
+            raise SystemExit(f"{where}: the final line must be 'Official documentation: [label](url)', got {last!r}")
+        if match.group(2) != row["official_link"]:
+            raise SystemExit(
+                f"{where}: final Official documentation URL {match.group(2)!r} does not match docs/harnesses.json "
+                f"official_link {row['official_link']!r}"
+            )
 
 
 def guide_text():
@@ -109,6 +211,7 @@ def guide_text():
             "docs/connect-a-client.md must not contain HTML comments (<!--): Platform mirrors it and its "
             "docs-bundle validator rejects raw HTML; use a Markdown comment, [//]: # (...)"
         )
+    validate_guide_structure(text)
     return text
 
 

@@ -15,6 +15,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 PLUGIN_JSON = "plugins/outeredge/plugin.json"
 HARNESSES = "docs/harnesses.json"
+GUIDE = "docs/connect-a-client.md"
 
 
 def git(repo, *args):
@@ -172,6 +173,69 @@ class BuildPackagesTest(unittest.TestCase):
     def test_hand_edited_table_fails(self):
         self.edit("docs/connect-a-client.md", "| Hosted, nothing to update |", "| Hosted |")
         self.assertFails(self.run_script("--check"), "docs/connect-a-client.md")
+
+    def test_guide_missing_section_fails(self):
+        self.edit(GUIDE, "## Pi\n", "## Pi (removed)\n")
+        self.assertFails(self.run_script("--check"), "missing the harness section for #pi")
+        self.assertFails(self.run_script(), "missing the harness section for #pi")
+
+    def test_guide_duplicate_section_fails(self):
+        path = self.repo / GUIDE
+        path.write_text(path.read_text(encoding="utf-8") + "\n## Grok web\n\n**Status:** duplicate.\n", encoding="utf-8")
+        self.assertFails(self.run_script("--check"), "has 2 sections for #grok-web")
+
+    def test_guide_step_without_expected_fails(self):
+        self.edit(GUIDE, "**Expected:** the connector is created and shows as connected.", "Expected: the connector is created and shows as connected.")
+        self.assertFails(self.run_script("--check"), "has no **Expected:**")
+        self.assertFails(self.run_script(), "has no **Expected:**")
+
+    def test_guide_fewer_than_three_oauth_steps_fails(self):
+        self.edit(
+            GUIDE,
+            "2. Sign in with OAuth: run `pi mcp login outeredge` (or inside an interactive Pi session run `/mcp login outeredge`), then approve the Outeredge sign-in in the browser. **Expected:** Pi stores the OAuth credentials and the server shows as connected.\n3. Run `pi mcp list`. **Expected:** `outeredge` is listed with its tools and no errors.\n",
+            "",
+        )
+        self.assertFails(self.run_script("--check"), "OAuth path needs at least 3 numbered steps")
+
+    def test_guide_fallback_before_oauth_fails(self):
+        status = "**Status:** Supported by the client, not yet verified with Outeredge (operator OAuth check 2026-12-21, PROGRAM-29 seq35; client version not recorded, so the table stays documented)."
+        self.edit(GUIDE, status, status + "\n\n### Fallback: API key\n\nEarly fallback.\n")
+        self.assertFails(self.run_script("--check"), "Fallback heading appears before the OAuth steps")
+
+    def test_guide_bearer_before_fallback_fails(self):
+        status = "**Status:** Supported by the client, not yet verified with Outeredge (operator OAuth check recorded 2026-12-19, PROGRAM-29 seq19/24-25; client version not recorded)."
+        self.edit(GUIDE, status, status + "\n\nUse an Authorization: Bearer token here.\n")
+        self.assertFails(self.run_script("--check"), "Bearer header/config appears before the Fallback heading")
+
+    def test_guide_wrong_official_link_fails(self):
+        self.edit(GUIDE, "Official documentation: [Pi: MCP servers](https://docs.earendil.com/pi/latest/mcp)", "Official documentation: [Pi: MCP servers](https://example.com/pi-mcp)")
+        self.assertFails(self.run_script("--check"), "does not match docs/harnesses.json official_link")
+
+    def test_guide_missing_official_line_fails(self):
+        self.edit(GUIDE, "Official documentation: [Grok: Connectors](https://docs.grok.com/grok/connectors)\n", "")
+        self.assertFails(self.run_script("--check"), "final line must be 'Official documentation: [label](url)'")
+
+    def test_guide_mentions_3_0_fails(self):
+        self.edit(GUIDE, "# Connect a client\n", "# Connect a client\n\nPlugin 3.0.0 is old.\n")
+        self.assertFails(self.run_script("--check"), "must not mention a 3.0 version")
+        self.assertFails(self.run_script(), "must not mention a 3.0 version")
+
+    def test_guide_missing_status_line_fails(self):
+        self.edit(GUIDE, "**Status:** Supported by the client, not yet verified with Outeredge.\n\n1. Install the plugin: run `copilot", "1. Install the plugin: run `copilot")
+        self.assertFails(self.run_script("--check"), "must be a **Status:** line")
+
+    def test_guide_missing_skill_route_fails(self):
+        self.edit(GUIDE, "**Skill/plugin route:** no plugin format; install the Outeredge skill with `DISABLE_TELEMETRY=1 npx skills add mercuryintelligence/outeredge --skill outeredge`.\n", "")
+        self.assertFails(self.run_script("--check"), "missing **Skill/plugin route:**")
+
+    def test_guide_plugin_route_without_install_step_fails(self):
+        self.edit(
+            GUIDE,
+            "1. Install the plugin: run `copilot plugin marketplace add mercuryintelligence/outeredge`, then `copilot plugin install outeredge@outeredge`. **Expected:** `copilot plugin list` shows `outeredge@outeredge`.\n",
+            "",
+        )
+        self.assertFails(self.run_script("--check"), "no numbered OAuth step installs the plugin")
+        self.assertFails(self.run_script(), "no numbered OAuth step installs the plugin")
 
 
 if __name__ == "__main__":

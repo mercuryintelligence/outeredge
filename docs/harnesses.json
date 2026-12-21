@@ -1,5 +1,5 @@
 {
-  "_comment": "Source of the client table in docs/connect-a-client.md (and README). Edit here, then run python3 scripts/build-packages.py. oauth: verified | documented | varies | unsupported | api-key-only. verified needs verified.date, verified.version and verified.evidence. documented = the client documents OAuth for remote MCP but no Outeredge sign-in there is recorded with a date, client version and evidence.",
+  "_comment": "Source of the client table in docs/connect-a-client.md (and README), and of the guide structure check in scripts/build-packages.py. Edit here, then run python3 scripts/build-packages.py. Each row carries anchor (the GitHub anchor of its ## section in docs/connect-a-client.md), official_link (the URL of the section's final Official documentation line) and route (plugin or skills.sh: the skill/plugin route stated in the section). A row with in_table: false is guide-only and is not rendered in the client table. oauth: verified | documented | varies | unsupported | api-key-only. verified needs verified.date, verified.version and verified.evidence. documented = the client documents OAuth for remote MCP but no Outeredge sign-in there is recorded with a date, client version and evidence.",
   "harnesses": [
     {
       "client": "[ChatGPT](#chatgpt) (Web, Desktop)",
@@ -10,31 +10,46 @@
         "date": "2026-12-19",
         "version": "Web, and Desktop on Fedora",
         "evidence": "outeredge a9bbe0c (#133)"
-      }
+      },
+      "anchor": "#chatgpt",
+      "official_link": "https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt",
+      "route": "skills.sh"
     },
     {
       "client": "[Claude](#claude) (claude.ai, Desktop, Cowork)",
       "install": "**Customize → Connectors → Add → Custom → Web** with the URL; skill: upload the [skill ZIP](https://github.com/mercuryintelligence/outeredge/raw/refs/heads/main/skills/outeredge.zip)",
       "update": "Connector: hosted. Skill: upload the new ZIP",
-      "oauth": "documented"
+      "oauth": "documented",
+      "anchor": "#claude",
+      "official_link": "https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp",
+      "route": "skills.sh"
     },
     {
       "client": "[Claude Code](#claude-code)",
       "install": "`/plugin install outeredge --marketplace mercuryintelligence/outeredge`, then `/mcp` → **Authenticate**",
       "update": "Turn on auto-update in `/plugin` → **Marketplaces**, or run `/plugin marketplace update outeredge`",
-      "oauth": "documented"
+      "oauth": "documented",
+      "anchor": "#claude-code",
+      "official_link": "https://code.claude.com/docs/en/mcp",
+      "route": "plugin"
     },
     {
-      "client": "[Codex](#codex) app",
+      "client": "[Codex app](#codex-app)",
       "install": "Outeredge plugin from the `mercuryintelligence/outeredge` marketplace, then **Authenticate**",
       "update": "`codex plugin marketplace upgrade outeredge`",
-      "oauth": "documented"
+      "oauth": "documented",
+      "anchor": "#codex-app",
+      "official_link": "https://learn.chatgpt.com/docs/extend/mcp?surface=app",
+      "route": "plugin"
     },
     {
-      "client": "[Codex](#codex) CLI",
+      "client": "[Codex CLI](#codex-cli)",
       "install": "`codex plugin marketplace add mercuryintelligence/outeredge`, `codex plugin add outeredge@outeredge`, `codex mcp login outeredge`",
       "update": "`codex plugin marketplace upgrade outeredge`",
-      "oauth": "documented"
+      "oauth": "documented",
+      "anchor": "#codex-cli",
+      "official_link": "https://learn.chatgpt.com/docs/extend/mcp?surface=cli",
+      "route": "plugin"
     },
     {
       "client": "[Hermes Agent](#hermes-agent)",
@@ -45,49 +60,92 @@
         "date": "2026-12-19",
         "version": "Hermes v1.0.7, MCP only",
         "evidence": "PROGRAM-55, outeredge 855bdee"
-      }
+      },
+      "anchor": "#hermes-agent",
+      "official_link": "https://hermesagent.com/docs/user-guide/features/mcp",
+      "route": "skills.sh"
     },
     {
-      "client": "GitHub Copilot CLI",
+      "client": "[GitHub Copilot CLI](#github-copilot-cli)",
       "install": "`copilot plugin marketplace add mercuryintelligence/outeredge`, then `copilot plugin install outeredge@outeredge`",
       "update": "`copilot plugin update outeredge`",
-      "oauth": "documented"
+      "oauth": "documented",
+      "anchor": "#github-copilot-cli",
+      "official_link": "https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-mcp-servers",
+      "route": "plugin"
     },
     {
-      "client": "VS Code (Copilot)",
+      "client": "[VS Code (Copilot)](#vscode-copilot)",
       "install": "Open `vscode://chat-plugin/install?source=mercuryintelligence%2Fouteredge&plugin=outeredge`, then **Authenticate** on the server",
       "update": "**Chat: Update Plugins**",
-      "oauth": "documented"
+      "oauth": "documented",
+      "anchor": "#vscode-copilot",
+      "official_link": "https://code.visualstudio.com/docs/agent-customization/mcp-servers",
+      "route": "plugin"
     },
     {
       "client": "[Grok Build](#grok-build)",
       "install": "Add the URL under **Customize** (Agents Window) or in `~/.grok/config.toml`; skill: [generic route](#add-the-skill)",
       "update": "Skill: `DISABLE_TELEMETRY=1 npx skills update`",
+      "oauth": "documented",
+      "anchor": "#grok-build",
+      "official_link": "https://docs.grok.com/build/features/mcp-servers",
+      "route": "skills.sh"
+    },
+    {
+      "client": "[Grok web](#grok-web)",
+      "anchor": "#grok-web",
+      "official_link": "https://docs.grok.com/grok/connectors",
+      "route": "skills.sh",
+      "install": "**grok.com → Connectors → New Connector → Custom** with the URL; OAuth",
+      "update": "Hosted, nothing to update",
       "oauth": "documented"
     },
     {
-      "client": "Gemini CLI",
+      "client": "[Gemini CLI](#gemini-cli)",
       "install": "Add the URL as an `httpUrl` MCP server, then `/mcp auth outeredge`; skill: [generic route](#add-the-skill)",
       "update": "Skill: `DISABLE_TELEMETRY=1 npx skills update`",
-      "oauth": "documented"
+      "oauth": "documented",
+      "anchor": "#gemini-cli",
+      "official_link": "https://geminicli.com/docs/tools/mcp-server/",
+      "route": "skills.sh"
     },
     {
-      "client": "OpenCode",
+      "client": "[OpenCode](#opencode)",
       "install": "Add the URL as a `remote` MCP server, then `opencode mcp auth outeredge`; skill: [generic route](#add-the-skill)",
       "update": "Skill: `DISABLE_TELEMETRY=1 npx skills update`",
-      "oauth": "documented"
+      "oauth": "documented",
+      "anchor": "#opencode",
+      "official_link": "https://opencode.ai/docs/mcp-servers/",
+      "route": "skills.sh"
     },
     {
-      "client": "OpenClaw",
+      "client": "[OpenClaw](#openclaw)",
       "install": "`openclaw plugins install outeredge --marketplace mercuryintelligence/outeredge`, then `openclaw mcp login outeredge`",
       "update": "`openclaw plugins update outeredge`",
+      "oauth": "documented",
+      "anchor": "#openclaw",
+      "official_link": "https://docs.openclaw.ai/tools/mcp",
+      "route": "plugin"
+    },
+    {
+      "client": "[Pi](#pi)",
+      "anchor": "#pi",
+      "official_link": "https://docs.earendil.com/pi/latest/mcp",
+      "route": "skills.sh",
+      "in_table": false,
+      "install": "`pi mcp add outeredge --url https://mcp.outeredge.sh/mcp`, then `pi mcp login outeredge`; skill: [generic route](#add-the-skill)",
+      "update": "Skill: `DISABLE_TELEMETRY=1 npx skills update`",
       "oauth": "documented"
     },
     {
-      "client": "[Any other agent](#other-mcp-clients) (Antigravity, Devin, Kiro, OpenHands, Pi, Amp, …)",
+      "client": "[Any other agent](#other-mcp-clients) (Antigravity, Devin, Kiro, OpenHands, Amp, …)",
       "install": "Add the URL as a remote MCP server and sign in; skill: [generic route](#add-the-skill)",
       "update": "Skill: `DISABLE_TELEMETRY=1 npx skills update`",
-      "oauth": "varies"
+      "oauth": "varies",
+      "anchor": "#other-mcp-clients",
+      "official_link": "https://modelcontextprotocol.io/docs/develop/connect-remote-servers",
+      "route": "skills.sh"
     }
   ]
 }
