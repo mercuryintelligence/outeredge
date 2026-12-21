@@ -430,7 +430,7 @@ class PathAndPermissionTests(WorkspaceTestBase):
             self.skipTest("requires non-root POSIX permissions")
         root = os.path.join(self.tmp, "existing-mode")
         os.makedirs(root, mode=0o755)
-        os.chmod(root, 0o755)
+        os.chmod(root, 0o755)  # nosemgrep: python.lang.security.audit.insecure-file-permissions.insecure-file-permissions (test fixture: a permissive pre-existing dir the helper must not re-mode)
         rc, out, _ = self.run_cli(
             ["write", "preferences", "--expect-revision", "0"],
             {"root": root, "data": {"language": "en"}},
@@ -443,7 +443,7 @@ class PathAndPermissionTests(WorkspaceTestBase):
         )
         profile = os.path.join(root, "profile")
         os.makedirs(profile, mode=0o755)
-        os.chmod(profile, 0o755)
+        os.chmod(profile, 0o755)  # nosemgrep: python.lang.security.audit.insecure-file-permissions.insecure-file-permissions (same fixture)
         rc, out, _ = self.run_cli(
             ["write", "markets", "--expect-revision", "0"],
             {"root": root, "data": {"primary": ["ESc1"]}},
@@ -464,7 +464,7 @@ class PathAndPermissionTests(WorkspaceTestBase):
             self.assertEqual(stat.S_IMODE(os.stat(profile).st_mode), 0o555)
             self.assertFalse(os.path.exists(os.path.join(profile, "presentation.json")))
         finally:
-            os.chmod(profile, 0o755)
+            os.chmod(profile, 0o755)  # nosemgrep: python.lang.security.audit.insecure-file-permissions.insecure-file-permissions (restore fixture mode)
 
     def test_w03_helper_outputs_conform_to_shipped_schemas(self):
         def schema(name):
@@ -1055,7 +1055,7 @@ class IntegrityTests(WorkspaceTestBase):
             rc, out, _ = self.run_cli(["read", "preferences"])
             self.assertEqual(rc, 5, out)
         finally:
-            os.chmod(profile, 0o755)
+            os.chmod(profile, 0o755)  # nosemgrep: python.lang.security.audit.insecure-file-permissions.insecure-file-permissions (restore fixture mode)
         rc, out, _ = self.run_cli(["forget", "preferences", "about"])
         self.assertEqual(rc, 0, out)
         self.assertEqual(sorted(out["forgotten"]), ["about", "preferences"])
@@ -1614,7 +1614,7 @@ class NewContractTests(WorkspaceTestBase):
         existing = os.path.join(self.tmp, "existing-root")
         os.makedirs(existing, mode=0o700)
         if os.name == "posix":
-            os.chmod(existing, 0o755)
+            os.chmod(existing, 0o755)  # nosemgrep: python.lang.security.audit.insecure-file-permissions.insecure-file-permissions (test fixture: pre-existing dir)
         rc, out, _ = cli(
             ["set-root"], {"root": existing}, root_home=self.home, tmpdir=self.tmp
         )

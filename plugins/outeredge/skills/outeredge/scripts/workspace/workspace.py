@@ -247,7 +247,7 @@ def _ensure_dir(path):
         raise HelperError(4, "workspace directory is not writable")
     if created and os.name != "nt":
         try:
-            os.chmod(path, 0o700)
+            os.chmod(path, 0o700)  # nosemgrep: python.lang.security.audit.insecure-file-permissions.insecure-file-permissions (owner-only directory)
         except OSError:
             raise HelperError(4, "workspace directory permissions cannot be set")
 
@@ -997,7 +997,7 @@ def _create_set_root_leaf(root):
         raise HelperError(4, "set-root target cannot be created")
     if os.name != "nt":
         try:
-            os.chmod(root, 0o700)
+            os.chmod(root, 0o700)  # nosemgrep: python.lang.security.audit.insecure-file-permissions.insecure-file-permissions (owner-only directory)
         except OSError:
             try:
                 os.rmdir(root)

@@ -143,11 +143,11 @@ class SofrIorbCliTest(unittest.TestCase):
         self.assertEqual(json.loads(proc.stdout)["excluded"][0]["reason"], "missing_value")
 
     def test_invalid_input_exit_2_without_echo(self):
-        secret = "PRIVATE-TEXT-123"
-        for raw in ("{not json " + secret, json.dumps({"rows": secret}), json.dumps(secret)):
+        canary = "PRIVATE-TEXT-123"
+        for raw in ("{not json " + canary, json.dumps({"rows": canary}), json.dumps(canary)):
             proc = run_cli("sofr-iorb", raw=raw)
             self.assertEqual(proc.returncode, 2, raw)
-            self.assertNotIn(secret, proc.stdout + proc.stderr)
+            self.assertNotIn(canary, proc.stdout + proc.stderr)
 
     def test_missing_offline_flag_or_file_exit_2(self):
         self.assertEqual(run_args("sofr-iorb", ["--input", "x.json"]).returncode, 2)
