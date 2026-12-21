@@ -10,6 +10,8 @@ description: >
   into an Outeredge Platform release. The skill fixes how the body is rendered,
   the no-closed-source disclosure rules, and the independent versioning rule.
   It does NOT decide what to release — the user points at the source material.
+metadata:
+  internal: true
 ---
 
 # Releasing the Outeredge plugin from a corpus note (mercuryintelligence/outeredge)
@@ -44,11 +46,12 @@ plugin for Claude Code and Codex, the packaged Outeredge skill, and the public d
 2. **Update `CHANGELOG.md`**: move the relevant entries out of `[Unreleased]`
    into a dated `## [x.y.z] - YYYY-MM-DD` section. Keep the keep-a-changelog
    shape already used in this file.
-3. **Bump the plugin `version`** to match in both
-   `plugins/outeredge/.claude-plugin/plugin.json` and `plugins/outeredge/plugin.json`
-   (CI requires them equal). Installed plugins stay on their version until it
-   changes. If the skill changed, rebuild `skills/outeredge.zip` with
-   `scripts/build-skill.sh` (CI checks it matches the source).
+3. **Check the plugin `version`.** CI already requires every PR that changes
+   `plugins/outeredge/` to raise the version, so it may be bumped already. To
+   change it, edit `plugins/outeredge/plugin.json` only and run
+   `python3 scripts/build-packages.py`: it copies the version into the Claude
+   manifests, rebuilds `skills/outeredge.zip` and syncs the README (CI checks all
+   of these). Installed plugins stay on their version until it changes.
 4. **Open and merge** the version/changelog change on a branch, or fold it
    into the release PR, per repo convention. The release tag must point at the
    merged commit.

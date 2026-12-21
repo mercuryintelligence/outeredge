@@ -1,0 +1,93 @@
+{
+  "_comment": "Source of the client table in docs/connect-a-client.md (and README). Edit here, then run python3 scripts/build-packages.py. oauth: verified | documented | varies | unsupported | api-key-only. verified needs verified.date, verified.version and verified.evidence. documented = the client documents OAuth for remote MCP but no Outeredge sign-in there is recorded with a date, client version and evidence.",
+  "harnesses": [
+    {
+      "client": "[ChatGPT](#chatgpt) (Web, Desktop)",
+      "install": "Private **Outer Edge** app: **Settings → Apps → Connect**",
+      "update": "Hosted, nothing to update",
+      "oauth": "verified",
+      "verified": {
+        "date": "2026-12-19",
+        "version": "Web, and Desktop on Fedora",
+        "evidence": "outeredge a9bbe0c (#133)"
+      }
+    },
+    {
+      "client": "[Claude](#claude) (claude.ai, Desktop, Cowork)",
+      "install": "**Customize → Connectors → Add → Custom → Web** with the URL; skill: upload the [skill ZIP](https://github.com/mercuryintelligence/outeredge/raw/refs/heads/main/skills/outeredge.zip)",
+      "update": "Connector: hosted. Skill: upload the new ZIP",
+      "oauth": "documented"
+    },
+    {
+      "client": "[Claude Code](#claude-code)",
+      "install": "`/plugin install outeredge --marketplace mercuryintelligence/outeredge`, then `/mcp` → **Authenticate**",
+      "update": "Turn on auto-update in `/plugin` → **Marketplaces**, or run `/plugin marketplace update outeredge`",
+      "oauth": "documented"
+    },
+    {
+      "client": "[Codex](#codex) app",
+      "install": "Outeredge plugin from the `mercuryintelligence/outeredge` marketplace, then **Authenticate**",
+      "update": "`codex plugin marketplace upgrade outeredge`",
+      "oauth": "documented"
+    },
+    {
+      "client": "[Codex](#codex) CLI",
+      "install": "`codex plugin marketplace add mercuryintelligence/outeredge`, `codex plugin add outeredge@outeredge`, `codex mcp login outeredge`",
+      "update": "`codex plugin marketplace upgrade outeredge`",
+      "oauth": "documented"
+    },
+    {
+      "client": "[Hermes Agent](#hermes-agent)",
+      "install": "`hermes mcp add outeredge --url https://mcp.outeredge.sh/mcp`, choose **OAuth** at the prompt; skill: [generic route](#add-the-skill)",
+      "update": "Skill: `DISABLE_TELEMETRY=1 npx skills update`",
+      "oauth": "verified",
+      "verified": {
+        "date": "2026-12-19",
+        "version": "Hermes v1.0.7, MCP only",
+        "evidence": "PROGRAM-55, outeredge 855bdee"
+      }
+    },
+    {
+      "client": "GitHub Copilot CLI",
+      "install": "`copilot plugin marketplace add mercuryintelligence/outeredge`, then `copilot plugin install outeredge@outeredge`",
+      "update": "`copilot plugin update outeredge`",
+      "oauth": "documented"
+    },
+    {
+      "client": "VS Code (Copilot)",
+      "install": "Open `vscode://chat-plugin/install?source=mercuryintelligence%2Fouteredge&plugin=outeredge`, then **Authenticate** on the server",
+      "update": "**Chat: Update Plugins**",
+      "oauth": "documented"
+    },
+    {
+      "client": "[Grok Build](#grok-build)",
+      "install": "Add the URL under **Customize** (Agents Window) or in `~/.grok/config.toml`; skill: [generic route](#add-the-skill)",
+      "update": "Skill: `DISABLE_TELEMETRY=1 npx skills update`",
+      "oauth": "documented"
+    },
+    {
+      "client": "Gemini CLI",
+      "install": "Add the URL as an `httpUrl` MCP server, then `/mcp auth outeredge`; skill: [generic route](#add-the-skill)",
+      "update": "Skill: `DISABLE_TELEMETRY=1 npx skills update`",
+      "oauth": "documented"
+    },
+    {
+      "client": "OpenCode",
+      "install": "Add the URL as a `remote` MCP server, then `opencode mcp auth outeredge`; skill: [generic route](#add-the-skill)",
+      "update": "Skill: `DISABLE_TELEMETRY=1 npx skills update`",
+      "oauth": "documented"
+    },
+    {
+      "client": "OpenClaw",
+      "install": "`openclaw plugins install outeredge --marketplace mercuryintelligence/outeredge`, then `openclaw mcp login outeredge`",
+      "update": "`openclaw plugins update outeredge`",
+      "oauth": "documented"
+    },
+    {
+      "client": "[Any other agent](#other-mcp-clients) (Antigravity, Devin, Kiro, OpenHands, Pi, Amp, …)",
+      "install": "Add the URL as a remote MCP server and sign in; skill: [generic route](#add-the-skill)",
+      "update": "Skill: `DISABLE_TELEMETRY=1 npx skills update`",
+      "oauth": "varies"
+    }
+  ]
+}
