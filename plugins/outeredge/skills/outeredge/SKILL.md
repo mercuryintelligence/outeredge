@@ -33,8 +33,8 @@ Use the connected MCP client for reads before considering separate authenticatio
 - **A request is present** (a value, chart, study or brief): start that work. Ask no profile questions first. A question needed to identify an instrument or a period is still fine.
 - **The skill is invoked with no request**: offer three actions in the user's language: *Give me a brief*, *Set up in three questions*, *Use without saving*. Setup can be started at any time with "Set up Outeredge" or the same words in the user's language.
 - **Saved state**: read only the small state index described in [setup](references/setup.md), and only when the session can reach the user's own device. Never scan the home folder, repositories or chat history. An unreadable index does not mean setup is missing.
-- After the first useful result, offer once: "Do you want me to remember the markets you follow and the brief format on this device?" Postpone the offer when the user only asked for a single value or something urgent. Follow [setup](references/setup.md) for the questions, deferral and what may be saved.
-- End a reply with at most one request. When the user asked for help through the session, the operational proposal comes first and the setup offer waits.
+- After the first useful result, offer once: "Do you want me to remember the markets you follow and the brief format on this device?" Make the offer only when the session can reach the user's own device and the bundled workspace helper runs; otherwise do not offer persistence. Postpone it when the user only asked for a single value or something urgent. Follow [setup](references/setup.md) for the questions, deferral and what may be saved.
+- End a reply with at most one request, chosen in this order: the assistance proposal when the user asked to be followed through the session, then a due setup offer, then one focus question.
 
 ### Entry point and capabilities
 
@@ -49,10 +49,11 @@ Reuse capabilities the client already reports. Detect only what the task needs, 
 | Terminal and Python | Reviewed bundled scripts with explicit paths | Native processing or the client's Code Mode |
 | Artifacts or interactive charts | One updatable object in the chat or side panel | Inline table or text chart; Markdown file optional |
 | Delegation | A native worker within agreed limits | Direct branches, multi-item operations, batching |
-| Goals, loops, schedulers | Only commands this client really supports | A portable prompt for one pass; say a new turn is needed |
+| Goals and repetitions | Only commands this client really supports | A portable prompt for one pass |
+| Schedulers, monitors, notifications | Only mechanisms that really exist and are authorised | Say that the next check needs a new turn |
 | Secret storage | OS keychain or the client's secret manager | The connected harness or an ephemeral login. Never plaintext credentials on disk |
 
-When an Outeredge read fails or is not authorised, say which read and how to fix it (connect, sign in, approve the call). Never present another source as Outeredge data: a public outside source is allowed only when labelled as such and kept separate.
+When an Outeredge read fails or is not authorised, say which read failed and how to fix it (connect, sign in, approve the call), and stop that branch. Do not fill the gap from elsewhere on your own initiative. Use a public outside source only when the user asks for it or agrees to it and the host allows it; label it and keep it apart from Outeredge data.
 
 There is no preferences tool on the server. Do not call or invent one and do not fail a brief because it is absent. Preferences live only on the user's device.
 
@@ -196,7 +197,7 @@ Output:
 - Liquidity: LCI/plumbing/fiscal if relevant.
 - Tape: 3–5 squawks that matter.
 - Thesis and the strongest contrary evidence; upcoming events and the next useful check.
-- End with one focus question, or with the assistance proposal when the user asked to be followed through the session.
+- End with one request only, in the order from Session start: the assistance proposal, else a due setup offer, else one focus question.
 
 ### 2. Instrument Deep Dive
 
