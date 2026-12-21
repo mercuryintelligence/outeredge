@@ -18,8 +18,10 @@ from pathlib import Path
 root = Path(__file__).resolve().parents[1]
 PLUGIN = "plugins/outeredge"
 GUIDE = root / "docs/connect-a-client.md"
-TABLE_START = "<!-- BEGIN: CLIENT-TABLE (generated from docs/harnesses.json by scripts/build-packages.py) -->\n"
-TABLE_END = "<!-- END: CLIENT-TABLE -->"
+# Markdown comments, not HTML comments: Platform mirrors the guide byte for byte and its docs-bundle
+# validator rejects raw HTML (ERR_RAW_HTML). They render as nothing on GitHub and in the docs site.
+TABLE_START = "[//]: # (BEGIN CLIENT-TABLE, generated from docs/harnesses.json by scripts/build-packages.py)\n"
+TABLE_END = "[//]: # (END CLIENT-TABLE)"
 PLACEHOLDER = re.compile(r"\b(n/?a|not recorded|unknown|unrecorded|tbd|todo|none)\b|^\W*$", re.I)
 OAUTH = {
     "verified": "Verified",
@@ -101,7 +103,13 @@ def guide_text():
         raise SystemExit("Expected one pair of client-table markers in docs/connect-a-client.md")
     head, rest = text.split(TABLE_START, 1)
     _, tail = rest.split(TABLE_END, 1)
-    return f"{head}{TABLE_START}\n{client_table()}\n{TABLE_END}{tail}"
+    text = f"{head}{TABLE_START}\n{client_table()}\n{TABLE_END}{tail}"
+    if "<!--" in text:
+        raise SystemExit(
+            "docs/connect-a-client.md must not contain HTML comments (<!--): Platform mirrors it and its "
+            "docs-bundle validator rejects raw HTML; use a Markdown comment, [//]: # (...)"
+        )
+    return text
 
 
 def internal_skills():
