@@ -168,6 +168,14 @@ test("reference map contains four disjoint groups of 8, 6, 15 and 11 tools", () 
   const table = guide.split("## Check the active catalogue")[1].split("## Bound the assignment")[0]
   const groups = table.split("\n").filter(line => /^\| .*\(\d+\) \|/.test(line))
     .map(line => [...line.matchAll(/`([a-z_]+)`/g)].map(match => match[1]))
+  const aliases = JSON.parse(table.split("```json")[1].split("```")[0])
+  assert.deepEqual(aliases, {
+    get_market_data_guide: "get_markets_guide",
+    get_capability_guide: "get_news_guide",
+    tool_health_check: "check_news_health"
+  })
+  for (const target of Object.values(aliases)) assert.ok(groups[3].includes(target))
+  groups[3].push(...Object.keys(aliases))
   assert.deepEqual(groups.map(group => group.length), [8, 6, 15, 11])
   assert.equal(new Set(groups.flat()).size, 40)
 })
