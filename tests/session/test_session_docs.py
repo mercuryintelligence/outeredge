@@ -57,7 +57,7 @@ class ProposalTest(unittest.TestCase):
         for verb in ("window", "activate", "may-read", "evaluate", "pause", "resume", "stop"):
             self.assertIn(f"`{verb}`", WORKFLOWS)
         for needed in ("one verb as the only argument and one JSON object on stdin", "quoted heredoc", "exit `2`",
-                       "`read_refused`", "Python is unavailable", "before** making them"):
+                       "`read_refused`", "`clock_skew`", "CLOCK_SKEW_TOLERANCE_SECONDS", "more than 60 seconds ahead", "Python is unavailable", "before** making them"):
             self.assertIn(needed, WORKFLOWS)
 
     def test_templates_link_and_have_the_required_sections(self):

@@ -14,6 +14,7 @@ from decimal import Decimal
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 DEFAULT_MAX_AGE_SECONDS = 900
+CLOCK_SKEW_TOLERANCE_SECONDS = 60  # as_of this far ahead of the local clock is clamped to now, beyond it is rejected
 CLOSED = ("stopped", "expired", "failed")
 
 
@@ -150,6 +151,7 @@ def evaluate(state, observation, now):
     new.setdefault("armed", True)
     new.setdefault("suspended", None)
 
+    observation, skew = _clamp_skew(observation, now)
     problem = _observation_problem(new, observation, now)
     if observation.get("error"):
         wait = observation.get("retry_after_seconds")
@@ -167,10 +169,27 @@ def evaluate(state, observation, now):
         new["suspended"] = None
         _compare(new, observation, now, alerts, was_suspended)
         new["last_verified"] = {"as_of": observation["as_of"], "id": str(observation.get("id", "")), "value": observation["value"]}
+        if "source_as_of" in observation:
+            new["last_verified"]["source_as_of"] = observation["source_as_of"]
+        if skew and not new.get("clock_skew_noted"):
+            new["clock_skew_noted"] = True
+            alerts.append({"code": "clock_skew", "seconds_ahead": skew, "tolerance_seconds": CLOCK_SKEW_TOLERANCE_SECONDS,
+                           "at": fmt_utc(now)})
         if "cursor" in observation:
             new["last_verified"]["cursor"] = str(observation["cursor"])
     new, closing = _close_if_over(new, now)
     return new, alerts + closing
+
+
+def _clamp_skew(obs, now):
+    """Accept an as_of up to the tolerance ahead of `now` by clamping it to now. Returns (observation, seconds_ahead)."""
+    try:
+        ahead = (parse_utc(obs["as_of"]) - now).total_seconds()
+    except (KeyError, ValueError, TypeError):
+        return obs, 0
+    if 0 < ahead <= CLOCK_SKEW_TOLERANCE_SECONDS:
+        return {**obs, "as_of": fmt_utc(now), "source_as_of": obs["as_of"]}, int(ahead)
+    return obs, 0
 
 
 def _observation_problem(state, obs, now):
@@ -211,7 +230,8 @@ def _suspend(state, reason, now, alerts):
 
 def _is_duplicate(state, obs):
     last = state["last_verified"]
-    return bool(last) and last.get("as_of") == obs["as_of"] and last.get("id", "") == str(obs.get("id", ""))
+    return (bool(last) and last.get("source_as_of", last.get("as_of")) == obs.get("source_as_of", obs["as_of"])
+            and last.get("id", "") == str(obs.get("id", "")))
 
 
 def _compare(state, obs, now, alerts, after_gap):

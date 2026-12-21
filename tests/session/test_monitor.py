@@ -177,6 +177,37 @@ class BadValueTest(unittest.TestCase):
         self.assertEqual(new["suspended"], "invalid_as_of")
 
 
+class ClockSkewTest(unittest.TestCase):
+    def evaluate(self, ahead_seconds, value=5001.0):
+        state = json.loads((HERE / "fixtures/s05_budget_calls.json").read_text())["state"]
+        now = monitor.parse_utc("2026-12-22T15:10:00Z")
+        as_of = monitor.fmt_utc(now + monitor.timedelta(seconds=ahead_seconds))
+        return monitor.evaluate(state, {"value": value, "as_of": as_of, "id": "a", "contract": "ESH7", "trade_date": "2026-12-22"}, now)
+
+    def test_tolerance_is_a_named_constant_of_60_seconds(self):
+        self.assertEqual(monitor.CLOCK_SKEW_TOLERANCE_SECONDS, 60)
+
+    def test_exactly_60_seconds_ahead_is_accepted_and_clamped(self):
+        new, alerts = self.evaluate(60)
+        self.assertIsNone(new["suspended"])
+        self.assertEqual(new["last_verified"]["as_of"], "2026-12-22T15:10:00Z")
+        self.assertEqual(new["last_verified"]["source_as_of"], "2026-12-22T15:11:00Z")
+        warning = next(a for a in alerts if a["code"] == "clock_skew")
+        self.assertEqual((warning["seconds_ahead"], warning["tolerance_seconds"]), (60, 60))
+        self.assertEqual(minischema.validate(new, SCHEMA), [])
+
+    def test_61_seconds_ahead_is_rejected(self):
+        new, alerts = self.evaluate(61)
+        self.assertEqual(new["suspended"], "future_data")
+        self.assertEqual(new["last_verified"], {})
+        self.assertEqual([a["code"] for a in alerts], ["comparison_suspended"])
+
+    def test_on_time_reading_has_no_warning_and_a_skewed_move_still_alerts(self):
+        self.assertEqual(self.evaluate(0)[1], [])
+        _, alerts = self.evaluate(30, value=5020.0)
+        self.assertEqual([a["code"] for a in alerts], ["threshold_crossed", "clock_skew"])
+
+
 class CliTest(unittest.TestCase):
     SCRIPT = str(SKILL / "scripts/session/monitor.py")
 
