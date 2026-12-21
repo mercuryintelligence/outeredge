@@ -120,6 +120,11 @@ def internal_skills():
         raise SystemExit("Add 'metadata:\\n  internal: true' to the frontmatter of: " + ", ".join(missing))
 
 
+# One-time version resets the bump check accepts. PROGRAM-69: the operator ruled that the plugin starts its
+# public line at 1.0.0; nobody had installed 3.0.x. Any later change must raise the version above the reset.
+RESETS = {("3.0.1", "1.0.0")}
+
+
 def bump_check(base):
     changed = subprocess.run(
         ["git", "diff", "--name-only", f"{base}...HEAD", "--", PLUGIN],
@@ -132,6 +137,9 @@ def bump_check(base):
         ["git", "show", f"{base}:{PLUGIN}/plugin.json"], cwd=root, check=True, capture_output=True, text=True,
     ).stdout)["version"]
     new = read_json(f"{PLUGIN}/plugin.json")["version"]
+    if (old, new) in RESETS:
+        print(f"version reset {old} -> {new} (allowed once, see RESETS) covers {len(changed)} changed plugin files")
+        return
     if parse_version(new) <= parse_version(old):
         raise SystemExit(
             f"{PLUGIN} changed since {base} ({len(changed)} files) but its version is {new}, not higher than {old}: "
