@@ -12,8 +12,8 @@ Exit codes: 0 ok, 2 invalid input, 3 revision conflict,
 from __future__ import annotations
 
 import contextlib
-import hashlib
 import json
+import math
 import ntpath
 import os
 import posixpath
@@ -26,6 +26,8 @@ SCHEMA_VERSION = 1
 POINTER_FILE = "pointer.json"
 STATE_FILE = "state.json"
 WORKSPACE_FILE = "workspace.json"
+LOCK_FILE = ".workspace.lock"
+TEMP_PREFIX = ".workspace-tmp-"
 
 # category -> (relative path, storage kind)
 CATEGORIES = {
@@ -223,29 +225,27 @@ def _check_root_access(root, read=False, write=False):
         raise HelperError(4, "workspace root is not accessible")
 
 
-def _ensure_dir(path, enforce=False):
+def _ensure_dir(path):
     if os.path.islink(path):
         raise HelperError(4, "symbolic link in workspace directory")
     if os.path.exists(path):
         if not os.path.isdir(path):
             raise HelperError(4, "workspace path is not a directory")
-        if enforce and os.name != "nt":
-            try:
-                os.chmod(path, 0o700)
-            except OSError:
-                raise HelperError(4, "workspace directory permissions cannot be set")
+        # Never chmod an existing directory the helper did not create.
         return
     parent = os.path.dirname(path)
     if parent and parent != path and not os.path.exists(parent):
         _ensure_dir(parent)
+    created = False
     try:
         os.mkdir(path, 0o700)
+        created = True
     except FileExistsError:
         if os.path.islink(path) or not os.path.isdir(path):
             raise HelperError(4, "workspace directory is not usable")
     except OSError:
         raise HelperError(4, "workspace directory is not writable")
-    if os.name != "nt":
+    if created and os.name != "nt":
         try:
             os.chmod(path, 0o700)
         except OSError:
@@ -255,7 +255,17 @@ def _ensure_dir(path, enforce=False):
 def _ensure_root(root):
     _check_root_path(root)
     _check_creatable_root(root)
-    _ensure_dir(root, enforce=True)
+    _ensure_dir(root)
+
+
+def _prepare_writable_root(root):
+    _check_root_path(root)
+    _check_creatable_root(root)
+    if not _can_write(root):
+        raise HelperError(4, "workspace root is not writable")
+    _ensure_root(root)
+    _check_root_path(root)
+    _check_root_access(root, read=True, write=True)
 
 
 def _ensure_parent_dirs(root, rel):
@@ -267,7 +277,7 @@ def _ensure_parent_dirs(root, rel):
     _ensure_root(current)
     for part in parent.split("/"):
         current = os.path.join(current, part)
-        _ensure_dir(current, enforce=True)
+        _ensure_dir(current)
     # Verify no symlink appeared in the chain.
     _safe_join(root, rel)
 
@@ -277,24 +287,34 @@ def _ensure_parent_dirs(root, rel):
 # ---------------------------------------------------------------------------
 
 def _lock_path(root):
-    digest = hashlib.sha256(os.path.abspath(root).encode("utf-8")).hexdigest()[:32]
-    return os.path.join(tempfile.gettempdir(), "outeredge-workspace-%s.lock" % digest)
+    return _safe_join(root, LOCK_FILE)
 
 
 def _acquire_lock(root):
     path = _lock_path(root)
-    flags = os.O_CREAT | os.O_RDWR
+    flags = os.O_RDWR
     if hasattr(os, "O_NOFOLLOW"):
         flags |= os.O_NOFOLLOW
+    created = False
     try:
-        fd = os.open(path, flags, 0o600)
+        fd = os.open(path, flags | os.O_CREAT | os.O_EXCL, 0o600)
+        created = True
+    except FileExistsError:
+        try:
+            fd = os.open(path, flags)
+        except OSError:
+            raise HelperError(4, "workspace lock is not available")
     except OSError:
         raise HelperError(4, "workspace lock is not available")
-    if os.name != "nt":
+    if created and os.name != "nt":
         try:
             os.fchmod(fd, 0o600)
         except OSError:
-            pass
+            try:
+                os.close(fd)
+            except OSError:
+                pass
+            raise HelperError(4, "workspace lock permissions cannot be set")
 
     deadline = time.monotonic() + LOCK_TIMEOUT_SECONDS
     try:
@@ -355,10 +375,35 @@ def _release_lock(fd):
             pass
 
 
+def _sweep_stale_temps(root):
+    stack = [root]
+    while stack:
+        current = stack.pop()
+        try:
+            with os.scandir(current) as entries:
+                items = list(entries)
+        except OSError:
+            continue
+        for entry in items:
+            try:
+                if entry.is_symlink():
+                    continue
+                if entry.is_dir(follow_symlinks=False):
+                    stack.append(entry.path)
+                elif entry.is_file(follow_symlinks=False) and entry.name.startswith(TEMP_PREFIX):
+                    try:
+                        os.unlink(entry.path)
+                    except OSError:
+                        pass
+            except OSError:
+                continue
+
+
 @contextlib.contextmanager
 def _workspace_lock(root):
     fd = _acquire_lock(root)
     try:
+        _sweep_stale_temps(root)
         yield
     finally:
         _release_lock(fd)
@@ -414,13 +459,17 @@ def _decode_utf8(raw, name):
         )
 
 
+def _reject_json_constant(value):
+    raise ValueError("non-finite JSON number")
+
+
 def _load_json_file(path, name):
     raw = _read_bytes(path, name)
     if raw is None:
         return None
     text = _decode_utf8(raw, name)
     try:
-        data = json.loads(text)
+        data = json.loads(text, parse_constant=_reject_json_constant)
     except (ValueError, TypeError):
         raise HelperError(
             5, "%s is corrupt or unreadable; restore or move it before retrying" % name
@@ -454,7 +503,9 @@ def _extract_revision(obj, name):
 
 
 def _encode_json(data):
-    return (json.dumps(data, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
+    return (
+        json.dumps(data, indent=2, ensure_ascii=False, allow_nan=False) + "\n"
+    ).encode("utf-8")
 
 
 def _atomic_write(path, data, mode=0o600):
@@ -464,7 +515,7 @@ def _atomic_write(path, data, mode=0o600):
     tmp = None
     fd = None
     try:
-        fd, tmp = tempfile.mkstemp(prefix=".workspace-tmp-", dir=directory)
+        fd, tmp = tempfile.mkstemp(prefix=TEMP_PREFIX, dir=directory)
         if os.name != "nt":
             try:
                 os.fchmod(fd, mode)
@@ -699,6 +750,10 @@ def _current_revision(root, name, workspace):
                 5, "%s is listed in workspace.json but corrupt or missing" % rel
             )
         return entry.get("revision", 0)
+    if os.path.exists(path) or os.path.islink(path):
+        raise HelperError(
+            3, "revision conflict for %s: existing unindexed file" % name
+        )
     return 0
 
 
@@ -720,6 +775,8 @@ def _cmd_status(payload):
     if workspace is not None:
         for name in sorted(workspace.get("categories", {})):
             if name in CATEGORIES:
+                if not os.path.exists(_category_path(root, name)):
+                    continue
                 entry = workspace["categories"][name]
                 value = _read_category(root, name, workspace)
                 if isinstance(value, dict):
@@ -789,15 +846,16 @@ def _cmd_write(payload, name, expected):
                     5,
                     "%s schema_version %s is not supported (read-only)" % (rel, version),
                 )
+        _check_finite_data(data, rel)
     else:
         if not isinstance(data, str):
             raise HelperError(2, "markdown category data must be a text string")
         content = data
 
     root = _resolve_root(payload)
+    _prepare_writable_root(root)
     with _workspace_lock(root):
         _check_root_path(root)
-        _check_creatable_root(root)
         _check_root_access(root, read=True, write=True)
         if not _can_write(root):
             raise HelperError(4, "workspace root is not writable")
@@ -820,9 +878,17 @@ def _cmd_write(payload, name, expected):
             for key, value in data.items():
                 if key not in ("schema_version", "revision"):
                     out[key] = value
-            body = _encode_json(out)
+            try:
+                body = _encode_json(out)
+            except (ValueError, TypeError):
+                raise HelperError(
+                    2, "%s data must contain only finite JSON numbers" % rel
+                )
         else:
-            body = content.encode("utf-8")
+            try:
+                body = content.encode("utf-8")
+            except UnicodeEncodeError:
+                raise HelperError(2, "markdown category data must be valid Unicode")
 
         _ensure_parent_dirs(root, rel)
         target = _category_path(root, name)
@@ -860,11 +926,14 @@ def _cmd_defer(payload, days, until):
     if until is not None:
         moment = _parse_utc(until)
     else:
-        moment = _now_utc() + timedelta(days=days)
+        try:
+            moment = _now_utc() + timedelta(days=days)
+        except (OverflowError, ValueError):
+            raise HelperError(2, "defer --days is out of range")
     until_text = _format_utc(moment)
+    _prepare_writable_root(root)
     with _workspace_lock(root):
         _check_root_path(root)
-        _check_creatable_root(root)
         _check_root_access(root, read=True, write=True)
         if not _can_write(root):
             raise HelperError(4, "workspace root is not writable")
@@ -876,9 +945,9 @@ def _cmd_defer(payload, days, until):
 
 def _cmd_dismiss(payload):
     root = _resolve_root(payload)
+    _prepare_writable_root(root)
     with _workspace_lock(root):
         _check_root_path(root)
-        _check_creatable_root(root)
         _check_root_access(root, read=True, write=True)
         if not _can_write(root):
             raise HelperError(4, "workspace root is not writable")
@@ -888,22 +957,89 @@ def _cmd_dismiss(payload):
     return {"ok": True, "setup": "dismissed"}
 
 
+def _normalize_set_root_value(value):
+    if not isinstance(value, str) or not value.strip():
+        raise HelperError(2, "root must be a non-empty string")
+    if "\x00" in value:
+        raise HelperError(2, "root contains an invalid character")
+    if not os.path.isabs(value):
+        raise HelperError(2, "set-root root must be an absolute path")
+    return os.path.abspath(value)
+
+
+def _validate_set_root_target(root):
+    _check_root_path(root)
+    parent = os.path.dirname(root)
+    if not parent or not os.path.isdir(parent):
+        raise HelperError(4, "set-root parent directory does not exist")
+
+
+def _create_set_root_leaf(root):
+    _validate_set_root_target(root)
+    if os.path.exists(root):
+        if not os.path.isdir(root):
+            raise HelperError(4, "set-root target is not a directory")
+        return
+    try:
+        os.mkdir(root, 0o700)
+    except FileExistsError:
+        if os.path.islink(root) or not os.path.isdir(root):
+            raise HelperError(4, "set-root target is not usable")
+        return
+    except OSError:
+        raise HelperError(4, "set-root target cannot be created")
+    if os.name != "nt":
+        try:
+            os.chmod(root, 0o700)
+        except OSError:
+            raise HelperError(4, "set-root target permissions cannot be set")
+
+
+def _inspect_pointer_for_repair(default_root):
+    path = _pointer_path(default_root)
+    raw = _read_bytes(path, POINTER_FILE)
+    if raw is None:
+        return None
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError:
+        return "corrupt"
+    try:
+        data = json.loads(text, parse_constant=_reject_json_constant)
+    except (ValueError, TypeError):
+        return "corrupt"
+    if not isinstance(data, dict):
+        return "corrupt"
+    version = data.get("schema_version")
+    if isinstance(version, bool) or not isinstance(version, int):
+        return "corrupt"
+    if version != SCHEMA_VERSION:
+        raise HelperError(
+            5,
+            "pointer.json uses schema_version %s; this helper reads version %s only (read-only)"
+            % (version, SCHEMA_VERSION),
+        )
+    return data
+
+
 def _cmd_set_root(payload):
     if "root" not in payload:
         raise HelperError(2, "set-root requires root")
-    root = _normalize_root_value(payload["root"])
-    _check_root_path(root)
+    root = _normalize_set_root_value(payload["root"])
+    _validate_set_root_target(root)
     default_root = _default_root_path()
+    _prepare_writable_root(default_root)
     with _workspace_lock(default_root):
         _check_root_path(default_root)
-        _check_creatable_root(default_root)
-        if os.path.isdir(default_root):
-            _check_root_access(default_root, read=True, write=True)
-            _load_pointer(default_root)
+        _check_root_access(default_root, read=True, write=True)
         if not _can_write(default_root):
             raise HelperError(4, "default workspace location is not writable")
-        _ensure_root(default_root)
-        _atomic_write(_pointer_path(default_root), _encode_json({"schema_version": SCHEMA_VERSION, "root": root}))
+        _inspect_pointer_for_repair(default_root)
+        _create_set_root_leaf(root)
+        _atomic_write(
+            _pointer_path(default_root),
+            _encode_json({"schema_version": SCHEMA_VERSION, "root": root}),
+        )
     return {"ok": True, "root": root}
 
 
@@ -942,7 +1078,7 @@ def _cmd_export(payload, names):
             continue
         seen.add(name)
         if name not in indexed:
-            raise HelperError(4, "category is not set: %s" % name)
+            raise HelperError(2, "category is not set: %s" % name)
         categories[name] = _read_category(root, name, workspace)
     bundle = {
         "schema_version": SCHEMA_VERSION,
@@ -989,11 +1125,14 @@ def _cmd_forget(payload, names):
     for name in names:
         _validate_category(name)
     root = _resolve_root(payload)
+    _check_root_path(root)
+    if not os.path.exists(root):
+        return {"ok": True, "forgotten": []}
+    if not _can_write(root):
+        raise HelperError(4, "workspace root is not writable")
+    _check_root_access(root, read=True, write=True)
     with _workspace_lock(root):
         _check_root_path(root)
-        _check_creatable_root(root)
-        if not os.path.exists(root):
-            return {"ok": True, "forgotten": []}
         _check_root_access(root, read=True, write=True)
         workspace = _load_workspace(root)
         if workspace is None:
@@ -1013,12 +1152,12 @@ def _cmd_forget(payload, names):
             if os.path.islink(path):
                 raise HelperError(4, "symbolic link refused for %s" % rel)
             if not os.path.exists(path):
-                raise HelperError(
-                    5, "%s is listed in workspace.json but corrupt or missing" % rel
-                )
+                # An indexed but missing file is already forgotten; finish the index repair.
+                targets.append((name, path))
+                forgotten.append(name)
+                continue
             if not os.path.isfile(path):
                 raise HelperError(4, "%s is not a regular file" % rel)
-            entry = indexed.get(name) or {}
             if kind == "json":
                 data = _load_json_file(path, rel)
                 if data is None:
@@ -1030,9 +1169,9 @@ def _cmd_forget(payload, names):
             else:
                 raw = _read_bytes(path, rel)
                 if raw is None:
-                    raise HelperError(
-                        5, "%s is listed in workspace.json but corrupt or missing" % rel
-                    )
+                    targets.append((name, path))
+                    forgotten.append(name)
+                    continue
                 _decode_utf8(raw, rel)
             targets.append((name, path))
             forgotten.append(name)
@@ -1088,9 +1227,23 @@ def _split_args(tokens, value_options):
 
 
 def _parse_nonneg_int(text, label):
-    if not isinstance(text, str) or not text.isdigit():
+    if not isinstance(text, str) or not text.isascii() or not text.isdigit():
         raise HelperError(2, "%s must be a non-negative integer" % label)
-    return int(text)
+    try:
+        return int(text)
+    except (ValueError, OverflowError):
+        raise HelperError(2, "%s must be a non-negative integer" % label)
+
+
+def _check_finite_data(value, rel):
+    if isinstance(value, float) and not math.isfinite(value):
+        raise HelperError(2, "%s data must contain only finite JSON numbers" % rel)
+    if isinstance(value, dict):
+        for item in value.values():
+            _check_finite_data(item, rel)
+    elif isinstance(value, list):
+        for item in value:
+            _check_finite_data(item, rel)
 
 
 def _parse_stdin(stdin_text):
@@ -1099,7 +1252,7 @@ def _parse_stdin(stdin_text):
     if not stdin_text.strip():
         return {}
     try:
-        payload = json.loads(stdin_text)
+        payload = json.loads(stdin_text, parse_constant=_reject_json_constant)
     except (ValueError, TypeError):
         raise HelperError(2, "stdin must be one JSON object")
     if not isinstance(payload, dict):

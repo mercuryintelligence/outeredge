@@ -6,11 +6,13 @@ discovery output maps directly to the lot B validation matrix.
 import importlib.util
 import json
 import os
+import re
 import shutil
 import stat
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -65,6 +67,81 @@ def cli(args, payload=None, *, env=None, root_home=None, tmpdir=None, raw=None):
     return proc.returncode, out, proc.stderr
 
 
+def _schema_errors(value, schema, path="$", root=None):
+    root = root or schema
+    errors = []
+    if "$ref" in schema:
+        node = root
+        for part in schema["$ref"].lstrip("#/").split("/"):
+            node = node[part]
+        return _schema_errors(value, node, path, root)
+    for sub in schema.get("allOf", []):
+        errors.extend(_schema_errors(value, sub, path, root))
+    if "if" in schema:
+        if not _schema_errors(value, schema["if"], path, root):
+            errors.extend(_schema_errors(value, schema.get("then", {}), path, root))
+        else:
+            errors.extend(_schema_errors(value, schema.get("else", {}), path, root))
+    types = {
+        "object": dict,
+        "array": list,
+        "string": str,
+        "boolean": bool,
+        "null": type(None),
+    }
+
+    def is_type(candidate, name):
+        if name == "integer":
+            return isinstance(candidate, int) and not isinstance(candidate, bool)
+        if name == "number":
+            return isinstance(candidate, (int, float)) and not isinstance(candidate, bool)
+        return isinstance(candidate, types[name])
+
+    if "not" in schema:
+        if not _schema_errors(value, schema["not"], path, root):
+            errors.append("%s: violates not" % path)
+    if "type" in schema:
+        names = schema["type"] if isinstance(schema["type"], list) else [schema["type"]]
+        if not any(is_type(value, name) for name in names):
+            return errors + ["%s: expected %s" % (path, names)]
+    if "const" in schema:
+        expected = schema["const"]
+        if value != expected or isinstance(value, bool) != isinstance(expected, bool):
+            errors.append("%s: expected const %r" % (path, expected))
+    if "enum" in schema and value not in schema["enum"]:
+        errors.append("%s: not in enum" % path)
+    if isinstance(value, str):
+        if "minLength" in schema and len(value) < schema["minLength"]:
+            errors.append("%s: too short" % path)
+        if "pattern" in schema and not re.search(schema["pattern"], value):
+            errors.append("%s: pattern mismatch" % path)
+    if is_type(value, "number"):
+        if "minimum" in schema and value < schema["minimum"]:
+            errors.append("%s: below minimum" % path)
+        if "maximum" in schema and value > schema["maximum"]:
+            errors.append("%s: above maximum" % path)
+    if isinstance(value, dict):
+        for key in schema.get("required", []):
+            if key not in value:
+                errors.append("%s: missing %s" % (path, key))
+        properties = schema.get("properties", {})
+        for key, sub in properties.items():
+            if key in value:
+                errors.extend(_schema_errors(value[key], sub, path + "." + key, root))
+        additional = schema.get("additionalProperties", True)
+        for key in value:
+            if key in properties:
+                continue
+            if additional is False:
+                errors.append("%s: unexpected %s" % (path, key))
+            elif isinstance(additional, dict):
+                errors.extend(_schema_errors(value[key], additional, path + "." + key, root))
+    if isinstance(value, list) and "items" in schema:
+        for index, item in enumerate(value):
+            errors.extend(_schema_errors(item, schema["items"], "%s[%d]" % (path, index), root))
+    return errors
+
+
 class WorkspaceTestBase(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.mkdtemp(prefix="outeredge-ws-test-")
@@ -102,8 +179,8 @@ class DeferAndStateTests(WorkspaceTestBase):
         self.assertEqual(rc, 0, (out, err))
         self.assertEqual(out["setup"], "deferred")
         self.assertEqual(out["defer_until_utc"], until)
-        # Only the state marker is written; no index or categories and no lock file in root.
-        self.assertEqual(sorted(os.listdir(self.root)), ["state.json"])
+        # Only the state marker and the workspace lock exist; no index or categories.
+        self.assertEqual(sorted(os.listdir(self.root)), [".workspace.lock", "state.json"])
         state = self.load_json(self.path("state.json"))
         self.assertEqual(
             state,
@@ -136,6 +213,9 @@ class DeferAndStateTests(WorkspaceTestBase):
             ["defer"],
             ["defer", "--days", "7", "--until", "2026-12-28T08:00:00Z"],
             ["defer", "--days", "-1"],
+            ["defer", "--days", "99999999999"],
+            ["defer", "--days", "²"],
+            ["defer", "--days", "١٢"],
             ["defer", "--until", "2026-12-28T08:00:00+02:00"],
             ["defer", "--until", "tomorrow"],
         ):
@@ -146,7 +226,7 @@ class DeferAndStateTests(WorkspaceTestBase):
     def test_u04_dismiss_persists_until_explicit_setup_and_does_not_block_it(self):
         rc, out, _ = self.run_cli(["dismiss"])
         self.assertEqual(rc, 0, out)
-        self.assertEqual(sorted(os.listdir(self.root)), ["state.json"])
+        self.assertEqual(sorted(os.listdir(self.root)), [".workspace.lock", "state.json"])
         self.assertEqual(
             self.load_json(self.path("state.json")),
             {"schema_version": 1, "setup": "dismissed"},
@@ -278,12 +358,12 @@ class PathAndPermissionTests(WorkspaceTestBase):
                 "/home/ada/.local/share/outeredge",
             )
         win_home = r"C:\Users\Ada"
-        win_local = r"C:\Users\Ada\AppData\Local"
+        win_local = r"D:\Profiles\Ada\LocalData"
         self.assertEqual(
             workspace.resolve_default_root(
                 "win32", {"LOCALAPPDATA": win_local}, win_home
             ),
-            r"C:\Users\Ada\AppData\Local\Outeredge",
+            r"D:\Profiles\Ada\LocalData\Outeredge",
         )
         self.assertEqual(
             workspace.resolve_default_root("win32", {}, win_home),
@@ -303,9 +383,10 @@ class PathAndPermissionTests(WorkspaceTestBase):
             {"root": custom, "data": {"language": "it", "timezone": "Europe/Rome"}},
         )
         self.assertEqual(rc, 0, out)
-        # Only root and preferences.json (+ index) exist; no profile directory yet.
+        # Only root and preferences.json (+ index + lock) exist; no profile directory yet.
         self.assertEqual(
-            sorted(os.listdir(custom)), ["preferences.json", "workspace.json"]
+            sorted(os.listdir(custom)),
+            [".workspace.lock", "preferences.json", "workspace.json"],
         )
         if os.name == "posix":
             self.assertEqual(stat.S_IMODE(os.stat(custom).st_mode), 0o700)
@@ -342,6 +423,119 @@ class PathAndPermissionTests(WorkspaceTestBase):
         self.assertNotIn("password", saved)
         self.assertNotIn("token", saved)
         self.assertNotIn("api_key", saved)
+
+
+    def test_w01_existing_permissions_are_never_changed(self):
+        if os.name != "posix" or os.geteuid() == 0:
+            self.skipTest("requires non-root POSIX permissions")
+        root = os.path.join(self.tmp, "existing-mode")
+        os.makedirs(root, mode=0o755)
+        os.chmod(root, 0o755)
+        rc, out, _ = self.run_cli(
+            ["write", "preferences", "--expect-revision", "0"],
+            {"root": root, "data": {"language": "en"}},
+        )
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(stat.S_IMODE(os.stat(root).st_mode), 0o755)
+        self.assertEqual(
+            stat.S_IMODE(os.stat(os.path.join(root, "preferences.json")).st_mode),
+            0o600,
+        )
+        profile = os.path.join(root, "profile")
+        os.makedirs(profile, mode=0o755)
+        os.chmod(profile, 0o755)
+        rc, out, _ = self.run_cli(
+            ["write", "markets", "--expect-revision", "0"],
+            {"root": root, "data": {"primary": ["ESc1"]}},
+        )
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(stat.S_IMODE(os.stat(profile).st_mode), 0o755)
+        self.assertEqual(
+            stat.S_IMODE(os.stat(os.path.join(profile, "markets.json")).st_mode),
+            0o600,
+        )
+        os.chmod(profile, 0o555)
+        try:
+            rc, out, _ = self.run_cli(
+                ["write", "presentation", "--expect-revision", "0"],
+                {"root": root, "data": {"depth": "quantitative"}},
+            )
+            self.assertEqual(rc, 4, out)
+            self.assertEqual(stat.S_IMODE(os.stat(profile).st_mode), 0o555)
+            self.assertFalse(os.path.exists(os.path.join(profile, "presentation.json")))
+        finally:
+            os.chmod(profile, 0o755)
+
+    def test_w03_helper_outputs_conform_to_shipped_schemas(self):
+        def schema(name):
+            return json.loads((SCHEMA_DIR / (name + ".v1.json")).read_text(encoding="utf-8"))
+
+        def check_file(schema_name, path):
+            data = self.load_json(path)
+            self.assertEqual(
+                _schema_errors(data, schema(schema_name)), [], (schema_name, path)
+            )
+
+        writes = (
+            (
+                "preferences",
+                {
+                    "language": "en",
+                    "timezone": "Europe/Rome",
+                    "work_style": "focused",
+                    "exploration": "connected",
+                    "delegation": {"mode": "sector", "max_workers": 2},
+                    "audit": {"record_events": True, "retention_days": 30},
+                    "custom": {"flag": True},
+                },
+            ),
+            (
+                "markets",
+                {
+                    "primary": ["ESc1"],
+                    "secondary": ["ZNc1"],
+                    "benchmarks": ["SPX"],
+                    "option_roots": ["ES"],
+                    "themes": ["macro"],
+                },
+            ),
+            (
+                "presentation",
+                {
+                    "depth": "quantitative",
+                    "visuals": "dark",
+                    "session_artifact": "board",
+                    "accessible_text": True,
+                },
+            ),
+            ("about", "# About me\n\nSwing macro.\n"),
+            ("interests", "Rates and liquidity.\n"),
+        )
+        for name, data in writes:
+            rc, out, _ = self.run_cli(
+                ["write", name, "--expect-revision", "0"],
+                {"root": self.root, "data": data},
+            )
+            self.assertEqual(rc, 0, (name, out))
+        rc, out, _ = self.run_cli(["defer", "--days", "1"])
+        self.assertEqual(rc, 0, out)
+        for schema_name, rel in (
+            ("preferences", "preferences.json"),
+            ("markets", "profile/markets.json"),
+            ("presentation", "profile/presentation.json"),
+            ("workspace", "workspace.json"),
+            ("state", "state.json"),
+        ):
+            check_file(schema_name, self.path(rel))
+        rc, out, _ = self.run_cli(
+            ["write", "preferences", "--expect-revision", "1"],
+            {"root": self.root, "data": {"language": "it"}, "setup": "ready"},
+        )
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(self.load_json(self.path("state.json"))["setup"], "ready")
+        check_file("state", self.path("state.json"))
+        check_file("preferences", self.path("preferences.json"))
+        check_file("workspace", self.path("workspace.json"))
 
 
 class HostilePathTests(WorkspaceTestBase):
@@ -461,29 +655,97 @@ class HostilePathTests(WorkspaceTestBase):
         self.assertEqual(os.listdir(outside), [])
 
 
+    def test_w02_read_export_and_status_refuse_symlinked_profile(self):
+        root = os.path.join(self.tmp, "linked-read")
+        outside = os.path.join(self.tmp, "outside-profile")
+        os.makedirs(root, mode=0o700)
+        os.makedirs(outside, mode=0o700)
+        secret = os.path.join(outside, "markets.json")
+        with open(secret, "w", encoding="utf-8") as handle:
+            handle.write(
+                json.dumps(
+                    {"schema_version": 1, "revision": 0, "primary": ["SECRET"]}
+                )
+            )
+        outside_before = Path(secret).read_bytes()
+        os.symlink(outside, os.path.join(root, "profile"))
+        with open(os.path.join(root, "workspace.json"), "w", encoding="utf-8") as handle:
+            json.dump(
+                {
+                    "schema_version": 1,
+                    "workspace_id": "local-01",
+                    "categories": {
+                        "markets": {
+                            "path": "profile/markets.json",
+                            "revision": 0,
+                        }
+                    },
+                },
+                handle,
+            )
+        for args, payload in (
+            (["read", "markets"], {"root": root}),
+            (["status"], {"root": root}),
+            (
+                ["export", "markets"],
+                {"root": root, "to": os.path.join(self.tmp, "linked-export.json")},
+            ),
+        ):
+            rc, out, _ = self.run_cli(args, payload)
+            self.assertEqual(rc, 4, (args, out))
+        self.assertFalse(os.path.exists(os.path.join(self.tmp, "linked-export.json")))
+        self.assertEqual(Path(secret).read_bytes(), outside_before)
+        self.assertEqual(os.listdir(outside), ["markets.json"])
+
+
 class IntegrityTests(WorkspaceTestBase):
+    def _run_concurrently(self, invocations):
+        procs = []
+        for args, _payload in invocations:
+            procs.append(
+                subprocess.Popen(
+                    [sys.executable, str(HELPER)] + list(args),
+                    stdin=subprocess.PIPE,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.PIPE,
+                    text=True,
+                    env={**os.environ, "HOME": self.home, "TMPDIR": self.tmp},
+                )
+            )
+        results = [None] * len(procs)
+        barrier = threading.Barrier(len(procs))
+
+        def feed(index, proc, payload):
+            barrier.wait()
+            out, err = proc.communicate(json.dumps(payload))
+            results[index] = (proc.returncode, out, err)
+
+        threads = [
+            threading.Thread(target=feed, args=(i, procs[i], invocations[i][1]))
+            for i in range(len(procs))
+        ]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+        return results
+
     def test_w03_two_concurrent_writers_do_not_lose_updates(self):
-        # Two different categories, both from revision 0, must both land.
-        p1 = subprocess.Popen(
-            [sys.executable, str(HELPER), "write", "markets", "--expect-revision", "0"],
-            stdin=subprocess.PIPE,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            text=True,
-            env={**os.environ, "HOME": self.home, "TMPDIR": self.tmp},
+        # Start both writers before feeding either one, so they genuinely race.
+        results = self._run_concurrently(
+            (
+                (
+                    ("write", "markets", "--expect-revision", "0"),
+                    {"root": self.root, "data": {"primary": ["ESc1"]}},
+                ),
+                (
+                    ("write", "preferences", "--expect-revision", "0"),
+                    {"root": self.root, "data": {"language": "en"}},
+                ),
+            )
         )
-        p2 = subprocess.Popen(
-            [sys.executable, str(HELPER), "write", "preferences", "--expect-revision", "0"],
-            stdin=subprocess.PIPE,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            text=True,
-            env={**os.environ, "HOME": self.home, "TMPDIR": self.tmp},
-        )
-        out1, err1 = p1.communicate(json.dumps({"root": self.root, "data": {"primary": ["ESc1"]}}))
-        out2, err2 = p2.communicate(json.dumps({"root": self.root, "data": {"language": "en"}}))
-        self.assertEqual(p1.returncode, 0, (out1, err1))
-        self.assertEqual(p2.returncode, 0, (out2, err2))
+        for rc, out, err in results:
+            self.assertEqual(rc, 0, (out, err))
         rc, status, _ = self.run_cli(["status"])
         self.assertEqual(rc, 0)
         self.assertEqual(
@@ -493,33 +755,77 @@ class IntegrityTests(WorkspaceTestBase):
         self.assertEqual(self.load_json(self.path("profile", "markets.json"))["primary"], ["ESc1"])
         self.assertEqual(self.load_json(self.path("preferences.json"))["language"], "en")
 
-        # Two writers racing for the same category and same expected revision:
+        # Two writers racing for the same category and expected revision:
         # exactly one wins and the other gets a revision conflict.
-        p3 = subprocess.Popen(
-            [sys.executable, str(HELPER), "write", "markets", "--expect-revision", "1"],
-            stdin=subprocess.PIPE,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            text=True,
-            env={**os.environ, "HOME": self.home, "TMPDIR": self.tmp},
+        results = self._run_concurrently(
+            (
+                (
+                    ("write", "markets", "--expect-revision", "1"),
+                    {"root": self.root, "data": {"primary": ["ESc1", "NQc1"]}},
+                ),
+                (
+                    ("write", "markets", "--expect-revision", "1"),
+                    {"root": self.root, "data": {"primary": ["ESc1", "ZNc1"]}},
+                ),
+            )
         )
-        p4 = subprocess.Popen(
-            [sys.executable, str(HELPER), "write", "markets", "--expect-revision", "1"],
-            stdin=subprocess.PIPE,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            text=True,
-            env={**os.environ, "HOME": self.home, "TMPDIR": self.tmp},
-        )
-        o3, e3 = p3.communicate(
-            json.dumps({"root": self.root, "data": {"primary": ["ESc1", "NQc1"]}})
-        )
-        o4, e4 = p4.communicate(
-            json.dumps({"root": self.root, "data": {"primary": ["ESc1", "ZNc1"]}})
-        )
-        self.assertEqual(sorted([p3.returncode, p4.returncode]), [0, 3], (o3, e3, o4, e4))
+        codes = sorted(item[0] for item in results)
+        self.assertEqual(codes, [0, 3], results)
         saved = self.load_json(self.path("profile", "markets.json"))
         self.assertEqual(saved["revision"], 2)
+
+    def test_w03_lock_lives_in_root_times_out_and_stale_temps_are_swept(self):
+        rc, out, _ = self.run_cli(
+            ["write", "preferences", "--expect-revision", "0"],
+            {"root": self.root, "data": {"language": "en"}},
+        )
+        self.assertEqual(rc, 0, out)
+        lock_path = self.path(workspace.LOCK_FILE)
+        self.assertEqual(workspace._lock_path(self.root), lock_path)
+        self.assertTrue(os.path.isfile(lock_path))
+        if os.name == "posix":
+            self.assertEqual(stat.S_IMODE(os.stat(lock_path).st_mode), 0o600)
+        stale_root = self.path(workspace.TEMP_PREFIX + "stale-root")
+        os.makedirs(self.path("profile"), mode=0o700)
+        stale_profile = self.path("profile", workspace.TEMP_PREFIX + "stale-profile")
+        for stale in (stale_root, stale_profile):
+            Path(stale).write_bytes(b"partial")
+        fd = workspace._acquire_lock(self.root)
+        try:
+            with mock.patch.object(workspace, "LOCK_TIMEOUT_SECONDS", 0.2):
+                code, payload = workspace.execute(
+                    ["write", "preferences", "--expect-revision", "1"],
+                    json.dumps({"root": self.root, "data": {"language": "it"}}),
+                )
+            self.assertEqual(code, 4, payload)
+            self.assertIn("locked", payload["error"]["message"])
+            self.assertEqual(self.load_json(self.path("preferences.json"))["language"], "en")
+        finally:
+            workspace._release_lock(fd)
+        rc, out, _ = self.run_cli(
+            ["write", "preferences", "--expect-revision", "1"],
+            {"root": self.root, "data": {"language": "it"}},
+        )
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(out["revision"], 2)
+        self.assertFalse(os.path.exists(stale_root))
+        self.assertFalse(os.path.exists(stale_profile))
+
+    def test_w03_data_is_written_before_index(self):
+        calls = []
+        real_atomic_write = workspace._atomic_write
+
+        def record(path, data, mode=0o600):
+            calls.append(os.path.basename(path))
+            return real_atomic_write(path, data, mode=mode)
+
+        with mock.patch.object(workspace, "_atomic_write", side_effect=record):
+            code, payload = workspace.execute(
+                ["write", "preferences", "--expect-revision", "0"],
+                json.dumps({"root": self.root, "data": {"language": "en"}}),
+            )
+        self.assertEqual(code, 0, payload)
+        self.assertEqual(calls, ["preferences.json", "workspace.json"])
 
     def test_w03_crash_between_temp_and_replace_leaves_previous_file(self):
         rc, out, _ = self.run_cli(
@@ -659,6 +965,170 @@ class IntegrityTests(WorkspaceTestBase):
         )
         self.assertEqual(rc, 0, out)
         self.assertEqual(self.load_json(index_path)["extra_index_field"], "kept")
+
+
+    def test_w03_rejects_non_finite_numbers(self):
+        for constant in ("NaN", "Infinity", "-Infinity", "1e999"):
+            raw = '{"root": %s, "data": {"score": %s}}' % (
+                json.dumps(self.root),
+                constant,
+            )
+            rc, out, _ = cli(
+                ["write", "preferences", "--expect-revision", "0"],
+                raw=raw,
+                root_home=self.home,
+                tmpdir=self.tmp,
+            )
+            self.assertEqual(rc, 2, (constant, out))
+            self.assertEqual(out["error"]["code"], 2)
+        self.assertFalse(os.path.exists(self.root))
+        code, payload = workspace.execute(
+            ["write", "preferences", "--expect-revision", "0"],
+            json.dumps({"root": self.root, "data": {"score": float("nan")}}),
+        )
+        self.assertEqual(code, 2, payload)
+        self.assertFalse(os.path.exists(self.root))
+
+    def test_w03_forget_missing_index_is_idempotent_and_status_absent(self):
+        for name, data in (("preferences", {"language": "en"}), ("about", "# About\n")):
+            rc, out, _ = self.run_cli(
+                ["write", name, "--expect-revision", "0"],
+                {"root": self.root, "data": data},
+            )
+            self.assertEqual(rc, 0, (name, out))
+        os.unlink(self.path("preferences.json"))
+        rc, status, _ = self.run_cli(["status"])
+        self.assertEqual(rc, 0, status)
+        self.assertNotIn("preferences", status["categories"])
+        self.assertIn("about", status["categories"])
+        rc, out, _ = self.run_cli(["read", "preferences"])
+        self.assertEqual(rc, 5, out)
+        rc, out, _ = self.run_cli(["forget", "preferences"])
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(out["forgotten"], ["preferences"])
+        index = self.load_json(self.path("workspace.json"))
+        self.assertNotIn("preferences", index["categories"])
+        rc, out, _ = self.run_cli(["forget", "preferences"])
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(out["forgotten"], [])
+        rc, status, _ = self.run_cli(["status"])
+        self.assertEqual(rc, 0, status)
+        self.assertNotIn("preferences", status["categories"])
+
+    def test_w03_forget_partial_failure_is_recoverable(self):
+        if os.name != "posix" or os.geteuid() == 0:
+            self.skipTest("requires non-root POSIX permissions")
+        for name, data in (
+            ("preferences", {"language": "en"}),
+            ("markets", {"primary": ["ESc1"]}),
+            ("about", "# About\n"),
+        ):
+            rc, out, _ = self.run_cli(
+                ["write", name, "--expect-revision", "0"],
+                {"root": self.root, "data": data},
+            )
+            self.assertEqual(rc, 0, (name, out))
+        os.unlink(self.path("preferences.json"))
+        profile = self.path("profile")
+        os.chmod(profile, 0o555)
+        try:
+            rc, out, _ = self.run_cli(["forget", "preferences", "about"])
+            self.assertEqual(rc, 4, out)
+            self.assertTrue(os.path.exists(self.path("profile", "about-me.md")))
+            index = self.load_json(self.path("workspace.json"))
+            self.assertIn("preferences", index["categories"])
+            self.assertIn("about", index["categories"])
+            rc, status, _ = self.run_cli(["status"])
+            self.assertEqual(rc, 0, status)
+            self.assertNotIn("preferences", status["categories"])
+            self.assertIn("about", status["categories"])
+            rc, out, _ = self.run_cli(["read", "preferences"])
+            self.assertEqual(rc, 5, out)
+        finally:
+            os.chmod(profile, 0o755)
+        rc, out, _ = self.run_cli(["forget", "preferences", "about"])
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(sorted(out["forgotten"]), ["about", "preferences"])
+        index = self.load_json(self.path("workspace.json"))
+        self.assertNotIn("preferences", index["categories"])
+        self.assertNotIn("about", index["categories"])
+        self.assertFalse(os.path.exists(self.path("profile", "about-me.md")))
+
+    def test_w03_unindexed_markdown_write_conflicts_and_never_overwrites(self):
+        os.makedirs(self.path("profile"), mode=0o700)
+        about = self.path("profile", "about-me.md")
+        with open(about, "w", encoding="utf-8") as handle:
+            handle.write("# My diary\n\nKeep this.\n")
+        before = Path(about).read_bytes()
+        rc, out, _ = self.run_cli(
+            ["write", "about", "--expect-revision", "0"],
+            {"root": self.root, "data": "# Generated\n"},
+        )
+        self.assertEqual(rc, 3, out)
+        self.assertEqual(Path(about).read_bytes(), before)
+        self.assertFalse(os.path.exists(self.path("workspace.json")))
+
+    def test_w03_unknown_fields_survive_state_and_index_updates(self):
+        rc, out, _ = self.run_cli(
+            ["write", "preferences", "--expect-revision", "0"],
+            {
+                "root": self.root,
+                "data": {"language": "en"},
+                "setup": "partial",
+            },
+        )
+        self.assertEqual(rc, 0, out)
+        state_path = self.path("state.json")
+        state = self.load_json(state_path)
+        state["unknown_state_field"] = {"keep": True}
+        with open(state_path, "w", encoding="utf-8") as handle:
+            json.dump(state, handle)
+        rc, out, _ = self.run_cli(["defer", "--days", "1"])
+        self.assertEqual(rc, 0, out)
+        state = self.load_json(state_path)
+        self.assertEqual(state["setup"], "deferred")
+        self.assertEqual(state["unknown_state_field"], {"keep": True})
+        rc, out, _ = self.run_cli(
+            ["write", "presentation", "--expect-revision", "0"],
+            {
+                "root": self.root,
+                "data": {"depth": "quantitative"},
+                "setup": "ready",
+            },
+        )
+        self.assertEqual(rc, 0, out)
+        state = self.load_json(state_path)
+        self.assertEqual(state["setup"], "ready")
+        self.assertNotIn("defer_until_utc", state)
+        self.assertEqual(state["unknown_state_field"], {"keep": True})
+
+        index_path = self.path("workspace.json")
+        index = self.load_json(index_path)
+        index["unknown_index_field"] = "keep"
+        index["categories"]["preferences"]["unknown_entry_field"] = 42
+        with open(index_path, "w", encoding="utf-8") as handle:
+            json.dump(index, handle)
+        rc, out, _ = self.run_cli(
+            ["write", "markets", "--expect-revision", "0"],
+            {"root": self.root, "data": {"primary": ["ESc1"]}},
+        )
+        self.assertEqual(rc, 0, out)
+        index = self.load_json(index_path)
+        self.assertEqual(index["unknown_index_field"], "keep")
+        self.assertEqual(
+            index["categories"]["preferences"]["unknown_entry_field"], 42
+        )
+        rc, out, _ = self.run_cli(
+            ["write", "preferences", "--expect-revision", "1"],
+            {"root": self.root, "data": {"language": "it"}},
+        )
+        self.assertEqual(rc, 0, out)
+        index = self.load_json(index_path)
+        self.assertEqual(index["unknown_index_field"], "keep")
+        self.assertEqual(
+            index["categories"]["preferences"]["unknown_entry_field"], 42
+        )
+        self.assertEqual(index["categories"]["preferences"]["revision"], 2)
 
 
 class NewContractTests(WorkspaceTestBase):
@@ -851,7 +1321,9 @@ class NewContractTests(WorkspaceTestBase):
         )
         self.assertEqual(rc, 0, (out, err))
         self.assertEqual(out["root"], custom)
-        self.assertEqual(os.listdir(default_root), ["pointer.json"])
+        self.assertEqual(
+            sorted(os.listdir(default_root)), [".workspace.lock", "pointer.json"]
+        )
         pointer = os.path.join(default_root, "pointer.json")
         self.assertEqual(
             self.load_json(pointer), {"schema_version": 1, "root": custom}
@@ -873,7 +1345,9 @@ class NewContractTests(WorkspaceTestBase):
         )
         self.assertEqual(rc, 0, out)
         self.assertTrue(os.path.exists(os.path.join(custom, "preferences.json")))
-        self.assertEqual(os.listdir(default_root), ["pointer.json"])
+        self.assertEqual(
+            sorted(os.listdir(default_root)), [".workspace.lock", "pointer.json"]
+        )
         rc, status, _ = cli(["status"], {}, root_home=self.home, tmpdir=self.tmp)
         self.assertEqual(rc, 0, status)
         self.assertEqual(status["root"], custom)
@@ -899,7 +1373,9 @@ class NewContractTests(WorkspaceTestBase):
             tmpdir=self.tmp,
         )
         self.assertEqual(rc, 4, out)
-        self.assertEqual(os.listdir(default_root), ["pointer.json"])
+        self.assertEqual(
+            sorted(os.listdir(default_root)), [".workspace.lock", "pointer.json"]
+        )
 
         # Missing or corrupt pointer input is refused / left untouched.
         rc, out, _ = cli(["set-root"], {}, root_home=self.home, tmpdir=self.tmp)
@@ -914,6 +1390,114 @@ class NewContractTests(WorkspaceTestBase):
         rc, out, _ = cli(["status"], {}, root_home=bad_home, tmpdir=self.tmp)
         self.assertEqual(rc, 5, out)
         self.assertEqual(Path(bad_pointer).read_bytes(), before)
+
+        # set-root is the documented repair for a corrupt pointer.json.
+        repaired = os.path.join(self.tmp, "repaired root")
+        rc, out, _ = cli(
+            ["set-root"],
+            {"root": repaired},
+            root_home=bad_home,
+            tmpdir=self.tmp,
+        )
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(out["root"], repaired)
+        self.assertTrue(os.path.isdir(repaired))
+        if os.name == "posix":
+            self.assertEqual(stat.S_IMODE(os.stat(repaired).st_mode), 0o700)
+        self.assertEqual(
+            self.load_json(bad_pointer),
+            {"schema_version": 1, "root": repaired},
+        )
+        rc, status, _ = cli(["status"], {}, root_home=bad_home, tmpdir=self.tmp)
+        self.assertEqual(rc, 0, status)
+        self.assertEqual(status["root"], repaired)
+
+    def test_w01_set_root_creates_missing_leaf_and_validates_target(self):
+        default_root = os.path.join(self.home, ".local", "share", "outeredge")
+        pointer = os.path.join(default_root, "pointer.json")
+
+        rc, out, _ = cli(
+            ["set-root"], {"root": "relative/root"}, root_home=self.home, tmpdir=self.tmp
+        )
+        self.assertEqual(rc, 2, out)
+        self.assertFalse(os.path.exists(default_root))
+
+        missing_parent = os.path.join(self.tmp, "missing-parent", "Outeredge")
+        rc, out, _ = cli(
+            ["set-root"],
+            {"root": missing_parent},
+            root_home=self.home,
+            tmpdir=self.tmp,
+        )
+        self.assertEqual(rc, 4, out)
+        self.assertFalse(os.path.exists(missing_parent))
+        self.assertFalse(os.path.exists(default_root))
+
+        link_parent = os.path.join(self.tmp, "link-parent")
+        os.makedirs(link_parent, mode=0o700)
+        outside = os.path.join(self.tmp, "link-outside")
+        os.makedirs(outside, mode=0o700)
+        linked = os.path.join(link_parent, "Outeredge")
+        os.symlink(outside, linked)
+        rc, out, _ = cli(
+            ["set-root"], {"root": linked}, root_home=self.home, tmpdir=self.tmp
+        )
+        self.assertEqual(rc, 4, out)
+        self.assertEqual(os.listdir(outside), [])
+        self.assertFalse(os.path.exists(default_root))
+
+        blocked = os.path.join(self.tmp, "not-a-root-directory")
+        Path(blocked).write_text("file", encoding="utf-8")
+        rc, out, _ = cli(
+            ["set-root"], {"root": blocked}, root_home=self.home, tmpdir=self.tmp
+        )
+        self.assertEqual(rc, 4, out)
+        self.assertFalse(os.path.exists(default_root))
+
+        created = os.path.join(self.tmp, "created root")
+        rc, out, _ = cli(
+            ["set-root"], {"root": created}, root_home=self.home, tmpdir=self.tmp
+        )
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(out["root"], created)
+        self.assertTrue(os.path.isdir(created))
+        if os.name == "posix":
+            self.assertEqual(stat.S_IMODE(os.stat(created).st_mode), 0o700)
+        self.assertEqual(
+            sorted(os.listdir(default_root)), [".workspace.lock", "pointer.json"]
+        )
+        self.assertEqual(
+            self.load_json(pointer), {"schema_version": 1, "root": created}
+        )
+        rc, status, _ = cli(["status"], {}, root_home=self.home, tmpdir=self.tmp)
+        self.assertEqual(rc, 0, status)
+        self.assertEqual(status["root"], created)
+        rc, out, _ = cli(
+            ["write", "preferences", "--expect-revision", "0"],
+            {"data": {"language": "en"}},
+            root_home=self.home,
+            tmpdir=self.tmp,
+        )
+        self.assertEqual(rc, 0, out)
+        self.assertTrue(os.path.exists(os.path.join(created, "preferences.json")))
+
+        existing = os.path.join(self.tmp, "existing-root")
+        os.makedirs(existing, mode=0o700)
+        if os.name == "posix":
+            os.chmod(existing, 0o755)
+        rc, out, _ = cli(
+            ["set-root"], {"root": existing}, root_home=self.home, tmpdir=self.tmp
+        )
+        self.assertEqual(rc, 0, out)
+        if os.name == "posix":
+            self.assertEqual(stat.S_IMODE(os.stat(existing).st_mode), 0o755)
+        before = Path(pointer).read_bytes()
+        for bad in (linked, missing_parent, blocked, "relative/root"):
+            rc, out, _ = cli(
+                ["set-root"], {"root": bad}, root_home=self.home, tmpdir=self.tmp
+            )
+            self.assertEqual(rc, 2 if bad == "relative/root" else 4, (bad, out))
+            self.assertEqual(Path(pointer).read_bytes(), before)
 
     def test_w03_corrupt_unreadable_exit5_and_unreachable_root_exit4(self):
         blocker = os.path.join(self.tmp, "blocker")
@@ -1087,8 +1671,15 @@ class SelectiveExportForgetTests(WorkspaceTestBase):
         rc, out, _ = self.run_cli(
             ["export", "markets"], {"root": self.root, "to": os.path.join(self.tmp, "gone.json")}
         )
-        self.assertEqual(rc, 4, out)
+        self.assertEqual(rc, 2, out)
         self.assertFalse(os.path.exists(os.path.join(self.tmp, "gone.json")))
+        empty_root = os.path.join(self.tmp, "empty-export-root")
+        rc, out, _ = self.run_cli(
+            ["export", "preferences"],
+            {"root": empty_root, "to": os.path.join(self.tmp, "empty-export.json")},
+        )
+        self.assertEqual(rc, 2, out)
+        self.assertFalse(os.path.exists(empty_root))
         rc, out, _ = self.run_cli(["forget", "markets"])
         self.assertEqual(rc, 0, out)
         self.assertEqual(out["forgotten"], [])
