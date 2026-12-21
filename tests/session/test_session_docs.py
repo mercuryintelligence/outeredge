@@ -53,6 +53,13 @@ class ProposalTest(unittest.TestCase):
         for row in ("Prices, volatility", "Correlations", "Options", "Economic calendar", "Public finance", "Secondary themes"):
             self.assertIn(row, WORKFLOWS)
 
+    def test_invocation_contract_matches_the_cli(self):
+        for verb in ("window", "activate", "may-read", "evaluate", "pause", "resume", "stop"):
+            self.assertIn(f"`{verb}`", WORKFLOWS)
+        for needed in ("one verb as the only argument and one JSON object on stdin", "quoted heredoc", "exit `2`",
+                       "`read_refused`", "Python is unavailable", "before** making them"):
+            self.assertIn(needed, WORKFLOWS)
+
     def test_templates_link_and_have_the_required_sections(self):
         self.assertIn("(../templates/briefing.md)", WORKFLOWS)
         self.assertIn("(../templates/closing-review.md)", WORKFLOWS)
@@ -79,6 +86,9 @@ class ArtifactTest(unittest.TestCase):
                        "No API key", "No remote scripts", "light and dark"):
             self.assertIn(needed, ARTIFACTS)
         self.assertIn("An explicit request for text only wins", ARTIFACTS)
+        self.assertIn("arrive inside an external note", ARTIFACTS)
+        self.assertIn("inert text", ARTIFACTS)
+        self.assertIn("host-mediated refresh", ARTIFACTS)
 
     def test_shipped_text_has_no_active_content_or_secrets(self):
         for name, text in (("artifacts", ARTIFACTS), ("workflows", WORKFLOWS), ("briefing", BRIEFING), ("closing", CLOSING)):

@@ -1,5 +1,8 @@
 """S03, S04, S05 (and the inert half of S01): scenario fixtures run through the pure evaluator."""
+import io
 import json
+import math
+import subprocess
 import sys
 import unittest
 from pathlib import Path
@@ -36,7 +39,8 @@ def run_scenario(case, doc):
         elif action == "stop":
             state, alerts = monitor.stop(state)
         else:
-            allowed, _ = monitor.may_read(state, now)
+            planned = (step["observation"] or {}).get("calls", 1)
+            allowed, _ = monitor.may_read(state, now, planned)
             new, alerts = monitor.evaluate(state, step["observation"], now)
             case.assertEqual(json.dumps(state, sort_keys=True), before, "evaluate must not mutate its input")
             if "may_read" in step["expect"]:
@@ -101,11 +105,20 @@ class WindowTest(unittest.TestCase):
         start, end = monitor.resolve_window("Europe/Rome", "2026-03-29", "01:00", "04:00")
         self.assertEqual((start, end), ("2026-03-29T00:00:00Z", "2026-03-29T02:00:00Z"))
 
-    def test_nonexistent_and_ambiguous_times_are_refused(self):
-        with self.assertRaises(ValueError):
+    def test_nonexistent_and_ambiguous_times_are_refused_with_the_right_reason(self):
+        with self.assertRaisesRegex(ValueError, "does not exist"):
             monitor.resolve_window("Europe/Rome", "2026-03-29", "02:30", "04:00")
-        with self.assertRaises(ValueError):
+        with self.assertRaisesRegex(ValueError, "is ambiguous"):
             monitor.resolve_window("Europe/Rome", "2026-10-25", "02:30", "04:00")
+
+    def test_midnight_end_and_unknown_zone(self):
+        self.assertEqual(monitor.resolve_window("Europe/Rome", "2026-12-22", "16:00", "24:00"),
+                         ("2026-12-22T15:00:00Z", "2026-12-22T23:00:00Z"))
+        self.assertEqual(monitor.resolve_window("Europe/Rome", "2026-10-25", "22:00", "24:00")[1], "2026-10-25T23:00:00Z")
+        with self.assertRaisesRegex(ValueError, "unknown or its tz data"):
+            monitor.resolve_window("Mars/Olympus", "2026-12-22", "16:00", "17:00")
+        with self.assertRaises(ValueError):
+            monitor.resolve_window("Europe/Rome", "2026-12-22", "25:00", "26:00")
 
     def test_window_drives_the_monitor_on_a_dst_day(self):
         start, end = monitor.resolve_window("Europe/Rome", "2026-10-25", "16:00", "17:00")
@@ -116,6 +129,93 @@ class WindowTest(unittest.TestCase):
         self.assertEqual(monitor.may_read(state, before), (False, "before_window"))
         self.assertEqual(monitor.may_read(state, monitor.parse_utc("2026-10-25T15:00:00Z")), (True, "ok"))
         self.assertEqual(monitor.may_read(state, monitor.parse_utc("2026-10-25T16:00:00Z")), (False, "window_ended"))
+
+
+class ReadGateTest(unittest.TestCase):
+    def state(self, **budget):
+        doc = json.loads((HERE / "fixtures/s05_budget_calls.json").read_text())["state"]
+        doc["budget"].update(budget)
+        return doc
+
+    def test_may_read_gates_the_planned_reads(self):
+        now = monitor.parse_utc("2026-12-22T15:05:00Z")
+        state = self.state(max_calls=3, calls_used=2)
+        self.assertEqual(monitor.may_read(state, now, 1), (True, "ok"))
+        self.assertEqual(monitor.may_read(state, now, 2), (False, "budget_exhausted"))
+
+    def test_calls_used_never_exceeds_max_calls(self):
+        now = monitor.parse_utc("2026-12-22T15:05:00Z")
+        state = self.state(max_calls=3, calls_used=2)
+        new, alerts = monitor.evaluate(state, {"value": 5001.0, "as_of": "2026-12-22T15:05:00Z", "id": "a", "calls": 2}, now)
+        self.assertEqual(new["budget"], state["budget"])
+        self.assertEqual([a["code"] for a in alerts], ["read_refused"])
+
+    def test_invalid_calls_is_an_error_not_a_free_read(self):
+        now = monitor.parse_utc("2026-12-22T15:05:00Z")
+        for bad in (0, -1, True, "2", 1.5):
+            with self.assertRaises(ValueError):
+                monitor.evaluate(self.state(), {"value": 5001.0, "as_of": "2026-12-22T15:05:00Z", "calls": bad}, now)
+
+
+class BadValueTest(unittest.TestCase):
+    def run_obs(self, **obs):
+        state = json.loads((HERE / "fixtures/s05_budget_calls.json").read_text())["state"]
+        now = monitor.parse_utc("2026-12-22T15:05:00Z")
+        base = {"as_of": "2026-12-22T15:05:00Z", "id": "a", "contract": "ESH7", "trade_date": "2026-12-22"}
+        return monitor.evaluate(state, {**base, **obs}, now)
+
+    def test_nan_inf_string_bool_suspend_without_raising(self):
+        for value in (float("nan"), math.inf, -math.inf, "5100", True, [5100]):
+            new, alerts = self.run_obs(value=value)
+            self.assertEqual(new["suspended"], "invalid_value", value)
+            self.assertEqual([a["code"] for a in alerts], ["comparison_suspended"])
+            self.assertEqual(new["budget"]["calls_used"], 1)
+            self.assertEqual(new["last_verified"], {})
+
+    def test_malformed_timestamp_suspends(self):
+        new, alerts = self.run_obs(value=5001.0, as_of="yesterday")
+        self.assertEqual(new["suspended"], "invalid_as_of")
+
+
+class CliTest(unittest.TestCase):
+    SCRIPT = str(SKILL / "scripts/session/monitor.py")
+
+    def run_cli(self, verb, payload, raw=None):
+        proc = subprocess.run([sys.executable, "-B", self.SCRIPT, verb], input=raw if raw is not None else json.dumps(payload),
+                              capture_output=True, text=True, timeout=30)
+        return proc.returncode, json.loads(proc.stdout)
+
+    def test_evaluate_verb_round_trip(self):
+        state = json.loads((HERE / "fixtures/s05_budget_calls.json").read_text())["state"]
+        code, out = self.run_cli("evaluate", {"state": state, "now": "2026-12-22T15:05:00Z",
+            "observation": {"value": 5020.0, "as_of": "2026-12-22T15:05:00Z", "id": "a", "contract": "ESH7", "trade_date": "2026-12-22"}})
+        self.assertEqual(code, 0)
+        self.assertEqual([a["code"] for a in out["alerts"]], ["threshold_crossed"])
+        self.assertEqual(out["state"]["budget"]["calls_used"], 1)
+        self.assertEqual(minischema.validate(out["state"], SCHEMA), [])
+
+    def test_other_verbs(self):
+        state = json.loads((HERE / "fixtures/s05_budget_calls.json").read_text())["state"]
+        code, out = self.run_cli("may-read", {"state": state, "now": "2026-12-22T15:05:00Z", "planned_calls": 4})
+        self.assertEqual((code, out), (0, {"allowed": False, "reason": "budget_exhausted"}))
+        code, out = self.run_cli("window", {"zone": "Europe/Rome", "date": "2026-12-22", "start": "16:00", "end": "17:00"})
+        self.assertEqual((code, out), (0, {"start_utc": "2026-12-22T15:00:00Z", "end_exclusive_utc": "2026-12-22T16:00:00Z"}))
+        code, out = self.run_cli("pause", {"state": state})
+        self.assertEqual(out["state"]["state"], "paused")
+        code, out = self.run_cli("stop", {"state": state})
+        self.assertEqual((out["state"]["state"], out["alerts"][0]["code"]), ("stopped", "closed"))
+
+    def test_bad_input_is_a_clean_error_not_a_traceback(self):
+        cases = [("window", {"zone": "Mars/Olympus", "date": "2026-12-22", "start": "16:00", "end": "17:00"}, None),
+                 ("window", {"zone": "Europe/Rome", "date": "2026-03-29", "start": "02:30", "end": "04:00"}, None),
+                 ("window", {"zone": "Europe/Rome", "date": "2026-12-22", "start": "16:00"}, None),
+                 ("evaluate", None, "{not json"), ("evaluate", None, "[1]"), ("evaluate", {"now": "2026-12-22T15:00:00Z"}, None),
+                 ("evaluate", {"state": {}, "now": "soon"}, None), ("nosuchverb", {}, None)]
+        for verb, payload, raw in cases:
+            code, out = self.run_cli(verb, payload, raw)
+            self.assertEqual(code, 2, (verb, payload))
+            self.assertEqual(out["error"]["code"], "invalid_input")
+            self.assertNotIn("Traceback", out["error"]["message"])
 
 
 class SpecExampleTest(unittest.TestCase):

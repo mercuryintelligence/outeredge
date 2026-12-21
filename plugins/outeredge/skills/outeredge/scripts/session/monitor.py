@@ -5,10 +5,13 @@ No I/O, no network, no scheduling. The caller owns the clock, the reads and the 
 it passes `now` and one observation per pass, and gets back the next state plus alerts.
 Python 3.9+, standard library only.
 """
+import json
+import math
+import sys
 from copy import deepcopy
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
-from zoneinfo import ZoneInfo
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 DEFAULT_MAX_AGE_SECONDS = 900
 CLOSED = ("stopped", "expired", "failed")
@@ -26,26 +29,32 @@ def fmt_utc(moment):
 def resolve_window(zone, local_date, start_hhmm, end_hhmm):
     """Resolve a wall-clock window (e.g. 16:00-17:00 on 2026-12-22 Europe/Rome) to UTC.
 
-    The end is exclusive. A wall-clock time that does not exist (spring forward) or is
-    ambiguous (autumn fall back) raises ValueError instead of guessing.
+    The end is exclusive; "24:00" as the end means midnight at the end of that day.
+    A wall-clock time that does not exist (spring forward) or is ambiguous (autumn fall back)
+    raises ValueError instead of guessing, as does an unknown zone or missing tz data.
     Returns (start_utc, end_exclusive_utc) as 'YYYY-MM-DDTHH:MM:SSZ' strings.
     """
-    tz = ZoneInfo(zone)
+    try:
+        tz = ZoneInfo(zone)
+    except (ZoneInfoNotFoundError, ValueError, TypeError, OSError):
+        raise ValueError(f"time zone {zone!r} is unknown or its tz data is not installed") from None
     day = datetime.strptime(local_date, "%Y-%m-%d")
 
-    def to_utc(hhmm):
+    def to_utc(hhmm, allow_24=False):
         hour, minute = (int(part) for part in hhmm.split(":"))
-        naive = day.replace(hour=hour, minute=minute)
+        if allow_24 and (hour, minute) == (24, 0):
+            naive = day + timedelta(days=1)
+        else:
+            naive = day.replace(hour=hour, minute=minute)
         first = naive.replace(tzinfo=tz, fold=0)
-        second = naive.replace(tzinfo=tz, fold=1)
-        if first.utcoffset() != second.utcoffset():
-            raise ValueError(f"{local_date} {hhmm} is ambiguous in {zone}")
         as_utc = first.astimezone(timezone.utc)
         if as_utc.astimezone(tz).replace(tzinfo=None) != naive:
             raise ValueError(f"{local_date} {hhmm} does not exist in {zone}")
+        if first.utcoffset() != naive.replace(tzinfo=tz, fold=1).utcoffset():
+            raise ValueError(f"{local_date} {hhmm} is ambiguous in {zone}")
         return as_utc
 
-    start, end = to_utc(start_hhmm), to_utc(end_hhmm)
+    start, end = to_utc(start_hhmm), to_utc(end_hhmm, allow_24=True)
     if end <= start:
         raise ValueError("window end must be after its start")
     return fmt_utc(start), fmt_utc(end)
@@ -57,8 +66,8 @@ def move_reaches(value, reference, fraction):
     return abs(value - reference) >= fraction * reference
 
 
-def may_read(state, now):
-    """Return (allowed, reason). Call before every read, retries included."""
+def may_read(state, now, planned_calls=1):
+    """Return (allowed, reason). Call before every pass with the reads it plans, retries included."""
     if state["state"] != "active":
         return False, "not_active"
     if now < parse_utc(state["start_utc"]):
@@ -66,7 +75,7 @@ def may_read(state, now):
     if now >= parse_utc(state["end_exclusive_utc"]):
         return False, "window_ended"
     budget = state["budget"]
-    if budget["passes_used"] >= budget["max_passes"] or budget["calls_used"] >= budget["max_calls"]:
+    if budget["passes_used"] >= budget["max_passes"] or budget["calls_used"] + planned_calls > budget["max_calls"]:
         return False, "budget_exhausted"
     eligible = state.get("next_eligible_utc")
     if eligible and now < parse_utc(eligible):
@@ -126,13 +135,18 @@ def evaluate(state, observation, now):
     new, closing = _close_if_over(new, now)
     if closing or observation is None:
         return new, closing
-    allowed, reason = may_read(new, now)
+    planned = observation.get("calls", 1)
+    if isinstance(planned, bool) or not isinstance(planned, int) or planned < 1:
+        raise ValueError("observation calls must be an integer >= 1")
+    allowed, reason = may_read(new, now, planned)
     if not allowed:
+        if reason == "budget_exhausted":
+            alerts.append({"code": "read_refused", "reason": reason, "planned_calls": planned, "at": fmt_utc(now)})
         return new, alerts
 
     budget = new["budget"]
     budget["passes_used"] += 1
-    budget["calls_used"] += int(observation.get("calls", 1))
+    budget["calls_used"] += planned
     new.setdefault("armed", True)
     new.setdefault("suspended", None)
 
@@ -147,7 +161,7 @@ def evaluate(state, observation, now):
     if problem:
         _suspend(new, problem, now, alerts)
     elif _is_duplicate(new, observation):
-        new["suspended"] = None
+        pass  # a replay with the same id and timestamp is ignored: the first value wins
     else:
         was_suspended = new["suspended"] is not None
         new["suspended"] = None
@@ -167,12 +181,20 @@ def _observation_problem(state, obs, now):
     value, as_of = obs.get("value"), obs.get("as_of")
     if value is None or as_of is None:
         return "missing_data"
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+        return "invalid_value"
+    try:
+        observed = parse_utc(as_of)
+    except (ValueError, TypeError):
+        return "invalid_as_of"
+    if observed > now:
+        return "future_data"
     ref = state["reference"]
     max_age = state["trigger"].get("max_age_seconds", DEFAULT_MAX_AGE_SECONDS)
-    if (now - parse_utc(as_of)).total_seconds() > max_age:
+    if (now - observed).total_seconds() > max_age:
         return "stale_data"
     last = state["last_verified"].get("as_of")
-    if last and parse_utc(as_of) < parse_utc(last):
+    if last and observed < parse_utc(last):
         return "out_of_order"
     if ref.get("contract") and obs.get("contract") != ref["contract"]:
         return "contract_changed"
@@ -230,3 +252,66 @@ def _close_if_over(state, now):
 def _closed_alert(state, reason):
     return {"code": "closed", "reason": reason, "passes_used": state["budget"]["passes_used"],
             "calls_used": state["budget"]["calls_used"], "cancel_schedule": True}
+
+
+# --- command line: one verb, one JSON object on stdin, one JSON object on stdout -----------------
+
+def _verbs():
+    def window(data):
+        start, end = resolve_window(data["zone"], data["date"], data["start"], data["end"])
+        return {"start_utc": start, "end_exclusive_utc": end}
+
+    def evaluate_verb(data):
+        state, alerts = evaluate(data["state"], data.get("observation"), parse_utc(data["now"]))
+        return {"state": state, "alerts": alerts}
+
+    def may_read_verb(data):
+        allowed, reason = may_read(data["state"], parse_utc(data["now"]), data.get("planned_calls", 1))
+        return {"allowed": allowed, "reason": reason}
+
+    def activate_verb(data):
+        state, alerts = activate(data["state"], parse_utc(data["now"]))
+        return {"state": state, "alerts": alerts}
+
+    def resume_verb(data):
+        state, alerts = resume(data["state"], parse_utc(data["now"]))
+        return {"state": state, "alerts": alerts}
+
+    def pause_verb(data):
+        return {"state": pause(data["state"]), "alerts": []}
+
+    def stop_verb(data):
+        state, alerts = stop(data["state"], data.get("reason", "stopped"))
+        return {"state": state, "alerts": alerts}
+
+    return {"window": window, "evaluate": evaluate_verb, "may-read": may_read_verb, "activate": activate_verb,
+            "resume": resume_verb, "pause": pause_verb, "stop": stop_verb}
+
+
+def main(argv, stdin, stdout):
+    """Exit 0 with the result object, or 2 with {"error": {"code", "message"}} for invalid input."""
+    verbs = _verbs()
+
+    def fail(message):
+        stdout.write(json.dumps({"error": {"code": "invalid_input", "message": message}}) + "\n")
+        return 2
+
+    if len(argv) != 1 or argv[0] not in verbs:
+        return fail("usage: monitor.py <" + "|".join(verbs) + "> with one JSON object on stdin")
+    try:
+        data = json.loads(stdin.read())
+        if not isinstance(data, dict):
+            return fail("stdin must be one JSON object")
+        result = verbs[argv[0]](data)
+    except json.JSONDecodeError:
+        return fail("stdin is not valid JSON")
+    except KeyError as exc:
+        return fail(f"missing key {exc.args[0]!r}")
+    except (ValueError, TypeError, AttributeError) as exc:
+        return fail(str(exc)[:200])
+    stdout.write(json.dumps(result) + "\n")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:], sys.stdin, sys.stdout))

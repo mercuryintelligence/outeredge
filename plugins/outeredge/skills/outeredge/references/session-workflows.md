@@ -62,7 +62,32 @@ Returned metadata and the real windows beat this table. If `get_squawk_context` 
 
 ## State: `monitoring.json`
 
-The state follows [monitoring.v1](../schemas/monitoring.v1.json) and is evaluated by `scripts/session/monitor.py` (pure functions: the caller passes the clock and one observation per pass and gets back the next state and the alerts; it reads nothing and schedules nothing). Without consent to persist, keep the same state in the session only.
+The state follows [monitoring.v1](../schemas/monitoring.v1.json). Without consent to persist, keep the same state in the session only; the evaluator below never writes it.
+
+### Running the evaluator
+
+`<skill folder>/scripts/session/monitor.py` is pure: the caller owns the clock, the reads and the timers; it reads nothing, writes nothing and schedules nothing. Run it with the interpreter that exists on the system, one verb as the only argument and one JSON object on stdin. Never put values on the command line. With a shell tool, use a quoted heredoc:
+
+```sh
+python3 "<skill folder>/scripts/session/monitor.py" evaluate <<'JSON'
+{"state": {…monitoring.json…}, "now": "2026-12-22T15:05:00Z",
+ "observation": {"value": 5020.0, "as_of": "2026-12-22T15:04:30Z", "id": "q-1", "contract": "ESH7", "calls": 1}}
+JSON
+```
+
+| Verb | Stdin JSON | Result |
+|---|---|---|
+| `window` | `{"zone", "date", "start", "end"}` (`end` may be `24:00`) | `{"start_utc", "end_exclusive_utc"}` |
+| `activate` | `{"state", "now"}` | `{"state", "alerts"}`, `proposed → active` |
+| `may-read` | `{"state", "now", "planned_calls"}` | `{"allowed", "reason"}` |
+| `evaluate` | `{"state", "now", "observation"}` (`observation` omitted for a tick without a read) | `{"state", "alerts"}` |
+| `pause`, `resume`, `stop` | `{"state"}` (`resume` also `now`; `stop` optional `reason`) | `{"state", "alerts"}` |
+
+`observation` is `{"value", "as_of", "id", "contract", "trade_date", "complete", "calls", "error", "retry_after_seconds"}`; `calls` is the number of reads the pass made, retries included (default 1). Output is one JSON object on stdout. Invalid input (bad JSON, missing key, unknown zone or missing tz data, a time that does not exist or is ambiguous, a malformed timestamp) returns `{"error": {"code": "invalid_input", "message"}}` with exit `2`; success is exit `0`. Alert codes: `threshold_crossed`, `comparison_suspended`, `read_refused`, `closed`.
+
+Call `may-read` with the reads the pass plans **before** making them, and read only when `allowed` is true. The evaluator never charges past `max_calls`: a pass that would overshoot is refused with a `read_refused` alert and charged nothing.
+
+If Python is unavailable or the helper cannot run, say so and apply the same rules yourself in the chat, with the same state fields, and keep the state in the session only.
 
 States: `proposed → active → paused | stopped | expired | failed`.
 
@@ -74,9 +99,9 @@ States: `proposed → active → paused | stopped | expired | failed`.
 
 - **Window.** Resolve the zone with that day's rules, including daylight-saving changes. A time that does not exist or is ambiguous is asked about, never guessed. End is exclusive.
 - **Threshold.** Compare the absolute move from the briefing reference; reaching the threshold exactly fires (reference 5000, move 20 points, 0.40%). One alert until the move returns inside; a new alert needs a fresh crossing at least `cooldown_seconds` after the previous one.
-- **Suspend, don't fake.** A missing, null, stale or incomplete reading, a changed contract, or a new trade date suspends the comparison: one notice, no crossing invented across the gap. Re-establish the reference at a session change.
-- **Checkpoint.** Per source keep the last verified timestamp, stable id and cursor. Advance only after the result is processed, never past a gap. Handle revisions, page spill-over and duplicates. Keep "last checked" apart from the date of the data.
-- **Limits.** One owner per monitor, no overlapping passes. Check stop, end time and budget before every attempt, retries included. Respect `Retry-After`; if the next attempt falls past the end, close. Once a limit is reached, make no further read.
+- **Suspend, don't fake.** A missing, null, non-numeric, non-finite, stale, future-dated, out-of-order or incomplete reading, a failed read, a changed contract, or a new trade date suspends the comparison: one notice, no crossing invented across the gap. Re-establish the reference at a session change.
+- **Checkpoint.** Per source keep the last verified timestamp, stable id and cursor. Advance only after the result is processed, never past a gap. Handle revisions, page spill-over and duplicates: a replay with the same id and timestamp is ignored (the first value wins), so a revision carries a new id or a newer timestamp. Keep "last checked" apart from the date of the data.
+- **Limits.** One owner per monitor, no overlapping passes. Check stop, end time and budget before every attempt, retries included (`may-read` with the planned reads). Respect `Retry-After`; if the next attempt falls past the end, close. Once a limit is reached, make no further read.
 - **Closing.** Cancel the real schedule, verify it, and say what manual cancellation is left in the host. Close with the [closing review](../templates/closing-review.md). Never restart from an old file after a restart. If the client was closed without a callback, state the unobserved interval at the next visit.
 - **Quiet passes.** With no news, update the status in place and do not rewrite the analysis. Alerts and summaries are informational; never place or suggest an order execution.
 - Briefings use the [briefing template](../templates/briefing.md).
