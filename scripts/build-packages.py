@@ -218,13 +218,29 @@ def guide_text():
     head, rest = text.split(TABLE_START, 1)
     _, tail = rest.split(TABLE_END, 1)
     text = f"{head}{TABLE_START}\n{client_table()}\n{TABLE_END}{tail}"
-    if "<!--" in text:
+    html = raw_html(text)
+    if html:
         raise SystemExit(
-            "docs/connect-a-client.md must not contain HTML comments (<!--): Platform mirrors it and its "
-            "docs-bundle validator rejects raw HTML; use a Markdown comment, [//]: # (...)"
+            f"docs/connect-a-client.md must not contain raw HTML ({html!r}): Platform mirrors it and its "
+            "docs-bundle validator rejects raw HTML; use Markdown, and [//]: # (...) for a comment"
         )
     validate_guide_structure(text)
     return text
+
+
+# CommonMark raw HTML, which Platform's docs-bundle validator rejects (marked `html` tokens): an open or
+# closing tag, a comment, a declaration, a processing instruction or CDATA. Autolinks such as
+# <https://x> are not HTML. Fenced blocks and code spans are removed first, since code may show tags.
+RAW_HTML_RE = re.compile(
+    r"<(?:[A-Za-z][A-Za-z0-9-]*(?:\s[^<>]*)?/?>|/[A-Za-z][A-Za-z0-9-]*\s*>|!--|![A-Za-z]|\?|!\[CDATA\[)"
+)
+CODE_RE = re.compile(r"^ {0,3}(`{3,}|~{3,})[^\n]*\n.*?^ {0,3}\1[^\n]*$|(`+)(?!`).+?(?<!`)\2(?!`)", re.M | re.S)
+
+
+def raw_html(text):
+    """First raw HTML construct outside code in a Markdown text, or None."""
+    match = RAW_HTML_RE.search(CODE_RE.sub("", text))
+    return match.group(0) if match else None
 
 
 def internal_skills():

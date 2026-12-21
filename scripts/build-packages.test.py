@@ -4,6 +4,7 @@
 Each test copies the working tree into a temporary git repository, commits it as the base,
 changes something, and runs the real script there.
 """
+import importlib.util
 import json
 import shutil
 import subprocess
@@ -16,6 +17,10 @@ ROOT = Path(__file__).resolve().parents[1]
 PLUGIN_JSON = "plugins/outeredge/plugin.json"
 HARNESSES = "docs/harnesses.json"
 GUIDE = "docs/connect-a-client.md"
+sys.dont_write_bytecode = True  # importing the script must not leave a __pycache__ in the repo
+_SPEC = importlib.util.spec_from_file_location("build_packages", ROOT / "scripts/build-packages.py")
+BUILD = importlib.util.module_from_spec(_SPEC)
+_SPEC.loader.exec_module(BUILD)
 
 
 def git(repo, *args):
@@ -158,13 +163,24 @@ class BuildPackagesTest(unittest.TestCase):
         self.edit_harnesses(lambda rows: self.first_verified(rows)["verified"].update(date="19/12/2026"))
         self.assertFails(self.run_script("--check"), "verified.date must be YYYY-MM-DD")
 
-    def test_html_comment_in_guide_fails(self):
-        self.edit("docs/connect-a-client.md", "\n", "\n<!-- note -->\n")
-        self.assertFails(self.run_script("--check"), "must not contain HTML comments")
-        self.assertFails(self.run_script(), "must not contain HTML comments")
+    def test_raw_html_in_guide_fails(self):
+        for html in ("<!-- note -->", "<br>", "<details>", '<a href="x">', "</div>", "<!DOCTYPE html>", "<?php ?>"):
+            with self.subTest(html=html):
+                self.edit("docs/connect-a-client.md", "\n", f"\n{html}\n")
+                self.assertFails(self.run_script("--check"), "must not contain raw HTML")
+                self.assertFails(self.run_script(), "must not contain raw HTML")
+                subprocess.run(["git", "checkout", "--", "docs/connect-a-client.md"], cwd=self.repo, check=True)
 
-    def test_guide_has_no_html_comment(self):
-        self.assertNotIn("<!--", (self.repo / "docs/connect-a-client.md").read_text(encoding="utf-8"))
+    def test_raw_html_detection(self):
+        raw_html = BUILD.raw_html
+        self.assertIsNone(raw_html("See <https://mcp.outeredge.sh/mcp> and <me@example.com>.\n"))
+        self.assertIsNone(raw_html("Run `echo <tag>` or:\n\n```sh\ncat <<EOF\n<b>x</b>\nEOF\n```\n"))
+        self.assertIsNone(raw_html("a < b and 2<3, [//]: # (comment)\n"))
+        self.assertEqual(raw_html("x <br/> y"), "<br/>")
+        self.assertEqual(raw_html("x <span class='a'>y"), "<span class='a'>")
+
+    def test_guide_has_no_raw_html(self):
+        self.assertIsNone(BUILD.raw_html((self.repo / "docs/connect-a-client.md").read_text(encoding="utf-8")))
 
     def test_unknown_oauth_status_fails(self):
         self.edit_harnesses(lambda rows: rows[0].update(oauth="works"))
