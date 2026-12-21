@@ -1,26 +1,55 @@
 name: PR Lens
 
+# Once per pull request, not on every push, as in market-data (MMD-5359). To draw the
+# diagram again for the current head, add the `pr-lens` label (remove and re-add it for a
+# later head). A re-run from the Actions tab replays the old event, so it diffs the old head.
 on:
   pull_request:
+    types: [opened, reopened, ready_for_review, labeled]
 
 permissions:
   contents: write # to publish the rendered SVGs
   pull-requests: write # to post the comment
 
-concurrency: # one run per pull request; a push supersedes the last
-  group: pr-lens-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
+# One run per pull request; a later run supersedes the last. Concurrency is decided before
+# the job's `if`, so a label other than `pr-lens` gets a group of its own: in the shared
+# group its skipped run would cancel a lens run in progress.
+concurrency:
+  group: pr-lens-${{ github.event.pull_request.number }}${{ github.event.action == 'labeled' && github.event.label.name != 'pr-lens' && format('-other-label-{0}', github.run_id) || '' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   lens:
+    if: >-
+      github.event.pull_request.draft == false
+      && (github.event.action != 'labeled' || github.event.label.name == 'pr-lens')
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0 # the diff is between two commits, so both must be here
-      - uses: coldteadotai/pr-lens/packages/action@0e1faae49ace652221d0470f5838dcb560d13f6a # v0
+      # Advisory (PROGRAM-71, as market-data MMD-3128): a provider failure (a 401 from an
+      # exhausted or wrong key) must not turn the check red. base-url and model come from
+      # GitHub variables; the org PR_LENS_MODEL has private visibility and is not visible to
+      # this public repo, so the model default is the one market-data's lens runs.
+      - id: lens
+        uses: coldteadotai/pr-lens/packages/action@a01f509541a7b7c3a13d12cc20523efd6c241545 # v0
+        continue-on-error: true
         with:
           api-key: ${{ secrets.PR_LENS_API_KEY }}
           provider: openai-compatible
-          base-url: https://api.commandcode.ai/provider/v1
-          model: meta/muse-spark-1.3-contributor
+          base-url: ${{ vars.PR_LENS_BASE_URL || 'https://integrate.api.nvidia.com/v1' }}
+          model: ${{ vars.PR_LENS_MODEL || 'nvidia/nemotron-3.5-super-vl-120b-a12b' }}
+      # continue-on-error keeps the check green whether the lens drew a diagram or died on
+      # its first request. Say so where a reader looks.
+      - name: Report a lens run that did not finish
+        if: steps.lens.outcome == 'failure'
+        run: |
+          echo "::warning title=PR Lens did not finish::No diagram comment was posted for this pull request; the lens step failed above."
+          {
+            echo "### PR Lens did not finish"
+            echo ""
+            echo "No diagram comment was posted. The lens step failed and its log is in this run."
+            echo "This check stays green by design (advisory), so this summary carries the failure."
+          } >> "${GITHUB_STEP_SUMMARY}"
