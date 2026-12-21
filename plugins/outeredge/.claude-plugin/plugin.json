@@ -1,8 +1,8 @@
 {
   "name": "outeredge",
-  "version": "3.0.0",
+  "version": "1.0.1",
   "displayName": "Outeredge",
-  "description": "Outeredge market intelligence: the Outeredge MCP server (scoped API key) and the Outeredge skill",
+  "description": "Outeredge market intelligence: the Outeredge MCP server (OAuth sign-in) and the Outeredge skill",
   "author": {
     "name": "Outeredge",
     "url": "https://outeredge.sh"

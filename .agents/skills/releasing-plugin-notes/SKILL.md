@@ -10,6 +10,8 @@ description: >
   into an Outeredge Platform release. The skill fixes how the body is rendered,
   the no-closed-source disclosure rules, and the independent versioning rule.
   It does NOT decide what to release — the user points at the source material.
+metadata:
+  internal: true
 ---
 
 # Releasing the Outeredge plugin from a corpus note (mercuryintelligence/outeredge)
@@ -26,7 +28,8 @@ plugin for Claude Code and Codex, the packaged Outeredge skill, and the public d
   *user's* perspective, and nothing more.
 - **The corpus note is the only authored text.** The user-facing note lives in
   the platform repo as `release-notes/plugins/<id>.md` (frontmatter + prose),
-  is drafted and approved there, and must be merged before a release is cut
+  where `<id>` is `outeredge-X.Y.Z` (the `1.0.0` and `2.0.0` notes belong to the
+  old Mercury plugins line and stay as they are), is drafted and approved there, and must be merged before a release is cut
   here. The GitHub Release body is a rendering of it, never a second draft.
   If the note is missing or needs a change, fix it in platform and re-render;
   do not edit the rendered body.
@@ -44,11 +47,12 @@ plugin for Claude Code and Codex, the packaged Outeredge skill, and the public d
 2. **Update `CHANGELOG.md`**: move the relevant entries out of `[Unreleased]`
    into a dated `## [x.y.z] - YYYY-MM-DD` section. Keep the keep-a-changelog
    shape already used in this file.
-3. **Bump the plugin `version`** to match in both
-   `plugins/outeredge/.claude-plugin/plugin.json` and `plugins/outeredge/plugin.json`
-   (CI requires them equal). Installed plugins stay on their version until it
-   changes. If the skill changed, rebuild `skills/outeredge.zip` with
-   `scripts/build-skill.sh` (CI checks it matches the source).
+3. **Check the plugin `version`.** CI already requires every PR that changes
+   `plugins/outeredge/` to raise the version, so it may be bumped already. To
+   change it, edit `plugins/outeredge/plugin.json` only and run
+   `python3 scripts/build-packages.py`: it copies the version into the Claude
+   manifests, rebuilds `skills/outeredge.zip` and syncs the README (CI checks all
+   of these). Installed plugins stay on their version until it changes.
 4. **Open and merge** the version/changelog change on a branch, or fold it
    into the release PR, per repo convention. The release tag must point at the
    merged commit.
@@ -60,7 +64,11 @@ plugin for Claude Code and Codex, the packaged Outeredge skill, and the public d
    approval before publishing.
 6. **Create the Git tag and GitHub Release** on `main`:
    Build and verify the artifact checksums first: `(cd skills && sha256sum outeredge.zip) > SHA256SUMS`.
-   `gh release create vX.Y.Z skills/outeredge.zip SHA256SUMS --title "$(scripts/render-release-body.sh --title <note.md>)" --notes-file RELEASE_BODY.md`
+   `gh release create outeredge-vX.Y.Z skills/outeredge.zip SHA256SUMS --latest --title "$(scripts/render-release-body.sh --title <note.md>)" --notes-file RELEASE_BODY.md`
+   Tags are `outeredge-vX.Y.Z`: the plain `v1.0.0` and `v2.0.0` tags and the
+   "Mercury plugins 2.0.0" Release belong to the old Mercury plugins line and stay
+   as they are. `--latest` is explicit because GitHub would otherwise keep that
+   older Release marked Latest.
 7. **Do not announce from this repo.** Publishing the GitHub Release posts
    nothing to Discord, and the release needs no draft step here because no
    workflow in this repo announces on publish. The Discord post of the plugins
