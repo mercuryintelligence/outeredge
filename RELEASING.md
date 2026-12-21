@@ -48,7 +48,7 @@ admin-merge after the operator's go, and cut the release by hand as above.
 
 Yes. The reader note is authored and merged in the platform repo as a plugins corpus note before the release is
 cut here. The GitHub Release body is a rendering of it, never a second draft.
-The first Outeredge package version is 1.0.0 (PROGRAM-69 reset the unreleased 3.0.x drafts); coordinate the matching Platform note before cutting that release.
+The first planned Outeredge release is 1.0.1. Use tag `outeredge-v1.0.1` and Platform note `release-notes/plugins/outeredge-1.0.1.md`. Version 1.0.0 was the unreleased reset baseline (PROGRAM-69).
 
 ## Yank
 

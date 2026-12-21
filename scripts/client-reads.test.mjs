@@ -73,10 +73,17 @@ test("selected children follow their parent without waiting for unrelated work",
   assert.equal(results.read, "evidence")
 })
 
-test("the one-call fixing recipe selects the two exact field names", () => {
+test("SOFR and IORB use parallel reads from their respective sources", () => {
   const skill = readFileSync(new URL("../plugins/outeredge/skills/outeredge/SKILL.md", import.meta.url), "utf8")
-  const args = JSON.parse(skill.match(/query_liquidity once with (\{.*\})\./)[1])
-  assert.deepEqual(args.request, {operation: "latest", series: "fed_liquidity", fields: ["SOFR_Rate", "IORB_Rate"]})
+  const recipe = skill.split("For the SOFR–IORB gap")[1].split("Drill down")[0]
+  assert.match(recipe, /query_liquidity reads in parallel/)
+  const requests = [...recipe.matchAll(/: (\{.*\})$/gm)].map(match => JSON.parse(match[1]).request)
+  assert.deepEqual(requests, [
+    {operation: "latest", series: "reference_rates", fields: ["SOFR_Rate"]},
+    {operation: "latest", series: "fed_liquidity", fields: ["IORB_Rate"]}
+  ])
+  assert.match(recipe, /as_of\.SOFR_Rate.*stale.*record_date/)
+  assert.match(skill, /query_economic_state.*when exposed/)
 })
 
 test("direct and delegated plans preserve selected evidence within shared quotas", async () => {

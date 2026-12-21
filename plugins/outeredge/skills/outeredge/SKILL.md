@@ -206,7 +206,12 @@ Output should say whether the move is front-end-led, belly-led, long-end-led, bu
 
 Use when the user asks about liquidity, fiscal impulse, Fed balance sheet, RRP, SOFR/EFFR, dealers/fails, TIC, or Treasury plumbing.
 
-For a broad overview read query_public_finance_state. For a known series read it directly. For the SOFR–IORB gap use query_liquidity once with {"request":{"operation":"latest","series":"fed_liquidity","fields":["SOFR_Rate","IORB_Rate"]}}. Check the shared observation date and rate scale before converting the difference into basis points. Stop if both fixings suffice.
+For a broad overview read query_public_finance_state. For SOFR alone use the first query below. For the SOFR–IORB gap run both query_liquidity reads in parallel.
+
+- SOFR fixing from reference_rates: {"request":{"operation":"latest","series":"reference_rates","fields":["SOFR_Rate"]}}
+- IORB from fed_liquidity: {"request":{"operation":"latest","series":"fed_liquidity","fields":["IORB_Rate"]}}
+
+SOFR in fed_liquidity can be forward-filled. Check as_of.SOFR_Rate and stale against the IORB record_date. If dates differ, read limited history for the missing date. Use only a verified common date and disclose any lag. If either rate is missing, stale or unverified, report the gap in coverage. For rates in percent, the spread in basis points is 100 × (SOFR − IORB).
 
 Drill down only where needed (operations/series as served — confirm via `discover_public_finance` catalogue):
 
@@ -266,7 +271,8 @@ Use the SOFR and CPI recipes in [advanced workflows](references/advanced-workflo
 | Tool | Use |
 |---|---|
 | `discover_economic_data` | Coverage and field conventions. Resolve identities in the history catalog or releases list. |
-| `query_economic_calendar` | Scheduled events in a window (events operation). |
+| `query_economic_calendar` | Scheduled events, including non-US sovereign auctions. For US results use `query_treasury_auctions`. |
+| `query_economic_state` | Snapshot, surprises, revisions and event risk when exposed and promoted. If absent or unavailable, use releases and calendar for the relevant evidence. |
 | `query_economic_releases` | Actual vs consensus, surprises, revisions. |
 | `query_economic_history` | Catalog search, then series reads of official history. |
 | `query_economic_quality` | Freshness/completeness/quality checks. |
