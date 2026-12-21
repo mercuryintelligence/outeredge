@@ -8,7 +8,7 @@ Outeredge connects your agents to market data, economic calendars, public financ
 
 OAuth sign-in is the default in every client below; an API key is only a fallback. Plugins and skills install from this repository, so updates come from GitHub. **Verified** means we tested the OAuth sign-in end to end in that client on the date shown.
 
-<!-- BEGIN: CLIENT-TABLE (generated from docs/harnesses.json by scripts/build-packages.py) -->
+[//]: # (BEGIN CLIENT-TABLE, generated from docs/harnesses.json by scripts/build-packages.py)
 
 | Client | Install | Update | OAuth sign-in | Last verified |
 | --- | --- | --- | --- | --- |
@@ -26,7 +26,7 @@ OAuth sign-in is the default in every client below; an API key is only a fallbac
 | OpenClaw | `openclaw plugins install outeredge --marketplace mercuryintelligence/outeredge`, then `openclaw mcp login outeredge` | `openclaw plugins update outeredge` | Supported by the client, not yet verified with Outeredge | Not yet |
 | [Any other agent](#other-mcp-clients) (Antigravity, Devin, Kiro, OpenHands, Pi, Amp, …) | Add the URL as a remote MCP server and sign in; skill: [generic route](#add-the-skill) | Skill: `DISABLE_TELEMETRY=1 npx skills update` | Depends on the client | Not yet |
 
-<!-- END: CLIENT-TABLE -->
+[//]: # (END CLIENT-TABLE)
 
 ## ChatGPT
 

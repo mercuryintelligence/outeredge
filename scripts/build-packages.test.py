@@ -153,6 +153,18 @@ class BuildPackagesTest(unittest.TestCase):
                 self.edit_harnesses(lambda rows: self.first_verified(rows)["verified"].update(version=value))
                 self.assertFails(self.run_script("--check"), "placeholder")
 
+    def test_verified_date_not_iso_fails(self):
+        self.edit_harnesses(lambda rows: self.first_verified(rows)["verified"].update(date="19/12/2026"))
+        self.assertFails(self.run_script("--check"), "verified.date must be YYYY-MM-DD")
+
+    def test_html_comment_in_guide_fails(self):
+        self.edit("docs/connect-a-client.md", "\n", "\n<!-- note -->\n")
+        self.assertFails(self.run_script("--check"), "must not contain HTML comments")
+        self.assertFails(self.run_script(), "must not contain HTML comments")
+
+    def test_guide_has_no_html_comment(self):
+        self.assertNotIn("<!--", (self.repo / "docs/connect-a-client.md").read_text(encoding="utf-8"))
+
     def test_unknown_oauth_status_fails(self):
         self.edit_harnesses(lambda rows: rows[0].update(oauth="works"))
         self.assertFails(self.run_script("--check"), "oauth must be one of")
