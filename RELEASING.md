@@ -13,9 +13,12 @@ A person tags and publishes a GitHub Release by hand with `gh release create` (s
 
 ## Tag policy
 
-Tags are `vX.Y.Z`, versioned independently of other Outeredge repos (skill, "Independent versioning"). Evidenced in
-`.github/workflows/ci.yml`: the Claude and Codex plugin versions must be equal (line 90). Anything further
-(tag-to-version equality, which commit is tagged, frozen lines) is not enforced by CI and is not stated here.
+Tags are `outeredge-vX.Y.Z` and the Platform reader note is `release-notes/plugins/outeredge-X.Y.Z.md`, versioned
+independently of other Outeredge repos (skill, "Independent versioning"). The plain `v1.0.0` and `v2.0.0` tags, the
+"Mercury plugins 2.0.0" Release and the Platform notes `1.0.0.md`/`2.0.0.md` belong to the old Mercury plugins line
+and stay as they are (PROGRAM-69); create the Release with `--latest` so it replaces that older Release as Latest.
+Evidenced in `.github/workflows/ci.yml`: the Claude and Codex plugin versions must be equal (line 90). Anything
+further (tag-to-version equality, which commit is tagged, frozen lines) is not enforced by CI and is not stated here.
 
 ## Artifacts
 
