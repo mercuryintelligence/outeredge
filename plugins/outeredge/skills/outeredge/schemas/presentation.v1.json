@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://outeredge.sh/schemas/presentation.v1.json",
+  "title": "Outeredge presentation preferences",
+  "description": "Brief format and visual preferences, including an accessible text alternative.",
+  "type": "object",
+  "required": ["schema_version", "revision"],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "depth": {
+      "enum": ["concise", "explained", "quantitative"]
+    },
+    "visuals": {
+      "type": "string",
+      "minLength": 1
+    },
+    "session_artifact": {
+      "type": "string",
+      "minLength": 1
+    },
+    "accessible_text": {
+      "type": "boolean"
+    }
+  },
+  "additionalProperties": true
+}

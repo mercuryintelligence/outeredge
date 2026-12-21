@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://outeredge.sh/schemas/state.v1.json",
+  "title": "Outeredge device state",
+  "description": "Setup state on the user's device. Unknown fields are preserved but inert.",
+  "type": "object",
+  "required": ["schema_version"],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "setup": {
+      "enum": ["deferred", "dismissed", "partial", "ready"]
+    },
+    "defer_until_utc": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {"setup": {"const": "deferred"}},
+        "required": ["setup"]
+      },
+      "then": {
+        "required": ["defer_until_utc"]
+      },
+      "else": {
+        "not": {"required": ["defer_until_utc"]}
+      }
+    }
+  ],
+  "additionalProperties": true
+}

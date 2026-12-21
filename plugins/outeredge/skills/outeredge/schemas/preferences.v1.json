@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://outeredge.sh/schemas/preferences.v1.json",
+  "title": "Outeredge preferences",
+  "description": "Small, explicit device preferences. Unknown fields are preserved but inert and never enable code or supply secrets.",
+  "type": "object",
+  "required": ["schema_version", "revision"],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "language": {
+      "type": "string",
+      "minLength": 2
+    },
+    "timezone": {
+      "type": "string",
+      "minLength": 1,
+      "description": "IANA time zone name, for example Europe/Rome."
+    },
+    "work_style": {
+      "type": "string",
+      "minLength": 1
+    },
+    "exploration": {
+      "enum": ["focused", "connected", "exploratory"]
+    },
+    "delegation": {
+      "type": "object",
+      "properties": {
+        "mode": {"type": "string"},
+        "max_workers": {"type": "integer", "minimum": 0}
+      },
+      "additionalProperties": true
+    },
+    "audit": {
+      "type": "object",
+      "properties": {
+        "record_events": {"type": "boolean"},
+        "retention_days": {"type": "integer", "minimum": 1}
+      },
+      "additionalProperties": true
+    }
+  },
+  "additionalProperties": true
+}
