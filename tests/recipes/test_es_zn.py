@@ -285,6 +285,33 @@ class MarketBreakTest(unittest.TestCase):
         self.assertEqual(recipe.exit_code(out), 4)
 
 
+class DstTransitionTest(unittest.TestCase):
+    """Globex reopens Sunday 18:00 New York time; the UTC hour moves with US daylight time."""
+
+    def utc(self, *a):
+        return datetime(*a, tzinfo=timezone.utc)
+
+    def test_second_sunday_of_march_starts_daylight_time(self):
+        # 2027-03-14 is the second Sunday: reopen 18:00 EDT = 22:00 UTC.
+        self.assertTrue(recipe._market_closed(self.utc(2027, 3, 14, 21, 55)))
+        self.assertFalse(recipe._market_closed(self.utc(2027, 3, 14, 22, 0)))
+        # 2027-03-07 is the first Sunday, still standard time: reopen 18:00 EST = 23:00 UTC.
+        self.assertTrue(recipe._market_closed(self.utc(2027, 3, 7, 22, 0)))
+        self.assertFalse(recipe._market_closed(self.utc(2027, 3, 7, 23, 0)))
+
+    def test_first_sunday_of_november_ends_daylight_time(self):
+        # 2027-11-07 is the first Sunday: reopen 18:00 EST = 23:00 UTC.
+        self.assertTrue(recipe._market_closed(self.utc(2027, 11, 7, 22, 30)))
+        self.assertFalse(recipe._market_closed(self.utc(2027, 11, 7, 23, 0)))
+
+    def test_expected_gap_is_capped_at_three_days(self):
+        from unittest import mock
+        start = self.utc(2027, 1, 1)
+        with mock.patch.object(recipe, "_market_closed", return_value=True):
+            self.assertTrue(recipe._expected_gap(start, start + timedelta(days=2)))
+            self.assertFalse(recipe._expected_gap(start, start + timedelta(days=4)))
+
+
 class EsZnCliTest(unittest.TestCase):
     def test_overflow_inputs_stay_on_exit_codes(self):
         for value in ("1e999999", "5_000", "1e99999999999999999999"):
@@ -295,6 +322,13 @@ class EsZnCliTest(unittest.TestCase):
             self.assertNotIn("Traceback", proc.stderr)
             self.assertEqual(proc.stderr, "")
             self.assertEqual(len(json.loads(proc.stdout)["excluded"]), 1)
+
+    def test_year_one_timestamps_exit_2_without_traceback(self):
+        rows = [dict(bar(s, 0, 100), ts=stamp) for stamp in ("0001-01-01T00:00:00Z", "0001-01-01T01:00:00Z")
+                for s in ("ESc1", "ZNc1")]
+        proc = run_cli("es-zn", rows)
+        self.assertNotIn("Traceback", proc.stderr)
+        self.assertIn(proc.returncode, (2, 4), proc.stderr)
 
     def test_missing_file_and_missing_flag_exit_2(self):
         self.assertEqual(run_args("es-zn", ["--offline", "--input", missing_path()]).returncode, 2)

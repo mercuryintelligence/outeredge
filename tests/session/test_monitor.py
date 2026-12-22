@@ -263,6 +263,23 @@ class CliTest(unittest.TestCase):
             self.assertEqual(out["error"]["code"], "invalid_input")
             self.assertNotIn("Traceback", out["error"]["message"])
 
+    def test_decimal_error_message_names_the_numeric_fields(self):
+        corrupt = json.loads((HERE / "fixtures/s05_budget_calls.json").read_text())["state"]
+        corrupt["reference"]["value"] = "abc"
+        code, out = self.run_cli("evaluate", {"state": corrupt, "now": "2026-12-22T15:05:00Z", "observation": {
+            "value": 5020.0, "as_of": "2026-12-22T15:05:00Z", "id": "a", "contract": "ESH7", "trade_date": "2026-12-22"}})
+        self.assertEqual(code, 2)
+        self.assertIn("numeric field", out["error"]["message"])
+        self.assertNotIn("<class", out["error"]["message"])
+
+    def test_unexpected_exceptions_are_not_swallowed(self):
+        from unittest import mock
+        def boom(data):
+            raise RuntimeError("bug")
+        with mock.patch.object(monitor, "_verbs", return_value={"evaluate": boom}):
+            with self.assertRaises(RuntimeError):
+                monitor.main(["evaluate"], io.StringIO("{}"), io.StringIO())
+
 
 class SpecExampleTest(unittest.TestCase):
     def test_spec_example_state_validates_and_stays_inert_until_active(self):
