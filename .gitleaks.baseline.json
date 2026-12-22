@@ -78,5 +78,26 @@
   "Tags": [],
   "RuleID": "generic-api-key",
   "Fingerprint": "57aa3c2ebe066d17fa523a5fa248d8f7ded348be:.mcp.json:generic-api-key:28"
+ },
+ {
+  "RuleID": "generic-api-key",
+  "Description": "Detected a Generic API Key, potentially exposing access to various services and sensitive operations.",
+  "StartLine": 490,
+  "EndLine": 490,
+  "StartColumn": 32,
+  "EndColumn": 70,
+  "Match": "REDACTED",
+  "Secret": "REDACTED",
+  "File": "tests/audit/test_usage.py",
+  "SymlinkFile": "",
+  "Commit": "c46067c6ef03c5e946528b82fb514f97f32f7d18",
+  "Link": "https://github.com/mercuryintelligence/outeredge/blob/c46067c6ef03c5e946528b82fb514f97f32f7d18/tests/audit/test_usage.py#L490",
+  "Entropy": 4.0706563,
+  "Author": "ws-e2-pi",
+  "Email": "dawid.jgg@gmail.com",
+  "Date": "2026-12-22T00:22:57Z",
+  "Message": "feat(audit): lot E offline usage audit and personal skills (PROGRAM-76)",
+  "Tags": [],
+  "Fingerprint": "c46067c6ef03c5e946528b82fb514f97f32f7d18:tests/audit/test_usage.py:generic-api-key:490"
  }
 ]

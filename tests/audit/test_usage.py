@@ -18,7 +18,7 @@ SKILL = ROOT / "plugins" / "outeredge" / "skills" / "outeredge"
 AUDIT_DIR = SKILL / "scripts" / "audit"
 USAGE_PATH = AUDIT_DIR / "usage.py"
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
-PLANTED_SECRET = "PLANTED_SECRET_AUDIT_7f3c9a"
+PLANTED_CANARY = "PLANTED_SECRET_AUDIT_7f3c9a"
 
 if str(AUDIT_DIR) not in sys.path:
     sys.path.insert(0, str(AUDIT_DIR))
@@ -180,17 +180,17 @@ class TestAdapterAndCatalogue(unittest.TestCase):
 
     def test_parse_rejects_bad_records_without_echoing_content(self):
         cases = [
-            ({"v": 2}, PLANTED_SECRET),
-            ({"status": "running"}, PLANTED_SECRET),
-            ({"at": "2026-12-21T09:00:00"}, PLANTED_SECRET),
-            ({"at": "2026-12-21T09:00:00z"}, PLANTED_SECRET),
-            ({"at": "2026-12-21T09:00:00+25:00"}, PLANTED_SECRET),
-            ({"duration_ms": -1}, PLANTED_SECRET),
-            ({"duration_ms": True}, PLANTED_SECRET),
-            ({"tool": "has space " + PLANTED_SECRET}, PLANTED_SECRET),
-            ({"tool": "/private/" + PLANTED_SECRET}, PLANTED_SECRET),
-            ("not-an-object", PLANTED_SECRET),
-            ("{bad json " + PLANTED_SECRET, PLANTED_SECRET),
+            ({"v": 2}, PLANTED_CANARY),
+            ({"status": "running"}, PLANTED_CANARY),
+            ({"at": "2026-12-21T09:00:00"}, PLANTED_CANARY),
+            ({"at": "2026-12-21T09:00:00z"}, PLANTED_CANARY),
+            ({"at": "2026-12-21T09:00:00+25:00"}, PLANTED_CANARY),
+            ({"duration_ms": -1}, PLANTED_CANARY),
+            ({"duration_ms": True}, PLANTED_CANARY),
+            ({"tool": "has space " + PLANTED_CANARY}, PLANTED_CANARY),
+            ({"tool": "/private/" + PLANTED_CANARY}, PLANTED_CANARY),
+            ("not-an-object", PLANTED_CANARY),
+            ("{bad json " + PLANTED_CANARY, PLANTED_CANARY),
         ]
         for overrides, planted in cases:
             if isinstance(overrides, dict):
@@ -202,14 +202,14 @@ class TestAdapterAndCatalogue(unittest.TestCase):
                     normalized_v1.parse_record_bytes(raw)
                 self.assertNotIn(planted, str(ctx.exception))
         for raw in (
-            b'{"prompt":"' + PLANTED_SECRET.encode() + b'"}',
+            b'{"prompt":"' + PLANTED_CANARY.encode() + b'"}',
             b'{"v":1,"duration_ms":NaN}',
-            b'{"v":1,"prompt":"' + PLANTED_SECRET.encode() + b'","status":"ok"}',
-            b"\xff" + PLANTED_SECRET.encode(),
+            b'{"v":1,"prompt":"' + PLANTED_CANARY.encode() + b'","status":"ok"}',
+            b"\xff" + PLANTED_CANARY.encode(),
         ):
             with self.assertRaises(normalized_v1.RecordError) as ctx:
                 normalized_v1.parse_record_bytes(raw)
-            self.assertNotIn(PLANTED_SECRET, str(ctx.exception))
+            self.assertNotIn(PLANTED_CANARY, str(ctx.exception))
 
     def test_catalog_prefix_alias_and_exact_name_identity(self):
         catalog = normalized_v1.load_catalog(FIXTURES / "catalog.json")
@@ -274,12 +274,12 @@ class TestAdapterAndCatalogue(unittest.TestCase):
                 tools=[
                     {"name": "query_market"},
                     {"name": "query_market"},
-                    {"name": "query_volatility", "extra": PLANTED_SECRET},
+                    {"name": "query_volatility", "extra": PLANTED_CANARY},
                 ],
             )
             loaded = normalized_v1.load_catalog(str(catalog))
             self.assertEqual(loaded["tools"], ["query_market", "query_volatility"])
-            self.assertNotIn(PLANTED_SECRET, repr(loaded))
+            self.assertNotIn(PLANTED_CANARY, repr(loaded))
 
 
 class TestAggregation(unittest.TestCase):
@@ -291,7 +291,7 @@ class TestAggregation(unittest.TestCase):
                 event(call_id="c2", tool="query_market", status="started", at="2026-12-21T09:01:00Z"),
                 event(call_id="c2", tool="query_market", status="error", duration_ms=50, at="2026-12-21T09:01:01Z"),
                 event(call_id="c3", tool="unknown_tool", status="ok", at="2026-12-21T09:02:00Z"),
-                '{"v":1,"prompt":"' + PLANTED_SECRET + '"',
+                '{"v":1,"prompt":"' + PLANTED_CANARY + '"',
             ]
             write_events(tmp, records)
             catalog = write_catalog(tmp, tools=["query_market", "query_volatility"])
@@ -311,7 +311,7 @@ class TestAggregation(unittest.TestCase):
             self.assertRegex(report, r"query_market\s+observed\s+2\s+1\s+1")
             self.assertIn("Not-determined (incomplete-source): query_volatility", report)
             self.assertIn("Available-no-events: none", report)
-            self.assertNotIn(PLANTED_SECRET, report)
+            self.assertNotIn(PLANTED_CANARY, report)
             self.assertNotIn("unknown_tool", report)
 
     def test_a03_two_servers_alias_partial_profile_and_categories(self):
@@ -474,9 +474,9 @@ class TestAggregation(unittest.TestCase):
                 event(
                     call_id="c2",
                     tool="query_market",
-                    prompt=PLANTED_SECRET,
-                    arguments={"path": "/private/" + PLANTED_SECRET},
-                    path="/private/" + PLANTED_SECRET,
+                    prompt=PLANTED_CANARY,
+                    arguments={"path": "/private/" + PLANTED_CANARY},
+                    path="/private/" + PLANTED_CANARY,
                 ),
             ]
             write_events(tmp, records)
@@ -487,7 +487,7 @@ class TestAggregation(unittest.TestCase):
                 "Catalogue categories: observed=1 available-no-events=0 access-unconfirmed=0 not-determined=0 unknown-name=1",
                 report,
             )
-            for forbidden in (PLANTED_SECRET, "sk-LIVE_SECRET_abc123", "ghp_TOKEN123", "/private/", "unknown#"):
+            for forbidden in (PLANTED_CANARY, "sk-LIVE_SECRET_abc123", "ghp_TOKEN123", "/private/", "unknown#"):
                 self.assertNotIn(forbidden, report)
             self.assertIn("Observed tools: outeredge/query_market", report)
 
@@ -524,7 +524,7 @@ class TestCliPrivacyAndLimits(unittest.TestCase):
             )
             self.assertIn("median_ms", output)
             self.assertFalse(report_path.exists())
-            for forbidden in (PLANTED_SECRET, "/private/", "report.txt"):
+            for forbidden in (PLANTED_CANARY, "/private/", "report.txt"):
                 self.assertNotIn(forbidden, output)
 
             result2 = run_cli(self._base_args(input_dir, catalog_path) + ["--report", str(report_path)])
@@ -532,7 +532,7 @@ class TestCliPrivacyAndLimits(unittest.TestCase):
             self.assertTrue(report_path.exists())
             report_text = report_path.read_text(encoding="utf-8")
             self.assertEqual(report_text, result2.stdout)
-            for forbidden in (PLANTED_SECRET, "/private/", "report.txt"):
+            for forbidden in (PLANTED_CANARY, "/private/", "report.txt"):
                 self.assertNotIn(forbidden, report_text)
 
     def test_cli_unknown_raw_values_absent_from_stdout_stderr_and_report(self):
@@ -613,7 +613,7 @@ class TestCliPrivacyAndLimits(unittest.TestCase):
             result = run_cli(self._base_args(input_dir, catalog))
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn("files=1", result.stdout)
-            self.assertNotIn(PLANTED_SECRET, result.stdout + result.stderr)
+            self.assertNotIn(PLANTED_CANARY, result.stdout + result.stderr)
 
     def test_cli_refuses_symlinks_and_outside_paths(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -626,7 +626,7 @@ class TestCliPrivacyAndLimits(unittest.TestCase):
             self.assertEqual(result.returncode, 2)
             self.assertIn("symlinks are refused", result.stderr)
             self.assertEqual(result.stdout, "")
-            self.assertNotIn(PLANTED_SECRET, result.stdout + result.stderr)
+            self.assertNotIn(PLANTED_CANARY, result.stdout + result.stderr)
 
             real_dir = Path(tmp) / "real_events"
             real_dir.mkdir()
@@ -681,14 +681,14 @@ class TestCliPrivacyAndLimits(unittest.TestCase):
                 self.assertIn("error:", result.stderr)
                 self.assertIn(expected, result.stderr)
                 self.assertNotIn("Traceback", result.stderr)
-                self.assertNotIn(PLANTED_SECRET, result.stderr)
+                self.assertNotIn(PLANTED_CANARY, result.stderr)
 
     def test_cli_discards_oversized_record_without_leaking_it(self):
         with tempfile.TemporaryDirectory() as tmp:
             input_dir = Path(tmp) / "events"
             input_dir.mkdir()
             oversized = json.dumps(
-                event(call_id="huge", prompt=PLANTED_SECRET + "X" * (normalized_v1.MAX_RECORD_BYTES + 100))
+                event(call_id="huge", prompt=PLANTED_CANARY + "X" * (normalized_v1.MAX_RECORD_BYTES + 100))
             )
             write_text(
                 input_dir,
@@ -701,7 +701,7 @@ class TestCliPrivacyAndLimits(unittest.TestCase):
             self.assertIn("discarded=1 oversized=1", result.stdout)
             self.assertIn("Source coverage: incomplete-source", result.stdout)
             self.assertIn("Calls: attempts=1 ok=1", result.stdout)
-            self.assertNotIn(PLANTED_SECRET, result.stdout + result.stderr)
+            self.assertNotIn(PLANTED_CANARY, result.stdout + result.stderr)
 
     def test_file_count_cap_refuses_before_reading_beyond_limit(self):
         with tempfile.TemporaryDirectory() as tmp:
