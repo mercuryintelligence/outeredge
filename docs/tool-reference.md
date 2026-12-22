@@ -192,7 +192,9 @@ One bounded snapshot of current USD funding conditions (LCI, Fed liquidity, fisc
 
 #### `query_liquidity`
 
-USD liquidity conditions by series: `lci` (value, averages, regime, pillar contributions, percentile), `fed_liquidity` (balance sheet, net liquidity), `reference_rates` (SOFR, EFFR, BGCR, TGCR, OBFR), `repo` and `rrp` (operations). Operations: `summary` (default, interpreted snapshot), `latest`, `history`.
+USD liquidity conditions by series: `lci` (value, averages, regime, pillar contributions, percentile), `fed_liquidity` (balance sheet, net liquidity, IORB_Rate in percent), `reference_rates` (SOFR, EFFR, BGCR, TGCR, OBFR), `repo` and `rrp` (operations). Operations: `summary` (default, interpreted snapshot), `latest`, `history`.
+
+For SOFR minus IORB, fetch SOFR_Rate from reference_rates and IORB_Rate from fed_liquidity in parallel. SOFR in fed_liquidity may be forward-filled. Check the SOFR as_of date and stale flag, then match the IORB record_date before computing a spread.
 
 #### `query_fiscal`
 

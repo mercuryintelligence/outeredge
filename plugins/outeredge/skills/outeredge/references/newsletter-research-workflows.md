@@ -1,5 +1,10 @@
 # Outeredge Newsletter and Research Workflows
 
+For a broad survey, one [research worker](delegated-research.md) may own the following search and selection steps. Return evidence for each distinct thesis, mark dissent and flag missing summaries. The parent verifies material claims and writes the comparison. Read a single requested article directly.
+
+Run list_articles and get_research together if both source types are requested. Select relevant IDs with summaries and send up to 20 distinct IDs to get_article_bullets in one call. Fetch only the missing evidence from a selected article or document. A title establishes identity. Attribute generated summaries as summaries, and quote only source text you read. When summaries are absent, disclose the gap or check another authorized source.
+
+
 Darth Feedor is not just "latest headlines". It supports progressive retrieval over squawks, newsletters, articles, and research PDFs. Choose the retrieval mode by the user's time horizon and depth need — then ask the Feedor MCP server for the current tool contract before dispatching calls.
 
 ## Retrieval mode by intent
