@@ -33,7 +33,7 @@ The three compatibility aliases below belong to the last group. When reading old
 }
 ```
 
-The [news server registration](https://github.com/mercuryintelligence/darth-feedor/blob/e7d07e62871736ac02cc1fcc46945f8aa47c9ba9/ext_mcp/server.py#L908-L977) names check_news_health as the replacement for tool_health_check. Both call the same news health function. Apply this mapping only to news registrations or traces with verified provenance. Leave ambiguous health probes unresolved.
+The news server registration names check_news_health as the replacement for tool_health_check. Both call the same news health function. Apply this mapping only to news registrations or traces with verified provenance. Leave ambiguous health probes unresolved.
 
 Two additional canonical economic-data tools may be exposed outside this 40-name profile. Keep `query_economic_state` with parent reads and `health_check` with parent diagnostics. Together the map covers 39 canonical names and three aliases. Check availability before calling either tool.
 
