@@ -260,7 +260,7 @@ class BuildPackagesTest(unittest.TestCase):
         self.assertFails(self.run_script("--check"), "must be a **Status:** line")
 
     def test_guide_missing_skill_route_fails(self):
-        self.edit(GUIDE, "**Skill/plugin route:** no plugin format; install the Outeredge skill with `DISABLE_TELEMETRY=1 npx skills add mercuryintelligence/outeredge --skill outeredge`.\n", "")
+        self.edit(GUIDE, "**Skill/plugin route:** no plugin format; install the Outeredge skill with `DISABLE_TELEMETRY=1 npx skills add outeredge-sh/outeredge --skill outeredge`.\n", "")
         self.assertFails(self.run_script("--check"), "missing **Skill/plugin route:**")
 
     def test_guide_duplicate_heading_slug_fails(self):
@@ -271,7 +271,7 @@ class BuildPackagesTest(unittest.TestCase):
     def test_guide_plugin_route_without_install_step_fails(self):
         self.edit(
             GUIDE,
-            "1. Install the plugin: run `copilot plugin marketplace add mercuryintelligence/outeredge`, then `copilot plugin install outeredge@outeredge`. **Expected:** `copilot plugin list` shows `outeredge@outeredge`.\n",
+            "1. Install the plugin: run `copilot plugin marketplace add outeredge-sh/outeredge`, then `copilot plugin install outeredge@outeredge`. **Expected:** `copilot plugin list` shows `outeredge@outeredge`.\n",
             "",
         )
         self.assertFails(self.run_script("--check"), "no numbered OAuth step installs the plugin")

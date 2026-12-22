@@ -17,7 +17,7 @@
     },
     {
       "client": "[Claude](#claude) (claude.ai, Desktop, Cowork)",
-      "install": "**Customize → Connectors → Add → Custom → Web** with the URL; skill: upload the [skill ZIP](https://github.com/mercuryintelligence/outeredge/raw/refs/heads/main/skills/outeredge.zip)",
+      "install": "**Customize → Connectors → Add → Custom → Web** with the URL; skill: upload the [skill ZIP](https://github.com/outeredge-sh/outeredge/raw/refs/heads/main/skills/outeredge.zip)",
       "update": "Connector: hosted. Skill: upload the new ZIP",
       "oauth": "documented",
       "anchor": "#claude",
@@ -26,7 +26,7 @@
     },
     {
       "client": "[Claude Code](#claude-code)",
-      "install": "`/plugin install outeredge --marketplace mercuryintelligence/outeredge`, then `/mcp` → **Authenticate**",
+      "install": "`/plugin install outeredge --marketplace outeredge-sh/outeredge`, then `/mcp` → **Authenticate**",
       "update": "Turn on auto-update in `/plugin` → **Marketplaces**, or run `/plugin marketplace update outeredge`",
       "oauth": "documented",
       "anchor": "#claude-code",
@@ -35,7 +35,7 @@
     },
     {
       "client": "[Codex app](#codex-app)",
-      "install": "Outeredge plugin from the `mercuryintelligence/outeredge` marketplace, then **Authenticate**",
+      "install": "Outeredge plugin from the `outeredge-sh/outeredge` marketplace, then **Authenticate**",
       "update": "`codex plugin marketplace upgrade outeredge`",
       "oauth": "documented",
       "anchor": "#codex-app",
@@ -44,7 +44,7 @@
     },
     {
       "client": "[Codex CLI](#codex-cli)",
-      "install": "`codex plugin marketplace add mercuryintelligence/outeredge`, `codex plugin add outeredge@outeredge`, `codex mcp login outeredge`",
+      "install": "`codex plugin marketplace add outeredge-sh/outeredge`, `codex plugin add outeredge@outeredge`, `codex mcp login outeredge`",
       "update": "`codex plugin marketplace upgrade outeredge`",
       "oauth": "documented",
       "anchor": "#codex-cli",
@@ -67,7 +67,7 @@
     },
     {
       "client": "[GitHub Copilot CLI](#github-copilot-cli)",
-      "install": "`copilot plugin marketplace add mercuryintelligence/outeredge`, then `copilot plugin install outeredge@outeredge`",
+      "install": "`copilot plugin marketplace add outeredge-sh/outeredge`, then `copilot plugin install outeredge@outeredge`",
       "update": "`copilot plugin update outeredge`",
       "oauth": "documented",
       "anchor": "#github-copilot-cli",
@@ -76,7 +76,7 @@
     },
     {
       "client": "[VS Code (Copilot)](#vscode-copilot)",
-      "install": "Open `vscode://chat-plugin/install?source=mercuryintelligence%2Fouteredge&plugin=outeredge`, then **Authenticate** on the server",
+      "install": "Open `vscode://chat-plugin/install?source=outeredge-sh%2Fouteredge&plugin=outeredge`, then **Authenticate** on the server",
       "update": "**Chat: Update Plugins**",
       "oauth": "documented",
       "anchor": "#vscode-copilot",
@@ -121,7 +121,7 @@
     },
     {
       "client": "[OpenClaw](#openclaw)",
-      "install": "`openclaw plugins install outeredge --marketplace mercuryintelligence/outeredge`, then `openclaw mcp login outeredge`",
+      "install": "`openclaw plugins install outeredge --marketplace outeredge-sh/outeredge`, then `openclaw mcp login outeredge`",
       "update": "`openclaw plugins update outeredge`",
       "oauth": "documented",
       "anchor": "#openclaw",

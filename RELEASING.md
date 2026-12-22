@@ -1,6 +1,6 @@
 # Releasing
 
-Release contract for `mercuryintelligence/outeredge` (the Outeredge plugin for Claude Code and Codex). Canon lives in
+Release contract for `outeredge-sh/outeredge` (the Outeredge plugin for Claude Code and Codex). Canon lives in
 the platform repo (operations release-lifecycle doc). Procedure: `.agents/skills/releasing-plugin-notes/SKILL.md`.
 
 ## Release mode
