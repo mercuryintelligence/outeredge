@@ -185,7 +185,14 @@ class BuildPackagesTest(unittest.TestCase):
         self.assertEqual(raw_html("para\n\n<div\nclass=x\n"), "<div")
         self.assertEqual(raw_html("para\n\n<script\nalert(1)\n"), "<script")
         self.assertEqual(raw_html("para\n\n<DIV"), "<DIV")
-        self.assertIsNone(raw_html("A `span\nover one line break` is code: `<div>`.\n"))
+        self.assertIsNone(raw_html("A `span` is code: `<div>`, and so is ``a ` <b> span``.\n"))
+        # Second review: a stray backtick must not hide HTML across any block boundary either,
+        # so a span is matched on one line only (a span across a soft break is scanned: fails closed).
+        for text in ("# H `\n<div>x</div>\n`", "- a `\n- <br>\n`", "a `\n\n---\n<br> `",
+                     "| a ` |\n| <br> ` |", "a `\n===\n<br> `", "> a `\n>\n> <br> `"):
+            with self.subTest(text=text):
+                self.assertIsNotNone(raw_html(text))
+        self.assertEqual(raw_html('x <img alt="<" src=x> y'), '<img alt="<" src=x>')
 
     def test_guide_has_no_raw_html(self):
         self.assertIsNone(BUILD.raw_html((self.repo / "docs/connect-a-client.md").read_text(encoding="utf-8")))

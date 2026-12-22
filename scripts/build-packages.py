@@ -232,7 +232,7 @@ def guide_text():
 # closing tag, an HTML block start with no closing '>' yet (types 1 and 6: `<div` or `<script` then a
 # space or end of line), a comment, a declaration, a processing instruction or CDATA. Autolinks such as
 # <https://x> are not HTML. Fenced blocks and code spans are removed first, since code may show tags; a
-# code span never crosses a blank line, so a stray backtick cannot hide what follows. The guard fails
+# code span is matched on one line only, so a stray backtick cannot hide what follows it. The guard fails
 # closed: a few things marked does not lex as HTML (an escaped \<br>, a tag in an indented code block, a
 # <...> link destination) are refused too; write those differently in the guide.
 HTML_BLOCK_TAGS = (
@@ -242,11 +242,11 @@ HTML_BLOCK_TAGS = (
     "table|tbody|td|tfoot|th|thead|title|tr|track|ul|pre|script|style|textarea"
 )
 RAW_HTML_RE = re.compile(
-    r"<(?:[A-Za-z][A-Za-z0-9-]*(?:\s[^<>]*)?/?>|/[A-Za-z][A-Za-z0-9-]*\s*>|!--|![A-Za-z]|\?|!\[CDATA\[)"
+    r"""<(?:[A-Za-z][A-Za-z0-9-]*(?:\s(?:[^<>"']|"[^"]*"|'[^']*')*)?/?>|/[A-Za-z][A-Za-z0-9-]*\s*>|!--|![A-Za-z]|\?|!\[CDATA\[)"""
     rf"|</?(?i:{HTML_BLOCK_TAGS})(?=\s|/?>|$)"
 )
 FENCE_RE = re.compile(r"^ {0,3}(`{3,}|~{3,})[^\n]*\n.*?^ {0,3}\1[^\n]*$", re.M | re.S)
-CODE_SPAN_RE = re.compile(r"(`+)(?!`)(?:(?!\n[ \t]*\n).)+?(?<!`)\1(?!`)", re.S)
+CODE_SPAN_RE = re.compile(r"(`+)(?!`)[^\n]+?(?<!`)\1(?!`)")
 
 
 def raw_html(text):
