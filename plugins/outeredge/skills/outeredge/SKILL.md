@@ -131,6 +131,10 @@ References bundled with this skill:
 
 - `references/setup.md` — first run, optional three questions, deferral, what may be saved and where.
 - `references/research-method.md` — exploration levels, contrary evidence, the five checks.
+- `references/workspace.md` — the device workspace helper: commands, revisions, locking, permissions and exit codes.
+- `references/session-workflows.md` — assisted sessions: goals, repeated checks, templates and monitor state.
+- `references/artifacts.md` — when and how to show a session view, chart or artifact.
+- `references/python-client.md` — offline Python recipes run locally on data already read through the connector.
 - `references/advanced-workflows.md` — deeper workflow recipes.
 - `references/newsletter-research-workflows.md` — Darth Feedor/newsletter retrieval patterns.
 - `references/tool-selection-cheatsheet.md` — fast tool selection by question type.
