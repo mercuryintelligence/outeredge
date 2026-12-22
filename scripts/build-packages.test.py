@@ -141,6 +141,10 @@ class BuildPackagesTest(unittest.TestCase):
         self.edit(".claude/skills/gitnexus/gitnexus-cli/SKILL.md", "metadata:\n  internal: true\n", "")
         self.assertFails(self.run_script("--check"), "internal: true")
 
+    def test_colon_in_plain_frontmatter_value_fails(self):
+        self.edit("plugins/outeredge/skills/outeredge/SKILL.md", "description: ", 'description: Also handles "Set up": optional, ')
+        self.assertFails(self.run_script("--check"), "strict YAML")
+
     def test_new_unflagged_skill_fails(self):
         skill = self.repo / ".github/skills/probe/SKILL.md"
         skill.parent.mkdir(parents=True)

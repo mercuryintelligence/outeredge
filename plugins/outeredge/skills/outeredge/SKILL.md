@@ -1,6 +1,6 @@
 ---
 name: outeredge
-description: Route market, economic calendar, public finance, and news or newsletter research through the Outeredge tools available to the connected client. Also handles "Set up Outeredge": optional device-local preferences, briefs and session follow-up.
+description: Route market, economic calendar, public finance, and news or newsletter research through the Outeredge tools available to the connected client. Also handles "Set up Outeredge" for optional device-local preferences, briefs and session follow-up.
 ---
 
 # Outeredge Platform — Session Onboarding & Workflow Hub

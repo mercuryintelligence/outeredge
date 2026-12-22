@@ -271,6 +271,23 @@ def internal_skills():
         raise SystemExit("Add 'metadata:\\n  internal: true' to the frontmatter of: " + ", ".join(missing))
 
 
+def plain_frontmatter():
+    """Strict YAML loaders such as the skills CLI skip a SKILL.md whose plain (unquoted) frontmatter
+    value holds ': ' or ' #'. Lenient clients still load it, so this fails here instead."""
+    listed = subprocess.run(["git", "ls-files", "*SKILL.md"], cwd=root, check=True, capture_output=True, text=True)
+    bad = []
+    for path in listed.stdout.split():
+        text = (root / path).read_text(encoding="utf-8")
+        front = text.split("\n---\n", 1)[0] if text.startswith("---\n") else ""
+        for line in front.splitlines()[1:]:
+            key, sep, value = line.partition(": ")
+            value = value.strip()
+            if sep and value and value[0] not in "\"'|>" and (": " in value or " #" in value):
+                bad.append(f"{path} ({key.strip()})")
+    if bad:
+        raise SystemExit("Quote or reword these frontmatter values, which strict YAML rejects: " + ", ".join(bad))
+
+
 # One-time version resets the bump check accepts. PROGRAM-69: the operator ruled that the plugin starts its
 # public line at 1.0.0; nobody had installed 3.0.x. Any later change must raise the version above the reset.
 RESETS = {("3.0.1", "1.0.0")}
@@ -308,6 +325,7 @@ def main():
         bump_check(args.bump_base)
         return
     internal_skills()
+    plain_frontmatter()
     expected = manifests()
     expected["docs/connect-a-client.md"] = guide_text()
     stale = [path for path, text in expected.items() if (root / path).read_text(encoding="utf-8") != text]
