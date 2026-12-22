@@ -1076,7 +1076,9 @@ class IntegrityTests(WorkspaceTestBase):
         )
         self.assertEqual(rc, 3, out)
         self.assertIn("forget about", out["error"]["message"])
-        self.assertIn("move the file", out["error"]["message"])
+        msg = out["error"]["message"]
+        self.assertIn("move the file", msg)
+        self.assertLess(msg.index("move the file"), msg.index("forget about"))  # keeping the file is offered first
         self.assertEqual(Path(about).read_bytes(), before)
         self.assertFalse(os.path.exists(self.path("workspace.json")))
         rc, out, _ = self.run_cli(["forget", "about"])
@@ -1494,6 +1496,13 @@ class NewContractTests(WorkspaceTestBase):
         self.assertEqual(rc, 2, out)
         self.assertEqual(out["error"]["code"], 2)
         self.assertFalse(os.path.exists(self.root))
+
+    def test_parse_stdin_maps_recursion_error_to_exit2(self):
+        from unittest import mock
+        with mock.patch.object(workspace.json, "loads", side_effect=RecursionError):
+            with self.assertRaises(workspace.HelperError) as caught:
+                workspace._parse_stdin('{"root": "x"}')
+        self.assertEqual(caught.exception.code, 2)
 
     def test_w01_set_root_future_pointer_is_read_only(self):
         future_home = os.path.join(self.tmp, "future-home")

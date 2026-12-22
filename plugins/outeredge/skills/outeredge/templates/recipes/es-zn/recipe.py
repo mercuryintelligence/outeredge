@@ -261,8 +261,8 @@ def main(argv=None):
         with open(args.input, encoding="utf-8") as handle:
             data = json.load(handle, parse_float=Decimal)
         output = compute(data["rows"] if isinstance(data, dict) and "rows" in data else data)
-    except (OSError, ValueError) as error:
-        kind = "invalid input" if isinstance(error, (InputError, json.JSONDecodeError)) else "cannot read input"
+    except (OSError, ValueError, ArithmeticError) as error:
+        kind = "invalid input" if isinstance(error, (InputError, json.JSONDecodeError, ArithmeticError)) else "cannot read input"
         print("error: %s" % kind, file=sys.stderr)
         return 2
     json.dump(output, sys.stdout, indent=2)

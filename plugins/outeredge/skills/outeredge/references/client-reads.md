@@ -6,13 +6,17 @@ A simple quote takes one targeted read. Use native lists of symbols or IDs where
 
 In Code Mode use the host's authenticated read adapter. Keep news arguments flat. The client owns batching and [delegated research](delegated-research.md). There is no server-side batch or execute step. A separate Python process cannot assume it inherits the host connection.
 
-Create one submit function for the whole question. Share it across discovery, refinement and verification, including worker requests. Keep it alive across code cells or let the parent submit all jobs. A fresh session resets the counters. Use the one-shot wave helper only for a complete independent question. If the host cannot maintain a shared queue or disjoint reservations, keep the work direct.
+Create one submit function for the whole question. Share it across discovery, refinement and verification, including worker requests. Keep it alive across code cells or let the parent submit all jobs. Reuse earlier results and pass only the time left until the original deadline. Set the budget from the remaining time for the question. A fresh session resets the counters. Use the one-shot wave helper only for a complete independent question. If the host cannot maintain a shared queue or disjoint reservations, keep the work direct.
 
 Use documentBrief as a routing check before reserving a worker. Supply only validated IDs. If it returns null, route directly. Use the same global, service and time ceilings. Never pass the policy object or a raw source as a worker prompt.
 
 The parent assigns a stable job ID per tool, arguments, profile and window, reuses completed evidence and chooses trusted owner and service labels. Validate tool access and arguments in the host. A retry gets a new attempt ID. The adapter must perform exactly one physical read, observe cancellation and settle only when the transport stops. The host enforces authorization, service call and rate limits, and any stricter quotas. A timeout ends the wait, while an unsettled read still holds its physical slot. Queue time counts toward the original deadline.
 
+Both createSession and wave default to maxCalls=12. The limit covers the entire session, including follow-ups across submissions. Further jobs return call_budget without invoking the transport. Override maxCalls only within the host and user limits.
+
 For example, reserve twelve attempts, three slots and one news slot. Give the document branch exclusive use of news, six attempts and one slot. Keep six attempts and two slots for the parent. Failed attempts, retries and every cursor page count. Use lower limits if applicable.
+
+The routeTask example takes a validated quote or a set of article IDs. The host binds submit to the existing session for its chosen provider. Its screen adapter starts a worker on that provider with the brief alone and uses the same queue. If delegation is unavailable, the parent projects normalized article evidence onto known fields. Validate and redact field values in the read adapter before sharing evidence.
 
 The read adapter should prefer structuredContent, unwrap result where appropriate and inspect isError, data.error, status, freshness, warnings, coverage and pagination. If only text is available, check for rows after the header. Preserve missing or stale states and units. Return a short evidence record.
 
@@ -27,6 +31,30 @@ export function documentBrief(policy, sourceIds) {
     !(Number.isSafeInteger(id) && id > 0) &&
     !(typeof id === "string" && /^[a-zA-Z0-9._:-]{1,128}$/.test(id)))) return null
   return {owner: "documents", ids: [...sourceIds], maxDepth: 0}
+}
+
+export async function routeTask(task, policy, host) {
+  const {provider} = host
+  if (task.kind === "quote") {
+    return host.submit(provider, [{
+      id: "quote:" + task.symbol, service: "market", tool: "query_market",
+      args: {request: {operation: "symbol", symbol: task.symbol}}
+    }])
+  }
+  if (task.kind !== "articles" || !Array.isArray(task.ids) || !task.ids.length ||
+      task.ids.some(id => !Number.isSafeInteger(id) || id <= 0))
+    throw Error("Invalid article selection")
+  const ids = [...new Set(task.ids)]
+  const brief = ids.length > 1 && documentBrief(policy, ids)
+  if (brief && host.screen) return host.screen(provider, brief)
+  const rows = await host.submit(provider, ids.map(id => ({
+    id: "article:" + id, service: "news", tool: "get_article_detail", args: {article_id: id}
+  })))
+  const fields = ["id", "claim", "asOf", "state", "code", "level", "units", "stale"]
+  return Object.fromEntries(Object.entries(rows).map(([key, row]) => [
+    key, Object.fromEntries(fields.filter(field => Object.hasOwn(row, field))
+      .map(field => [field, row[field]]))
+  ]))
 }
 
 export function createSession(invoke, read, {

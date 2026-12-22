@@ -755,7 +755,7 @@ def _current_revision(root, name, workspace):
     if os.path.exists(path) or os.path.islink(path):
         raise HelperError(
             3,
-            "revision conflict for %s: existing unindexed file; run forget %s or move the file"
+            "revision conflict for %s: existing unindexed file; move the file away to keep it, or run forget %s to delete it"
             % (name, name),
         )
     return 0

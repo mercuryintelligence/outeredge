@@ -327,7 +327,9 @@ def main(argv, stdin, stdout):
         return fail("stdin is not valid JSON")
     except KeyError as exc:
         return fail(f"missing key {exc.args[0]!r}")
-    except (ValueError, TypeError, AttributeError, ArithmeticError) as exc:
+    except ArithmeticError:
+        return fail("a numeric field (value, threshold or reference) is not a valid finite number")
+    except (ValueError, TypeError, AttributeError) as exc:
         return fail(str(exc)[:200])
     stdout.write(json.dumps(result) + "\n")
     return 0

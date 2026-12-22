@@ -13,4 +13,4 @@
 | What is liquidity doing? | `query_public_finance_state` | `query_liquidity`, pillar drilldowns (`query_fiscal`, `query_market_plumbing`) |
 | What is in the news now? | `get_squawks` | `get_squawk_context` |
 | What have newsletters said about X? | `list_articles` | `get_article_bullets`, `get_article_detail` on selected IDs, `search_article_bullets` |
-| Need a custom cross-service statistic? | Sequential `discover_*` / `query_*` calls | Join results explicitly in the reply; no code-execution tool |
+| Need a custom cross-service statistic? | Client Code Mode with bounded reads, parallel tool calls, or native multi-item reads on serial clients | Join compatible observations in the client |
