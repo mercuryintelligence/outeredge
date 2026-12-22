@@ -1,0 +1,21 @@
+{
+  "v": 1,
+  "server": "outeredge",
+  "prefix": "mcp__outeredge__",
+  "profile": "profile-a",
+  "complete": true,
+  "captured_at": "2026-12-21T09:00:00Z",
+  "tools": [
+    "mcp__outeredge__query_market",
+    "mcp__outeredge__query_liquidity",
+    "mcp__outeredge__query_volatility",
+    "mcp__outeredge__query_options"
+  ],
+  "aliases": {
+    "mkt": "query_market"
+  },
+  "families": {
+    "query_market": "market",
+    "query_options": "market"
+  }
+}
