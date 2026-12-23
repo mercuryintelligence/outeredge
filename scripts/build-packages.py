@@ -22,7 +22,7 @@ GUIDE = root / "docs/connect-a-client.md"
 # validator rejects raw HTML (ERR_RAW_HTML). They render as nothing on GitHub and in the docs site.
 TABLE_START = "[//]: # (BEGIN CLIENT-TABLE, generated from docs/harnesses.json by scripts/build-packages.py)\n"
 TABLE_END = "[//]: # (END CLIENT-TABLE)"
-SKILL_ONE_LINER = "DISABLE_TELEMETRY=1 npx skills add mercuryintelligence/outeredge --skill outeredge"
+SKILL_ONE_LINER = "DISABLE_TELEMETRY=1 npx skills add outeredge-sh/outeredge --skill outeredge"
 PLACEHOLDER = re.compile(r"\b(n/?a|not recorded|unknown|unrecorded|tbd|todo|none)\b|^\W*$", re.I)
 OAUTH = {
     "verified": "Verified",
@@ -257,7 +257,7 @@ def raw_html(text):
 
 def internal_skills():
     """Every SKILL.md outside the plugin is repo tooling: it must carry metadata.internal so that
-    `npx skills add mercuryintelligence/outeredge` offers users only the Outeredge skill."""
+    `npx skills add outeredge-sh/outeredge` offers users only the Outeredge skill."""
     listed = subprocess.run(["git", "ls-files", "*SKILL.md"], cwd=root, check=True, capture_output=True, text=True)
     missing = []
     for path in listed.stdout.split():
@@ -292,6 +292,17 @@ def plain_frontmatter():
 # public line at 1.0.0; nobody had installed 3.0.x. Any later change must raise the version above the reset.
 RESETS = {("3.0.1", "1.0.0")}
 
+# Versions merged to main ahead of their release, whose PRs may still change the plugin under the same version
+# until the release tag outeredge-v<version> exists. PROGRAM-95: 1.1.0 merged before the org rename and is
+# released once, after the rename PRs land; the tag closes the exception on its own.
+UNRELEASED = {"1.1.0"}
+
+
+def released(version):
+    return subprocess.run(
+        ["git", "rev-parse", "-q", "--verify", f"refs/tags/outeredge-v{version}"], cwd=root, capture_output=True,
+    ).returncode == 0
+
 
 def bump_check(base):
     changed = subprocess.run(
@@ -307,6 +318,9 @@ def bump_check(base):
     new = read_json(f"{PLUGIN}/plugin.json")["version"]
     if (old, new) in RESETS:
         print(f"version reset {old} -> {new} (allowed once, see RESETS) covers {len(changed)} changed plugin files")
+        return
+    if new == old and new in UNRELEASED and not released(new):
+        print(f"{new} is not released yet (no outeredge-v{new} tag, see UNRELEASED): covers {len(changed)} changed plugin files")
         return
     if parse_version(new) <= parse_version(old):
         raise SystemExit(

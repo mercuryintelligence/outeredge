@@ -102,6 +102,16 @@ Discover the tools and schemas available to the signed-in user before each workf
 - Join compatible observations in the client. A remote executor is unnecessary.
 - For Darth Feedor signatures, freshness and evidence semantics, raw-squawk lexical search, and progressive retrieval sequences, invoke `get_news_guide` for the authoritative live contract.
 
+### Just-released figures
+
+Right after a scheduled release, the squawk usually arrives before the calendar figure. In recent weeks the squawk landed a median of under a minute after the scheduled time (nine in ten within about three minutes), while the calendar actual took a median of about four minutes (nine in ten within about thirteen).
+
+- In the first minutes after a scheduled release, if `query_economic_calendar` has no actual yet, call `get_squawks` in a narrow window starting at the scheduled time.
+- Quote a squawk figure as provisional and give the time it was received.
+- Check it against the calendar as soon as the actual appears, and correct the answer if they differ.
+- No squawk does not mean no release: many events never get one. Keep checking the calendar.
+- Take consensus and previous only from the calendar, never from a squawk.
+
 ### Health
 
 Use diagnostics only on request or to investigate a failure. Skip preflight checks on ordinary reads.

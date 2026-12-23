@@ -1,7 +1,7 @@
 ---
 name: releasing-plugin-notes
 description: >
-  Cut a release of the Outeredge plugin in this repo (mercuryintelligence/outeredge): render the
+  Cut a release of the Outeredge plugin in this repo (outeredge-sh/outeredge): render the
   GitHub Release body from the merged platform corpus note
   (release-notes/plugins/<id>.md). The platform bot announces the note on Discord. Not the generic npm
   releasing skill. TRIGGER when the user says to release, cut a
@@ -14,7 +14,7 @@ metadata:
   internal: true
 ---
 
-# Releasing the Outeredge plugin from a corpus note (mercuryintelligence/outeredge)
+# Releasing the Outeredge plugin from a corpus note (outeredge-sh/outeredge)
 
 This repo publishes the user-facing Outeredge Platform: the `outeredge`
 plugin for Claude Code and Codex, the packaged Outeredge skill, and the public docs in

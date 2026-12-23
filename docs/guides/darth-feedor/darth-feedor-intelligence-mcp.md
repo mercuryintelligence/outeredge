@@ -2,13 +2,13 @@
 
 **Version:** v0.3.2
 
-Darth Feedor is Mercury’s read-only market-intelligence MCP server. It gives agents and users four complementary evidence surfaces: processed rolling market context, recent squawk evidence, article intelligence, and institutional research.
+Darth Feedor is Outeredge’s read-only market-intelligence MCP server. It gives agents and users four complementary evidence surfaces: processed rolling market context, recent squawk evidence, article intelligence, and institutional research.
 
 Use it progressively: start with the smallest useful view, check freshness, inspect source-facing evidence, and deepen only when the question requires it.
 
 - **Version:** `0.3.2`
-- **MCP endpoint:** `https://mcp.mercuryintelligence.net/mcp` (the single Mercury server)
-- **Authentication:** OAuth sign-in with your Mercury account
+- **MCP endpoint:** `https://mcp.outeredge.sh/mcp` (the single Outeredge server)
+- **Authentication:** OAuth sign-in with your Outeredge account
 - **Transport:** Streamable HTTP
 - **Machine schema authority:** MCP `tools/list`
 - **Runtime usage guide:** `get_news_guide()`
@@ -42,8 +42,8 @@ The v0.3.2 public surface contains **14 MCP tools**. You should not need to memo
 ### Connect
 
 ```text
-endpoint: https://mcp.mercuryintelligence.net/mcp
-authentication: OAuth (your client runs the Mercury sign-in)
+endpoint: https://mcp.outeredge.sh/mcp
+authentication: OAuth (your client runs the Outeredge sign-in)
 ```
 
 Do not log or commit sign-in tokens.
@@ -1007,8 +1007,8 @@ TOON escapes physical row/column separators and controls. It is optimized for co
 | Property | Public contract |
 |---|---|
 | Transport | Streamable HTTP |
-| Endpoint | `https://mcp.mercuryintelligence.net/mcp` |
-| Authentication | OAuth sign-in with your Mercury account |
+| Endpoint | `https://mcp.outeredge.sh/mcp` |
+| Authentication | OAuth sign-in with your Outeredge account |
 | Rate limit | 10 requests/second per client, burst 50 |
 | Runtime version | `serverInfo.version` |
 | Default inspection format | TOON where supported |

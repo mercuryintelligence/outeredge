@@ -22,7 +22,7 @@ Ask for anything missing, but don't be pedantic — file quickly with what you h
 
 Direct the user to open an issue at:
 
-**https://github.com/mercuryintelligence/outeredge/issues/new**
+**https://github.com/outeredge-sh/outeredge/issues/new**
 
 Use this template:
 
