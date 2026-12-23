@@ -1,0 +1,8 @@
+{"v":1,"source":"local-01","profile":"profile-a","session":"s3","call_id":"c1","at":"2026-12-21T09:00:00Z","server":"outeredge","tool":"query_market","status":"started"}
+{"v":1,"source":"local-01","profile":"profile-a","session":"s3","call_id":"c1","at":"2026-12-21T09:00:01Z","server":"outeredge","tool":"query_market","status":"ok","duration_ms":182}
+{"v":1,"source":"local-01","profile":"profile-a","session":"s3","call_id":"c2","at":"2026-12-21T09:01:00Z","server":"outeredge","tool":"query_volatility","status":"started"}
+{"v":1,"source":"local-01","profile":"profile-a","session":"s3","call_id":"c2","at":"2026-12-21T09:01:01Z","server":"outeredge","tool":"query_volatility","status":"started"}
+{"v":1,"source":"local-01","profile":"profile-a","session":"s3","call_id":"c2","at":"2026-12-21T09:01:02Z","server":"outeredge","tool":"query_volatility","status":"error","duration_ms":20}
+{"v":1,"source":"local-01","profile":"profile-a","session":"s3","call_id":"c3","at":"2026-12-21T09:02:00Z","server":"outeredge","tool":"unknown_tool_xyz","status":"ok","duration_ms":5}
+{"v":1,"source":"local-01","profile":"profile-a","session":"s3","call_id":"c4","at":"2026-12-21T09:03:00Z","server":"outeredge","tool":"query_market","status":"ok","duration_ms":100,"prompt":"PLANTED_SECRET_AUDIT_7f3c9a","arguments":{"path":"/private/PLANTED_SECRET_AUDIT_7f3c9a/report.txt"},"path":"/private/PLANTED_SECRET_AUDIT_7f3c9a/report.txt"}
+{"v":1,"source":"local-01","profile":"profile-a","session":"s3","prompt":"PLANTED_SECRET_AUDIT_7f3c9a","arguments":{"text":"PLANTED_SECRET_AUDIT_7f3c9a"}

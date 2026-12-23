@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://outeredge.sh/schemas/markets.v1.json",
+  "title": "Outeredge markets profile",
+  "description": "Watchlist and research themes. Continuous futures symbols use the public root-plus-c1 form; bare roots are options roots only.",
+  "type": "object",
+  "required": ["schema_version", "revision"],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "primary": {
+      "type": "array",
+      "items": {"type": "string", "minLength": 1}
+    },
+    "secondary": {
+      "type": "array",
+      "items": {"type": "string", "minLength": 1}
+    },
+    "benchmarks": {
+      "type": "array",
+      "items": {"type": "string", "minLength": 1}
+    },
+    "option_roots": {
+      "type": "array",
+      "items": {"type": "string", "minLength": 1}
+    },
+    "themes": {
+      "type": "array",
+      "items": {"type": "string", "minLength": 1}
+    }
+  },
+  "additionalProperties": true
+}

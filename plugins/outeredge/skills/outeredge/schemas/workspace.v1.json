@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://outeredge.sh/schemas/workspace.v1.json",
+  "title": "Outeredge workspace index",
+  "description": "Index of the categories that exist in one authorised workspace, with paths relative to its root and the revision of each category (0 when absent).",
+  "type": "object",
+  "required": ["schema_version", "categories"],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "workspace_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "categories": {
+      "type": "object",
+      "properties": {
+        "preferences": {
+          "type": "object",
+          "required": ["path", "revision"],
+          "properties": {
+            "path": {"const": "preferences.json"},
+            "revision": {"type": "integer", "minimum": 0}
+          },
+          "additionalProperties": true
+        },
+        "markets": {
+          "type": "object",
+          "required": ["path", "revision"],
+          "properties": {
+            "path": {"const": "profile/markets.json"},
+            "revision": {"type": "integer", "minimum": 0}
+          },
+          "additionalProperties": true
+        },
+        "presentation": {
+          "type": "object",
+          "required": ["path", "revision"],
+          "properties": {
+            "path": {"const": "profile/presentation.json"},
+            "revision": {"type": "integer", "minimum": 0}
+          },
+          "additionalProperties": true
+        },
+        "about": {
+          "type": "object",
+          "required": ["path", "revision"],
+          "properties": {
+            "path": {"const": "profile/about-me.md"},
+            "revision": {"type": "integer", "minimum": 0}
+          },
+          "additionalProperties": true
+        },
+        "interests": {
+          "type": "object",
+          "required": ["path", "revision"],
+          "properties": {
+            "path": {"const": "profile/research-interests.md"},
+            "revision": {"type": "integer", "minimum": 0}
+          },
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": {
+        "type": "object",
+        "required": ["path", "revision"],
+        "properties": {
+          "path": {"type": "string", "minLength": 1},
+          "revision": {"type": "integer", "minimum": 0}
+        },
+        "additionalProperties": true
+      }
+    }
+  },
+  "additionalProperties": true
+}

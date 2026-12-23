@@ -133,6 +133,11 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/catalog"
           "$RUNNER_TEMP/catalog/bin/python" -m pip install --only-binary=:all: jsonschema==4.26.0
           "$RUNNER_TEMP/catalog/bin/python" scripts/check-mcp-catalog.test.py
+      - name: Workspace, session, recipe and audit helpers (stdlib)
+        run: |
+          for suite in workspace session recipes audit; do
+            python3 -B -m unittest discover "tests/$suite"
+          done
       - name: Skill cites only live v2 tools
         run: python3 scripts/check-using-mercury-tools.py
       - name: Packaged skill matches source

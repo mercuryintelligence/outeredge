@@ -21,6 +21,7 @@ These docs are intentionally compact: fewer pages, more substance per page. Star
 | [[tool-reference|Tool reference]] | All MCP tools grouped by service, with source-backed descriptions, parameters, defaults, and guardrails. |
 | [[concepts|Concepts]] | AMT, volatility regime, LCI/liquidity pillars, curve/STIR, newsletter retrieval model. |
 | [[troubleshooting|Troubleshooting]] | MCP connection, sign-in, Desktop connector, stale/missing data. |
+| [Workspace host matrix](workspace-hosts.md) | Which Workspace features each client supports, verified or only documented. |
 
 ## Recommended first command
 
