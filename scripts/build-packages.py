@@ -193,7 +193,7 @@ def validate_guide_structure(text):
             raise SystemExit(f"{where}: the OAuth path needs at least 3 numbered steps, found {len(oauth_steps)}")
         if row["route"] == "plugin" and not any(
             re.search(
-                r"/plugin install|plugin (?:install|add) \S|plugins install \S|chat-plugin/install",
+                r"/plugin install|plugin (?:install|add) \S|plugins install \S|chat-plugin/install|\*\*Add marketplace\*\*|\*\*Add ZIP file\*\*",
                 block.split("\n**Skill/plugin route:**", 1)[0],
             )
             for _, block in oauth_steps

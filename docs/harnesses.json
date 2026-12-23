@@ -17,12 +17,12 @@
     },
     {
       "client": "[Claude](#claude) (claude.ai, Desktop, Cowork)",
-      "install": "**Customize → Connectors → Add → Custom → Web** with the URL; skill: upload the [skill ZIP](https://github.com/outeredge-sh/outeredge/raw/refs/heads/main/skills/outeredge.zip)",
-      "update": "Connector: hosted. Skill: upload the new ZIP",
+      "install": "**Customize → Plugins → Add → Add marketplace → Add from a repository** `outeredge-sh/outeredge`, add **outeredge**, then **Finish setup** and sign in",
+      "update": "Connector: hosted. Plugin: from the marketplace in **Customize → Plugins**",
       "oauth": "documented",
       "anchor": "#claude",
-      "official_link": "https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp",
-      "route": "skills.sh"
+      "official_link": "https://support.claude.com/en/articles/13837440-use-plugins-in-claude",
+      "route": "plugin"
     },
     {
       "client": "[Claude Code](#claude-code)",

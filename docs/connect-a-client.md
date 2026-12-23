@@ -15,7 +15,7 @@ OAuth sign-in is the default in every client below; an API key is only a fallbac
 | Client | Install | Update | OAuth sign-in | Last verified |
 | --- | --- | --- | --- | --- |
 | [ChatGPT](#chatgpt) (Web, Desktop) | Private **Outer Edge** app: **Settings → Apps → Connect** | Hosted, nothing to update | Verified (Web, and Desktop on Fedora) | 2026-12-19 |
-| [Claude](#claude) (claude.ai, Desktop, Cowork) | **Customize → Connectors → Add → Custom → Web** with the URL; skill: upload the [skill ZIP](https://github.com/outeredge-sh/outeredge/raw/refs/heads/main/skills/outeredge.zip) | Connector: hosted. Skill: upload the new ZIP | Supported by the client, not yet verified with Outeredge | Not yet |
+| [Claude](#claude) (claude.ai, Desktop, Cowork) | **Customize → Plugins → Add → Add marketplace → Add from a repository** `outeredge-sh/outeredge`, add **outeredge**, then **Finish setup** and sign in | Connector: hosted. Plugin: from the marketplace in **Customize → Plugins** | Supported by the client, not yet verified with Outeredge | Not yet |
 | [Claude Code](#claude-code) | `/plugin install outeredge --marketplace outeredge-sh/outeredge`, then `/mcp` → **Authenticate** | Turn on auto-update in `/plugin` → **Marketplaces**, or run `/plugin marketplace update outeredge` | Supported by the client, not yet verified with Outeredge | Not yet |
 | [Codex app](#codex-app) | Outeredge plugin from the `outeredge-sh/outeredge` marketplace, then **Authenticate** | `codex plugin marketplace upgrade outeredge` | Supported by the client, not yet verified with Outeredge | Not yet |
 | [Codex CLI](#codex-cli) | `codex plugin marketplace add outeredge-sh/outeredge`, `codex plugin add outeredge@outeredge`, `codex mcp login outeredge` | `codex plugin marketplace upgrade outeredge` | Supported by the client, not yet verified with Outeredge | Not yet |
@@ -52,26 +52,32 @@ Official documentation: [OpenAI: Connecting custom MCP servers in ChatGPT](https
 
 ## Claude
 
-**Status:** Supported by the client, not yet verified with Outeredge (operator OAuth check recorded 2026-12-19, PROGRAM-29 seq19/24-25; client version not recorded).
+**Status:** Supported by the client, not yet verified with Outeredge (operator walk-through of the plugin route reported 2026-12-23, PROGRAM-80; client version not recorded).
 
-For **Claude Desktop, claude.ai, and Cowork**, use a remote connector rather than Claude Desktop's local MCP config file.
+For **claude.ai, Claude Desktop and Cowork**, install the Outeredge plugin from its marketplace repository. The plugin brings the Outeredge skill and the Outeredge connector together; you then sign in with OAuth. Plugins are available on all Claude plans. A bare connector without the plugin is the fallback below.
 
-1. Open the connectors page in Claude (claude.ai or Claude Desktop: **Customize → Connectors**). **Expected:** the Connectors page lists your connectors and an add button. On Team or Enterprise plans, an Owner or Primary Owner first adds the connector in **Organization settings → Connectors → Add → Custom → Web**.
-2. Click **+ Add**, then **Add custom connector** (Team and Enterprise owners: **Add → Custom → Web**). **Expected:** the connector form opens.
-3. Enter the remote MCP server URL `https://mcp.outeredge.sh/mcp` exactly, click **Continue**, and name the connector **Outeredge**. **Expected:** Claude shows the connector name and the sign-in options it detected.
-4. Keep **Sign-in method** on **OAuth**. Under how Claude identifies itself, choose **Automatic registration (DCR)** and leave the client ID and secret empty. Click **Add**. **Expected:** the Outeredge connector is saved and listed.
-5. Click **Connect** on the Outeredge connector and approve the Outeredge sign-in in the browser window that opens. **Expected:** the connector shows as connected.
-6. Enable Outeredge under **Connectors** in your conversation and run the [connection check](#check-the-connection) prompt. **Expected:** the response lists one Outeredge market-data domain from `discover_market_data`.
+1. Open **Customize** and select the **Plugins** tab (on the web: `claude.ai/customize`). **Expected:** the Plugins tab opens with an **Add** button.
+2. Click **Add**, select **Add marketplace**, choose **Add from a repository**, and enter `outeredge-sh/outeredge`. **Expected:** the Outeredge marketplace is added and the **outeredge** plugin appears in the plugin list. If your organization restricts marketplace sources, Claude refuses the repository; ask your admin to allow it.
+3. Open the **outeredge** plugin in the list and click **Add**. **Expected:** the plugin is installed with the Outeredge skill and the Outeredge connector.
+4. On the plugin's Outeredge connector, click **Finish setup** (or **Add**). **Expected:** the custom connector form opens with the server URL `https://mcp.outeredge.sh/mcp` filled in.
+5. Keep the defaults: **Sign-in method** **OAuth**, with **Automatic registration (DCR)**. Confirm with **Add**, then **Connect**. **Expected:** a browser window opens on the Outeredge sign-in page.
+6. Sign in to your Outeredge account and approve access. **Expected:** the Outeredge connector shows as connected.
+7. In a new conversation, enable Outeredge under **Connectors** and run the [connection check](#check-the-connection) prompt. **Expected:** the response lists one Outeredge market-data domain from `discover_market_data`.
 
-A managed workspace may require an administrator to add the connector first.
+**Skill/plugin route:** the plugin from the `outeredge-sh/outeredge` marketplace (steps 1 to 3) includes the skill. Without the plugin, upload the [Outeredge skill ZIP](https://github.com/outeredge-sh/outeredge/raw/refs/heads/main/skills/outeredge.zip) as a skill.
 
-**Skill/plugin route:** upload the [Outeredge skill ZIP](https://github.com/outeredge-sh/outeredge/raw/refs/heads/main/skills/outeredge.zip) as a skill in Claude, or install it in a local agent with `DISABLE_TELEMETRY=1 npx skills add outeredge-sh/outeredge --skill outeredge`. The skill is optional when using standalone MCP; it is still being developed and does not grant data access.
+### Fallback: connector without the plugin (Claude)
+
+Use this only if your workspace does not allow the plugin ([Claude: custom connectors using remote MCP](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp)). Team and Enterprise owners first add the connector in **Organization settings → Connectors → Add → Custom → Web**.
+
+1. On the connectors page, click **+ Add**, then **Add custom connector**, enter `https://mcp.outeredge.sh/mcp`, click **Continue**, and name it **Outeredge**. **Expected:** Claude shows the sign-in options it detected.
+2. Keep **Sign-in method** on **OAuth** with **Automatic registration (DCR)**, click **Add**, then **Connect**, and sign in in the browser. **Expected:** the connector shows as connected.
 
 ### Fallback: API key (Claude)
 
-Only if your Claude plan or workspace does not offer OAuth for custom connectors, or the OAuth sign-in is refused: in the connector form under **Sign-in method** select **API key**, [create a scoped Outeredge API key](#create-an-api-key), select **Authorization: Bearer** under **Send as**, and paste the key without the `Bearer` prefix.
+Only if OAuth sign-in is refused: in the connector form under **Sign-in method** select **API key**, [create a scoped Outeredge API key](#create-an-api-key), select **Authorization: Bearer** under **Send as**, and paste the key without the `Bearer` prefix.
 
-Official documentation: [Claude: Get started with custom connectors using remote MCP](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp)
+Official documentation: [Claude: Use plugins in Claude](https://support.claude.com/en/articles/13837440-use-plugins-in-claude)
 
 ## Claude Code
 
