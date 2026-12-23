@@ -23,9 +23,9 @@ OAuth sign-in is the default in every client below; an API key is only a fallbac
 | [GitHub Copilot CLI](#github-copilot-cli) | `copilot plugin marketplace add outeredge-sh/outeredge`, then `copilot plugin install outeredge@outeredge` | `copilot plugin update outeredge` | Supported by the client, not yet verified with Outeredge | Not yet |
 | [VS Code (Copilot)](#vscode-copilot) | Open `vscode://chat-plugin/install?source=outeredge-sh%2Fouteredge&plugin=outeredge`, then **Authenticate** on the server | **Chat: Update Plugins** | Supported by the client, not yet verified with Outeredge | Not yet |
 | [Grok Build](#grok-build) | Add the URL under **Customize** (Agents Window) or in `~/.grok/config.toml`; skill: [generic route](#add-the-skill) | Skill: `DISABLE_TELEMETRY=1 npx skills update` | Supported by the client, not yet verified with Outeredge | Not yet |
-| [Grok web](#grok-web) | **grok.com → Connect apps → Add a custom connector**, name **Outeredge** and the URL, then sign in | Hosted, nothing to update | Supported by the client, not yet verified with Outeredge | Not yet |
+| [Grok web](#grok-web) | **grok.com → Connect apps → Add a custom connector**, name **Outeredge** and the URL, then sign in | Hosted, nothing to update | Verified (grok.com, hosted) | 2026-12-21 |
 | [Antigravity CLI](#antigravity-cli) | `agy mcp add --type http outeredge https://mcp.outeredge.sh/mcp`, then `/mcp` → **Authenticate**; skill: [generic route](#add-the-skill) | Skill: `DISABLE_TELEMETRY=1 npx skills update` | Supported by the client, not yet verified with Outeredge | Not yet |
-| [OpenCode](#opencode) | Add the URL as a `remote` MCP server, then `opencode mcp auth outeredge`; skill: [generic route](#add-the-skill) | Skill: `DISABLE_TELEMETRY=1 npx skills update` | Supported by the client, not yet verified with Outeredge | Not yet |
+| [OpenCode](#opencode) | Add the URL as a `remote` MCP server, then `opencode mcp auth outeredge`; skill: [generic route](#add-the-skill) | Skill: `DISABLE_TELEMETRY=1 npx skills update` | Verified (OpenCode CLI 1.19.6, MCP only) | 2026-12-20 |
 | [OpenClaw](#openclaw) | `openclaw plugins install outeredge --marketplace outeredge-sh/outeredge`, then `openclaw mcp login outeredge` | Stop the Gateway, `openclaw plugins update outeredge`, start it again | Supported by the client, not yet verified with Outeredge | Not yet |
 | [Any other agent](#other-mcp-clients) (Devin, Kiro, OpenHands, Amp, …) | Add the URL as a remote MCP server and sign in; skill: [generic route](#add-the-skill) | Skill: `DISABLE_TELEMETRY=1 npx skills update` | Depends on the client | Not yet |
 
@@ -33,7 +33,7 @@ OAuth sign-in is the default in every client below; an API key is only a fallbac
 
 ## ChatGPT
 
-**Status:** Supported by the client, not yet verified with Outeredge for the plugin ZIP. The private **Outer Edge** app connection below was reported working on Web and on Desktop on Fedora (2026-12-19, outeredge a9bbe0c #133; client versions not recorded).
+**Status:** Supported by the client, not yet verified with Outeredge for the plugin ZIP. The private **Outer Edge** app connection below was reported working for a real read in ChatGPT chat (2026-12-19, outeredge a9bbe0c #133, confirmed again by the operator, PROGRAM-95 seq55; client builds not recorded).
 
 ChatGPT on the web installs plugins from a ZIP file. The Outeredge plugin brings the Outeredge skill and the Outeredge connection together, and you sign in with OAuth. In a managed workspace, an owner or admin may need to allow plugin uploads first.
 
@@ -47,7 +47,7 @@ ChatGPT on the web installs plugins from a ZIP file. The Outeredge plugin brings
 
 ### Fallback: connector without the plugin (ChatGPT)
 
-If your account has the private **Outer Edge** app, open **Settings → Apps**, select **Outer Edge**, choose **Connect**, and sign in in the browser. **Expected:** the app shows as connected (reported working on Web and on Desktop on Fedora, 2026-12-19). Codex runs separately; adding an MCP server in Codex does not add it to ChatGPT chat.
+If your account has the private **Outer Edge** app, open **Settings → Apps**, select **Outer Edge**, choose **Connect**, and sign in in the browser. **Expected:** the app shows as connected (a real read was reported working in ChatGPT chat, 2026-12-19). Codex runs separately; adding an MCP server in Codex does not add it to ChatGPT chat.
 
 ### Fallback: API key (ChatGPT)
 
@@ -173,7 +173,7 @@ Official documentation: [Hermes Agent: MCP](https://hermesagent.com/docs/user-gu
 
 ## GitHub Copilot CLI
 
-**Status:** Supported by the client, not yet verified with Outeredge.
+**Status:** Supported by the client, not yet verified with Outeredge for the plugin route. The standalone MCP server passed OAuth sign-in, a read and a reconnect in a second process (Copilot CLI 1.0.129, 2026-12-20, operator report, PROGRAM-95 seq55); token renewal was not shown.
 
 1. Install the plugin: run `copilot plugin marketplace add outeredge-sh/outeredge`, then `copilot plugin install outeredge@outeredge`. **Expected:** `copilot plugin list` shows `outeredge@outeredge`.
 2. If the Outeredge server is not already registered by the plugin, add it directly: `copilot mcp add --transport http outeredge https://mcp.outeredge.sh/mcp`. **Expected:** `copilot mcp list` shows the `outeredge` server.
@@ -233,7 +233,7 @@ Official documentation: [Grok Build: MCP servers](https://docs.grok.com/build/fe
 
 ## Grok web
 
-**Status:** Supported by the client, not yet verified with Outeredge (operator OAuth check 2026-12-21, PROGRAM-29 seq35; client version not recorded, so the table stays documented).
+**Status:** Verified for sign-in and reads (grok.com, hosted; 2026-12-21; PROGRAM-29 seq35, and an earlier pass on 2026-12-20, PROGRAM-95 seq55). Grok web is hosted and shows no client version, so the date identifies the build. Token renewal is not yet verified.
 
 Grok web connects through a custom MCP connector on `grok.com` with OAuth as the default path.
 
@@ -284,7 +284,7 @@ Official documentation: [Google Antigravity: MCP](https://antigravity.google/doc
 
 ## OpenCode
 
-**Status:** Supported by the client, not yet verified with Outeredge.
+**Status:** Verified (OpenCode CLI 1.19.6, MCP only; 2026-12-20; operator report, PROGRAM-95 seq55): OAuth sign-in, reads, and token renewal in a new process.
 
 1. Run `opencode mcp add outeredge --global --url https://mcp.outeredge.sh/mcp`. **Expected:** OpenCode writes the remote Outeredge server to its global configuration.
 2. Run `opencode mcp list`. **Expected:** `outeredge` appears in the list; remote servers use OAuth by default, so it may show `needs authentication`.
@@ -376,6 +376,8 @@ Use **remote Streamable HTTP** with the URL only, and sign in with OAuth when th
 3. Run the [connection check](#check-the-connection) prompt. **Expected:** the response lists one Outeredge market-data domain from `discover_market_data`.
 
 **Skill/plugin route:** no plugin format; install the Outeredge skill with `DISABLE_TELEMETRY=1 npx skills add outeredge-sh/outeredge --skill outeredge`.
+
+**Goose:** this route works in Goose 1.64 (standalone): OAuth sign-in with dynamic client registration, reads, and token renewal in a new process after the token expired (2026-12-20, operator report, PROGRAM-95 seq55).
 
 ### Add the skill
 

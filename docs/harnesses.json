@@ -94,7 +94,12 @@
       "route": "skills.sh",
       "install": "**grok.com → Connect apps → Add a custom connector**, name **Outeredge** and the URL, then sign in",
       "update": "Hosted, nothing to update",
-      "oauth": "documented"
+      "oauth": "verified",
+      "verified": {
+        "date": "2026-12-21",
+        "version": "grok.com, hosted",
+        "evidence": "PROGRAM-29 seq35"
+      }
     },
     {
       "client": "[Antigravity CLI](#antigravity-cli)",
@@ -109,10 +114,15 @@
       "client": "[OpenCode](#opencode)",
       "install": "Add the URL as a `remote` MCP server, then `opencode mcp auth outeredge`; skill: [generic route](#add-the-skill)",
       "update": "Skill: `DISABLE_TELEMETRY=1 npx skills update`",
-      "oauth": "documented",
+      "oauth": "verified",
       "anchor": "#opencode",
       "official_link": "https://opencode.ai/docs/mcp-servers/",
-      "route": "skills.sh"
+      "route": "skills.sh",
+      "verified": {
+        "date": "2026-12-20",
+        "version": "OpenCode CLI 1.19.6, MCP only",
+        "evidence": "operator report, PROGRAM-95 seq55"
+      }
     },
     {
       "client": "[OpenClaw](#openclaw)",

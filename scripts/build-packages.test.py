@@ -253,7 +253,7 @@ class BuildPackagesTest(unittest.TestCase):
         self.assertFails(self.run_script("--check"), "OAuth path needs at least 3 numbered steps")
 
     def test_guide_fallback_before_oauth_fails(self):
-        status = "**Status:** Supported by the client, not yet verified with Outeredge (operator OAuth check 2026-12-21, PROGRAM-29 seq35; client version not recorded, so the table stays documented)."
+        status = "**Status:** Verified for sign-in and reads (grok.com, hosted; 2026-12-21; PROGRAM-29 seq35, and an earlier pass on 2026-12-20, PROGRAM-95 seq55). Grok web is hosted and shows no client version, so the date identifies the build. Token renewal is not yet verified."
         self.edit(GUIDE, status, status + "\n\n### Fallback: API key\n\nEarly fallback.\n")
         self.assertFails(self.run_script("--check"), "Fallback heading appears before the OAuth steps")
 
@@ -276,7 +276,7 @@ class BuildPackagesTest(unittest.TestCase):
         self.assertFails(self.run_script(), "must not mention a 3.0 version")
 
     def test_guide_missing_status_line_fails(self):
-        self.edit(GUIDE, "**Status:** Supported by the client, not yet verified with Outeredge.\n\n1. Install the plugin: run `copilot", "1. Install the plugin: run `copilot")
+        self.edit(GUIDE, "**Status:** Supported by the client, not yet verified with Outeredge.\n\nAntigravity CLI (`agy`) replaces", "Antigravity CLI (`agy`) replaces")
         self.assertFails(self.run_script("--check"), "must be a **Status:** line")
 
     def test_guide_missing_skill_route_fails(self):
