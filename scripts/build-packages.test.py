@@ -308,6 +308,18 @@ class BuildPackagesTest(unittest.TestCase):
         self.assertEqual(self.run_script().returncode, 0)
         self.assertEqual((self.repo / "skills/outeredge-plugin.zip").read_bytes(), first)
 
+    def test_claude_plugin_route_needs_the_add_plugin_step(self):
+        self.edit(GUIDE, "3. Open the **outeredge** plugin in the list and click **Add**.", "3. Look at the marketplace.")
+        self.assertFails(self.run_script("--check"), "route is plugin but no numbered OAuth step installs the plugin")
+
+    def test_plugin_zip_ignores_untracked_files(self):
+        (self.repo / "plugins/outeredge/skills/outeredge/stray.pyc").write_bytes(b"x")
+        self.assertPasses(self.run_script("--check"))
+
+    def test_bearer_under_connector_fallback_fails(self):
+        self.edit(GUIDE, "### Fallback: connector without the plugin (Claude)\n", "### Fallback: connector without the plugin (Claude)\n\nSend an Authorization: Bearer header.\n")
+        self.assertFails(self.run_script("--check"), "Bearer header/config appears before the Fallback heading")
+
     def test_guide_plugin_route_without_install_step_fails(self):
         self.edit(
             GUIDE,

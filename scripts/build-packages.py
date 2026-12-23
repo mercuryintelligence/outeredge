@@ -180,7 +180,7 @@ def validate_guide_structure(text):
         for start, block in steps:
             if "**Expected:**" not in block:
                 raise SystemExit(f"{where}: numbered step at line {start + 1} of the section has no **Expected:** result")
-        fallback_idx = next((i for i, line in enumerate(body) if re.match(r"^#{3,6}\s+Fallback\b", line, re.I)), None)
+        fallback_idx = next((i for i, line in enumerate(body) if re.match(r"^#{3,6}\s+Fallback: API key\b", line, re.I)), None)
         if fallback_idx is None:
             if re.search(r"bearer", section, re.I):
                 raise SystemExit(f"{where}: API-key/Bearer route appears without a Fallback heading")
@@ -196,7 +196,7 @@ def validate_guide_structure(text):
             raise SystemExit(f"{where}: the OAuth path needs at least 3 numbered steps, found {len(oauth_steps)}")
         if row["route"] == "plugin" and not any(
             re.search(
-                r"/plugin install|plugin (?:install|add) \S|plugins install \S|chat-plugin/install|\*\*Add marketplace\*\*|\*\*Add ZIP file\*\*",
+                r"/plugin install|plugin (?:install|add) \S|plugins install \S|chat-plugin/install|\*\*outeredge\*\* plugin in the list and click \*\*Add\*\*|\*\*Add ZIP file\*\*",
                 block.split("\n**Skill/plugin route:**", 1)[0],
             )
             for _, block in oauth_steps
@@ -341,8 +341,9 @@ def plugin_zip_bytes():
 
     Same input, same bytes: sorted entries, fixed date, stored, fixed permissions."""
     base = root / PLUGIN
+    listed = subprocess.run(["git", "ls-files", "-z", f"{PLUGIN}/skills"], cwd=root, check=True, capture_output=True, text=True)
     files = [base / "plugin.json", base / "mcp.json"]
-    files += sorted(f for f in (base / "skills").rglob("*") if f.is_file())
+    files += [root / name for name in listed.stdout.split("\0") if name]
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w", compression=zipfile.ZIP_STORED) as z:
         for f in sorted(files, key=lambda f: f.relative_to(base).as_posix()):

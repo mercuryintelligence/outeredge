@@ -16,7 +16,7 @@ OAuth sign-in is the default in every client below; an API key is only a fallbac
 | --- | --- | --- | --- | --- |
 | [ChatGPT](#chatgpt) (Web, Desktop) | [Plugin ZIP](https://github.com/outeredge-sh/outeredge/raw/refs/heads/main/skills/outeredge-plugin.zip): **Plugins → Add ZIP file**; private **Outer Edge** app: **Settings → Apps → Connect** | Plugin: download the ZIP again, then **Upload new version**. App: hosted | Supported by the client, not yet verified with Outeredge | Not yet |
 | [Claude](#claude) (claude.ai, Desktop, Cowork) | **Customize → Plugins → Add → Add marketplace → Add from a repository** `outeredge-sh/outeredge`, add **outeredge**, then **Finish setup** and sign in | Connector: hosted. Plugin: from the marketplace in **Customize → Plugins** | Supported by the client, not yet verified with Outeredge | Not yet |
-| [Claude Code](#claude-code) | `/plugin install outeredge --marketplace outeredge-sh/outeredge`, then `/mcp` → **Authenticate** | Turn on auto-update in `/plugin` → **Marketplaces**, or run `claude plugin update outeredge@outeredge` | Verified (plugin 1.0.1) | 2026-12-23 |
+| [Claude Code](#claude-code) | `/plugin install outeredge --marketplace outeredge-sh/outeredge`, then `/mcp` → **Authenticate** | Turn on auto-update in `/plugin` → **Marketplaces**, or run `claude plugin update outeredge@outeredge` | Supported by the client, not yet verified with Outeredge | Not yet |
 | [Codex app](#codex-app) | Outeredge plugin from the `outeredge-sh/outeredge` marketplace, then **Authenticate** | `codex plugin marketplace upgrade outeredge` | Supported by the client, not yet verified with Outeredge | Not yet |
 | [Codex CLI](#codex-cli) | `codex plugin marketplace add outeredge-sh/outeredge`, `codex plugin add outeredge@outeredge`, `codex mcp login outeredge` | `codex plugin marketplace upgrade outeredge` | Supported by the client, not yet verified with Outeredge | Not yet |
 | [Hermes Agent](#hermes-agent) | `hermes mcp add outeredge --url https://mcp.outeredge.sh/mcp --auth oauth`, then sign in; skill: [generic route](#add-the-skill) | Skill: `DISABLE_TELEMETRY=1 npx skills update` | Verified (Hermes v1.0.7, MCP only) | 2026-12-19 |
@@ -33,7 +33,7 @@ OAuth sign-in is the default in every client below; an API key is only a fallbac
 
 ## ChatGPT
 
-**Status:** Supported by the client, not yet verified with Outeredge for the plugin ZIP. The private **Outer Edge** app connection below was verified (Web, and Desktop on Fedora; 2026-12-19; outeredge a9bbe0c #133).
+**Status:** Supported by the client, not yet verified with Outeredge for the plugin ZIP. The private **Outer Edge** app connection below was reported working on Web and on Desktop on Fedora (2026-12-19, outeredge a9bbe0c #133; client versions not recorded).
 
 ChatGPT on the web installs plugins from a ZIP file. The Outeredge plugin brings the Outeredge skill and the Outeredge connection together, and you sign in with OAuth. In a managed workspace, an owner or admin may need to allow plugin uploads first.
 
@@ -47,7 +47,7 @@ ChatGPT on the web installs plugins from a ZIP file. The Outeredge plugin brings
 
 ### Fallback: connector without the plugin (ChatGPT)
 
-If your account has the private **Outer Edge** app, open **Settings → Apps**, select **Outer Edge**, choose **Connect**, and sign in in the browser. **Expected:** the app shows as connected (verified on Web and on Desktop on Fedora). Codex runs separately; adding an MCP server in Codex does not add it to ChatGPT chat.
+If your account has the private **Outer Edge** app, open **Settings → Apps**, select **Outer Edge**, choose **Connect**, and sign in in the browser. **Expected:** the app shows as connected (reported working on Web and on Desktop on Fedora, 2026-12-19). Codex runs separately; adding an MCP server in Codex does not add it to ChatGPT chat.
 
 ### Fallback: API key (ChatGPT)
 
@@ -86,11 +86,11 @@ Official documentation: [Claude: Use plugins in Claude](https://support.claude.c
 
 ## Claude Code
 
-**Status:** Verified (plugin 1.0.1; operator test reported 2026-12-23, PROGRAM-80; time and client version not recorded).
+**Status:** Supported by the client, not yet verified with Outeredge. The plugin 1.0.1 install and OAuth sign-in passed in the operator test reported 2026-12-23 (PROGRAM-80); the Claude Code version was not recorded, so the table stays documented.
 
 The Claude Code plugin bundles the connection configuration with a **provisional workflow skill**. The skill is optional when using standalone MCP; it is still being developed and does not grant data access.
 
-1. In Claude Code, install the plugin from the Outeredge marketplace: `/plugin install outeredge --marketplace outeredge-sh/outeredge`. **Expected:** Claude Code installs the `outeredge` plugin. On earlier versions, run `/plugin marketplace add outeredge-sh/outeredge`, then `/plugin install outeredge@outeredge`.
+1. In Claude Code, install the plugin from the Outeredge marketplace: `/plugin install outeredge --marketplace outeredge-sh/outeredge`. On Claude Code versions before 2.1.275, run `/plugin marketplace add outeredge-sh/outeredge`, then `/plugin install outeredge@outeredge`. **Expected:** Claude Code installs the `outeredge` plugin.
 2. Run `/mcp`, select **outeredge**, choose **Authenticate**, and finish the sign-in in your browser. **Expected:** **outeredge** shows as connected in `/mcp`. The plugin ships a registered OAuth client and a local callback, so you need no API key and no environment variable.
 3. Run the [connection check](#check-the-connection) prompt. **Expected:** the response lists one Outeredge market-data domain from `discover_market_data`.
 4. Optional standalone MCP without the skill: run `claude mcp add --transport http --client-id 9d04ff0c-87ca-42e2-b269-c037f5046770 --callback-port 8766 outeredge https://mcp.outeredge.sh/mcp`, then run `/mcp`, select **outeredge**, choose **Authenticate**, and finish the browser sign-in. **Expected:** **outeredge** connects with the same registered OAuth client.
