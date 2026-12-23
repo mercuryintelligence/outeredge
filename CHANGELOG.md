@@ -9,6 +9,7 @@ All notable changes to this project are documented here.
 - Research method levels (focused, connected, exploratory) with an alternative explanation and a distinguishing check for material interpretations.
 - Session follow-up templates and a pure monitor evaluator; offline recipes for ES/ZN correlation and SOFR-IORB spreads; an offline usage audit.
 - Bounded client reads (one queue per question, flat news arguments, the time left to the original deadline) and selective research delegation to the client's own subagents only when the user and host permit it (PROGRAM-75, #155).
+- Right after a scheduled release, check squawks for the figure while the calendar has no actual yet. Quote it as provisional with its time and confirm it against the calendar.
 
 ## [1.0.1] — first planned public release
 
