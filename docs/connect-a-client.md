@@ -16,7 +16,7 @@ OAuth sign-in is the default in every client below; an API key is only a fallbac
 | --- | --- | --- | --- | --- |
 | [ChatGPT](#chatgpt) (Web, Desktop) | [Plugin ZIP](https://github.com/outeredge-sh/outeredge/raw/refs/heads/main/skills/outeredge-plugin.zip): **Plugins → Add ZIP file**; private **Outer Edge** app: **Settings → Apps → Connect** | Plugin: download the ZIP again, then **Upload new version**. App: hosted | Supported by the client, not yet verified with Outeredge | Not yet |
 | [Claude](#claude) (claude.ai, Desktop, Cowork) | **Customize → Plugins → Add → Add marketplace → Add from a repository** `outeredge-sh/outeredge`, add **outeredge**, then **Finish setup** and sign in | Connector: hosted. Plugin: from the marketplace in **Customize → Plugins** | Supported by the client, not yet verified with Outeredge | Not yet |
-| [Claude Code](#claude-code) | `/plugin install outeredge --marketplace outeredge-sh/outeredge`, then `/mcp` → **Authenticate** | Turn on auto-update in `/plugin` → **Marketplaces**, or run `/plugin marketplace update outeredge` | Supported by the client, not yet verified with Outeredge | Not yet |
+| [Claude Code](#claude-code) | `/plugin install outeredge --marketplace outeredge-sh/outeredge`, then `/mcp` → **Authenticate** | Turn on auto-update in `/plugin` → **Marketplaces**, or run `/plugin marketplace update outeredge` | Verified (plugin 1.0.1) | 2026-12-23 |
 | [Codex app](#codex-app) | Outeredge plugin from the `outeredge-sh/outeredge` marketplace, then **Authenticate** | `codex plugin marketplace upgrade outeredge` | Supported by the client, not yet verified with Outeredge | Not yet |
 | [Codex CLI](#codex-cli) | `codex plugin marketplace add outeredge-sh/outeredge`, `codex plugin add outeredge@outeredge`, `codex mcp login outeredge` | `codex plugin marketplace upgrade outeredge` | Supported by the client, not yet verified with Outeredge | Not yet |
 | [Hermes Agent](#hermes-agent) | `hermes mcp add outeredge --url https://mcp.outeredge.sh/mcp`, choose **OAuth** at the prompt; skill: [generic route](#add-the-skill) | Skill: `DISABLE_TELEMETRY=1 npx skills update` | Verified (Hermes v1.0.7, MCP only) | 2026-12-19 |
@@ -86,7 +86,7 @@ Official documentation: [Claude: Use plugins in Claude](https://support.claude.c
 
 ## Claude Code
 
-**Status:** Supported by the client, not yet verified with Outeredge.
+**Status:** Verified (plugin 1.0.1; operator test reported 2026-12-23, PROGRAM-80; time and client version not recorded).
 
 The Claude Code plugin bundles the connection configuration with a **provisional workflow skill**. The skill is optional when using standalone MCP; it is still being developed and does not grant data access.
 
@@ -131,7 +131,7 @@ Official documentation: [OpenAI: Model Context Protocol — Codex app](https://l
 
 ## Codex CLI
 
-**Status:** Supported by the client, not yet verified with Outeredge (`codex mcp login` path not yet tested end to end).
+**Status:** Supported by the client, not yet verified with Outeredge. OAuth sign-in passed in the operator test reported 2026-12-23 (PROGRAM-80); the client version was not recorded, so the table stays documented.
 
 1. Install the Outeredge plugin: run `codex plugin marketplace add outeredge-sh/outeredge`, then `codex plugin add outeredge@outeredge`. **Expected:** the `outeredge` plugin is installed.
 2. Sign in with OAuth: run `codex mcp login outeredge` and finish the sign-in in your browser. In a terminal without a local browser, add `--no-browser`, open the printed authorization URL, and paste the full redirect URL back into the terminal. **Expected:** the CLI reports that the Outeredge login succeeded.
@@ -195,7 +195,7 @@ Official documentation: [GitHub Copilot CLI: Add MCP servers](https://docs.githu
 
 ## VSCode (Copilot)
 
-**Status:** Supported by the client, not yet verified with Outeredge.
+**Status:** Supported by the client, not yet verified with Outeredge. OAuth sign-in passed in the operator test reported 2026-12-23 (PROGRAM-80); the VS Code and Copilot versions were not recorded, so the table stays documented.
 
 1. Install the Outeredge plugin: open `vscode://chat-plugin/install?source=outeredge-sh%2Fouteredge&plugin=outeredge`. **Expected:** VS Code opens the plugin install prompt and installs **Outeredge**.
 2. Open **Chat: Open Customizations** → **MCP Servers**; with Copilot selected, select **Add Server (+)** in the **User** group if the Outeredge server is not already listed, choose **HTTP (HTTP or Server-Sent Events)**, and enter `https://mcp.outeredge.sh/mcp` with server ID `outeredge`. **Expected:** the Outeredge HTTP server appears under MCP Servers.
@@ -213,7 +213,7 @@ Official documentation: [VS Code: Add and use MCP servers](https://code.visualst
 
 ## Grok Build
 
-**Status:** Supported by the client, not yet verified with Outeredge (connection not yet tested end to end in Grok Build).
+**Status:** Supported by the client, not yet verified with Outeredge (the Agents Window was not available in the operator test reported 2026-12-23, PROGRAM-80).
 
 Grok Build supports remote Streamable HTTP. The Terminal UI and the Agents Window configure MCP servers differently.
 

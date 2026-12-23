@@ -23,10 +23,15 @@
       "client": "[Claude Code](#claude-code)",
       "install": "`/plugin install outeredge --marketplace outeredge-sh/outeredge`, then `/mcp` → **Authenticate**",
       "update": "Turn on auto-update in `/plugin` → **Marketplaces**, or run `/plugin marketplace update outeredge`",
-      "oauth": "documented",
+      "oauth": "verified",
       "anchor": "#claude-code",
       "official_link": "https://code.claude.com/docs/en/mcp",
-      "route": "plugin"
+      "route": "plugin",
+      "verified": {
+        "date": "2026-12-23",
+        "version": "plugin 1.0.1",
+        "evidence": "operator test, PROGRAM-80 seq 9"
+      }
     },
     {
       "client": "[Codex app](#codex-app)",
