@@ -84,6 +84,7 @@ class BuildPackagesTest(unittest.TestCase):
         self.assertPasses(self.run_script("--bump-base", self.base))
 
     def test_plugin_change_without_bump_fails(self):
+        self.base = self.rebase_at("1.0.1")
         self.edit("plugins/outeredge/skills/outeredge/SKILL.md", "\n", "\n\n")
         self.commit()
         self.assertFails(self.run_script("--bump-base", self.base), "not higher than")
@@ -118,6 +119,23 @@ class BuildPackagesTest(unittest.TestCase):
     def test_change_after_reset_needs_bump(self):
         self.rebase_at("3.0.1")
         base = self.rebase_at("1.0.0")
+        self.edit("plugins/outeredge/skills/outeredge/SKILL.md", "\n", "\n\n")
+        self.commit()
+        self.assertFails(self.run_script("--bump-base", base), "not higher than")
+
+    def test_unreleased_version_may_change_until_tagged(self):
+        self.rebase_at("1.0.1")
+        base = self.rebase_at("1.1.0")
+        self.edit("plugins/outeredge/skills/outeredge/SKILL.md", "\n", "\n\n")
+        self.commit()
+        result = self.run_script("--bump-base", base)
+        self.assertPasses(result)
+        self.assertIn("1.1.0 is not released yet", result.stdout)
+        git(self.repo, "tag", "outeredge-v1.1.0", base)
+        self.assertFails(self.run_script("--bump-base", base), "not higher than")
+
+    def test_unlisted_version_needs_bump_without_tag(self):
+        base = self.rebase_at("1.2.0")
         self.edit("plugins/outeredge/skills/outeredge/SKILL.md", "\n", "\n\n")
         self.commit()
         self.assertFails(self.run_script("--bump-base", base), "not higher than")
