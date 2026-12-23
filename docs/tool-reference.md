@@ -77,6 +77,7 @@ Stored quantitative-study results. `catalogue` (default) lists served pipelines 
 - `get_markets_guide` — the operating guide and catalogue sections. Call first when unsure which tool or argument to use.
 - `discover_market_data` — older catalogue entry point (`get_markets_guide` preferred): domains, symbols, sessions, asset classes, fields, freshness, plus structured workflows, formats, and examples unique to this tool. May be removed in a future release — prefer `get_markets_guide`; remaining uses transitional.
 - `check_markets_health` — both market databases probed at once. Prefer it over the older health entry point, which is retained for existing callers.
+- `check_market_data_health` — the older health entry point, kept for existing callers; use `check_markets_health` instead.
 
 ## Econ Data tools
 
@@ -130,6 +131,9 @@ Start with `get_news_guide` for the live contract (signatures and semantics chan
 - Newsletter discovery: `list_articles` (stubs, phase 1), then `get_article_bullets` on selected IDs (phase 2), then `get_article_detail` on one article only when needed (phase 3).
 - Concept/archive search: `search_article_bullets` — relevance-ranked, not recency-ranked; check dates.
 - Research documents: `get_research`, then `get_research_detail` for one document.
+- Consensus and dissent over many articles (more than about 15): `aggregate_articles`.
+- More on one thread from a seed article: `article_graph`.
+- Full coverage of one theme: `progressive_article_search`.
 
 ### Tools
 
@@ -160,6 +164,18 @@ AI-processed rolling squawk context (dashboard/topic views). Use when themes mat
 #### `get_research` / `get_research_detail`
 
 Financial research documents (PDF-sourced): list with `get_research`, open one with `get_research_detail`. Pull only when newsletter coverage is insufficient.
+
+#### `aggregate_articles`
+
+A deterministic briefing over many articles: per-article stubs plus the tags that recur across them. No new analysis is generated. Filters: since_days or date_from/date_to, `category`, `source`, `tags` with tag_match (`any`/`all`). `limit` defaults to 50, max 100; start with 30.
+
+#### `article_graph`
+
+Articles related to one seed article_id by shared tags, balanced for diversity. `limit` default 10, max 20; min_shared_tags default 1; mmr_lambda from 0 to 1, default 0.7 (lower is more diverse). Relatedness is tag overlap, not semantic similarity.
+
+#### `progressive_article_search`
+
+A broad sweep on one theme from seed_query (fuzzy title match), following shared tags within the window. since_days default 7, max 90; max_depth default 2, max 3; max_articles default 10, max 25; token_budget default 8000, max 20000. Older material can appear: check published_at.
 
 #### Guide and health
 

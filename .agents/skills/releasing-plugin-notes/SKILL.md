@@ -63,8 +63,8 @@ plugin for Claude Code and Codex, the packaged Outeredge skill, and the public d
    and public links blocks. Show the operator the rendered body and get
    approval before publishing.
 6. **Create the Git tag and GitHub Release** on `main`:
-   Build and verify the artifact checksums first: `(cd skills && sha256sum outeredge.zip) > SHA256SUMS`.
-   `gh release create outeredge-vX.Y.Z skills/outeredge.zip SHA256SUMS --latest --title "$(scripts/render-release-body.sh --title <note.md>)" --notes-file RELEASE_BODY.md`
+   Build and verify the artifact checksums first: `(cd skills && sha256sum outeredge.zip outeredge-plugin.zip) > SHA256SUMS`.
+   `gh release create outeredge-vX.Y.Z skills/outeredge.zip skills/outeredge-plugin.zip SHA256SUMS --latest --title "$(scripts/render-release-body.sh --title <note.md>)" --notes-file RELEASE_BODY.md`
    Tags are `outeredge-vX.Y.Z`: the plain `v1.0.0` and `v2.0.0` tags and the
    "Mercury plugins 2.0.0" Release belong to the old Mercury plugins line and stay
    as they are. `--latest` is explicit because GitHub would otherwise keep that

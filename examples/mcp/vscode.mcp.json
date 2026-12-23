@@ -1,18 +1,10 @@
 {
-  "inputs": [
-    {
-      "type": "promptString",
-      "id": "outeredge-pat",
-      "description": "Outeredge personal access token",
-      "password": true
-    }
-  ],
-  "servers": {
+  "mcpServers": {
     "outeredge": {
       "type": "http",
       "url": "https://mcp.outeredge.sh/mcp",
       "headers": {
-        "Authorization": "Bearer ${input:outeredge-pat}"
+        "Authorization": "Bearer ${OUTEREDGE_MCP_TOKEN}"
       }
     }
   }

@@ -3,31 +3,26 @@
   "harnesses": [
     {
       "client": "[ChatGPT](#chatgpt) (Web, Desktop)",
-      "install": "Private **Outer Edge** app: **Settings → Apps → Connect**",
-      "update": "Hosted, nothing to update",
-      "oauth": "verified",
-      "verified": {
-        "date": "2026-12-19",
-        "version": "Web, and Desktop on Fedora",
-        "evidence": "outeredge a9bbe0c (#133)"
-      },
+      "install": "[Plugin ZIP](https://github.com/outeredge-sh/outeredge/raw/refs/heads/main/skills/outeredge-plugin.zip): **Plugins → Add ZIP file**; private **Outer Edge** app: **Settings → Apps → Connect**",
+      "update": "Plugin: download the ZIP again, then **Upload new version**. App: hosted",
+      "oauth": "documented",
       "anchor": "#chatgpt",
-      "official_link": "https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt",
-      "route": "skills.sh"
+      "official_link": "https://help.openai.com/en/articles/20001256-plugins-in-chatgpt",
+      "route": "plugin"
     },
     {
       "client": "[Claude](#claude) (claude.ai, Desktop, Cowork)",
-      "install": "**Customize → Connectors → Add → Custom → Web** with the URL; skill: upload the [skill ZIP](https://github.com/outeredge-sh/outeredge/raw/refs/heads/main/skills/outeredge.zip)",
-      "update": "Connector: hosted. Skill: upload the new ZIP",
+      "install": "**Customize → Plugins → Add → Add marketplace → Add from a repository** `outeredge-sh/outeredge`, add **outeredge**, then **Finish setup** and sign in",
+      "update": "Connector: hosted. Plugin: from the marketplace in **Customize → Plugins**",
       "oauth": "documented",
       "anchor": "#claude",
-      "official_link": "https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp",
-      "route": "skills.sh"
+      "official_link": "https://support.claude.com/en/articles/13837440-use-plugins-in-claude",
+      "route": "plugin"
     },
     {
       "client": "[Claude Code](#claude-code)",
       "install": "`/plugin install outeredge --marketplace outeredge-sh/outeredge`, then `/mcp` → **Authenticate**",
-      "update": "Turn on auto-update in `/plugin` → **Marketplaces**, or run `/plugin marketplace update outeredge`",
+      "update": "Turn on auto-update in `/plugin` → **Marketplaces**, or run `claude plugin update outeredge@outeredge`",
       "oauth": "documented",
       "anchor": "#claude-code",
       "official_link": "https://code.claude.com/docs/en/mcp",
@@ -53,7 +48,7 @@
     },
     {
       "client": "[Hermes Agent](#hermes-agent)",
-      "install": "`hermes mcp add outeredge --url https://mcp.outeredge.sh/mcp`, choose **OAuth** at the prompt; skill: [generic route](#add-the-skill)",
+      "install": "`hermes mcp add outeredge --url https://mcp.outeredge.sh/mcp --auth oauth`, then sign in; skill: [generic route](#add-the-skill)",
       "update": "Skill: `DISABLE_TELEMETRY=1 npx skills update`",
       "oauth": "verified",
       "verified": {
@@ -97,32 +92,42 @@
       "anchor": "#grok-web",
       "official_link": "https://docs.grok.com/grok/connectors",
       "route": "skills.sh",
-      "install": "**grok.com → Connectors → New Connector → Custom** with the URL; OAuth",
+      "install": "**grok.com → Connect apps → Add a custom connector**, name **Outeredge** and the URL, then sign in",
       "update": "Hosted, nothing to update",
-      "oauth": "documented"
+      "oauth": "verified",
+      "verified": {
+        "date": "2026-12-21",
+        "version": "grok.com, hosted",
+        "evidence": "PROGRAM-29 seq35"
+      }
     },
     {
-      "client": "[Gemini CLI](#gemini-cli)",
-      "install": "Add the URL as an `httpUrl` MCP server, then `/mcp auth outeredge`; skill: [generic route](#add-the-skill)",
+      "client": "[Antigravity CLI](#antigravity-cli)",
+      "install": "`agy mcp add --type http outeredge https://mcp.outeredge.sh/mcp`, then `/mcp` → **Authenticate**; skill: [generic route](#add-the-skill)",
       "update": "Skill: `DISABLE_TELEMETRY=1 npx skills update`",
       "oauth": "documented",
-      "anchor": "#gemini-cli",
-      "official_link": "https://geminicli.com/docs/tools/mcp-server/",
+      "anchor": "#antigravity-cli",
+      "official_link": "https://antigravity.google/docs/mcp",
       "route": "skills.sh"
     },
     {
       "client": "[OpenCode](#opencode)",
       "install": "Add the URL as a `remote` MCP server, then `opencode mcp auth outeredge`; skill: [generic route](#add-the-skill)",
       "update": "Skill: `DISABLE_TELEMETRY=1 npx skills update`",
-      "oauth": "documented",
+      "oauth": "verified",
       "anchor": "#opencode",
       "official_link": "https://opencode.ai/docs/mcp-servers/",
-      "route": "skills.sh"
+      "route": "skills.sh",
+      "verified": {
+        "date": "2026-12-20",
+        "version": "OpenCode CLI 1.19.6, MCP only",
+        "evidence": "operator report, PROGRAM-95 seq55"
+      }
     },
     {
       "client": "[OpenClaw](#openclaw)",
       "install": "`openclaw plugins install outeredge --marketplace outeredge-sh/outeredge`, then `openclaw mcp login outeredge`",
-      "update": "`openclaw plugins update outeredge`",
+      "update": "Stop the Gateway, `openclaw plugins update outeredge`, start it again",
       "oauth": "documented",
       "anchor": "#openclaw",
       "official_link": "https://docs.openclaw.ai/tools/mcp",
@@ -139,7 +144,7 @@
       "oauth": "documented"
     },
     {
-      "client": "[Any other agent](#other-mcp-clients) (Antigravity, Devin, Kiro, OpenHands, Amp, …)",
+      "client": "[Any other agent](#other-mcp-clients) (Devin, Kiro, OpenHands, Amp, …)",
       "install": "Add the URL as a remote MCP server and sign in; skill: [generic route](#add-the-skill)",
       "update": "Skill: `DISABLE_TELEMETRY=1 npx skills update`",
       "oauth": "varies",

@@ -11,6 +11,8 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import re
+import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -238,7 +240,7 @@ class BuildPackagesTest(unittest.TestCase):
         self.assertFails(self.run_script("--check"), "Duplicate heading slug 'grok-web'")
 
     def test_guide_step_without_expected_fails(self):
-        self.edit(GUIDE, "**Expected:** the connector is created and shows as connected.", "Expected: the connector is created and shows as connected.")
+        self.edit(GUIDE, "**Expected:** the Outeredge connector shows as connected.\n5. Open a new conversation", "Expected: the Outeredge connector shows as connected.\n5. Open a new conversation")
         self.assertFails(self.run_script("--check"), "has no **Expected:**")
         self.assertFails(self.run_script(), "has no **Expected:**")
 
@@ -251,12 +253,12 @@ class BuildPackagesTest(unittest.TestCase):
         self.assertFails(self.run_script("--check"), "OAuth path needs at least 3 numbered steps")
 
     def test_guide_fallback_before_oauth_fails(self):
-        status = "**Status:** Supported by the client, not yet verified with Outeredge (operator OAuth check 2026-12-21, PROGRAM-29 seq35; client version not recorded, so the table stays documented)."
+        status = "**Status:** Verified for sign-in and reads (grok.com, hosted; 2026-12-21; PROGRAM-29 seq35, and an earlier pass on 2026-12-20, PROGRAM-95 seq55). Grok web is hosted and shows no client version, so the date identifies the build. Token renewal is not yet verified."
         self.edit(GUIDE, status, status + "\n\n### Fallback: API key\n\nEarly fallback.\n")
         self.assertFails(self.run_script("--check"), "Fallback heading appears before the OAuth steps")
 
     def test_guide_bearer_before_fallback_fails(self):
-        status = "**Status:** Supported by the client, not yet verified with Outeredge (operator OAuth check recorded 2026-12-19, PROGRAM-29 seq19/24-25; client version not recorded)."
+        status = "**Status:** Supported by the client, not yet verified with Outeredge (operator walk-through of the plugin route reported 2026-12-23, PROGRAM-80; client version not recorded)."
         self.edit(GUIDE, status, status + "\n\nUse an Authorization: Bearer token here.\n")
         self.assertFails(self.run_script("--check"), "Bearer header/config appears before the Fallback heading")
 
@@ -274,7 +276,7 @@ class BuildPackagesTest(unittest.TestCase):
         self.assertFails(self.run_script(), "must not mention a 3.0 version")
 
     def test_guide_missing_status_line_fails(self):
-        self.edit(GUIDE, "**Status:** Supported by the client, not yet verified with Outeredge.\n\n1. Install the plugin: run `copilot", "1. Install the plugin: run `copilot")
+        self.edit(GUIDE, "**Status:** Supported by the client, not yet verified with Outeredge.\n\nAntigravity CLI (`agy`) replaces", "Antigravity CLI (`agy`) replaces")
         self.assertFails(self.run_script("--check"), "must be a **Status:** line")
 
     def test_guide_missing_skill_route_fails(self):
@@ -285,6 +287,38 @@ class BuildPackagesTest(unittest.TestCase):
         self.edit(GUIDE, "### Fallback: API key (Pi)", "### Fallback: API key (Claude)")
         self.assertFails(self.run_script("--check"), "Duplicate heading slug 'fallback-api-key-claude'")
         self.assertFails(self.run_script(), "Duplicate heading slug 'fallback-api-key-claude'")
+
+    def test_plugin_zip_content(self):
+        with zipfile.ZipFile(ROOT / "skills/outeredge-plugin.zip") as z:
+            names = z.namelist()
+            self.assertEqual(names, sorted(names))
+            self.assertEqual({n.split("/")[0] for n in names}, {"plugin.json", "mcp.json", "skills"})
+            self.assertTrue(all(n in ("plugin.json", "mcp.json") or n.startswith("skills/outeredge/") for n in names))
+            manifest = json.loads((ROOT / PLUGIN_JSON).read_text())
+            self.assertEqual(json.loads(z.read("plugin.json"))["version"], manifest["version"])
+            secret = re.compile(rb"BEGIN [A-Z ]*PRIVATE KEY|sk-[A-Za-z0-9]{20,}|gh[pousr]_[A-Za-z0-9]{20,}|eyJ[A-Za-z0-9_-]{20,}\.")
+            for n in names:
+                self.assertIsNone(secret.search(z.read(n)), n)
+
+    def test_plugin_zip_stale_fails_and_rebuild_is_identical(self):
+        self.edit("plugins/outeredge/skills/outeredge/SKILL.md", "## Operating Rules", "## Operating Rules\n\nChanged.")
+        self.assertFails(self.run_script("--check"), "skills/outeredge-plugin.zip")
+        self.assertEqual(self.run_script().returncode, 0)
+        first = (self.repo / "skills/outeredge-plugin.zip").read_bytes()
+        self.assertEqual(self.run_script().returncode, 0)
+        self.assertEqual((self.repo / "skills/outeredge-plugin.zip").read_bytes(), first)
+
+    def test_claude_plugin_route_needs_the_add_plugin_step(self):
+        self.edit(GUIDE, "3. Open the **outeredge** plugin in the list and click **Add**.", "3. Look at the marketplace.")
+        self.assertFails(self.run_script("--check"), "route is plugin but no numbered OAuth step installs the plugin")
+
+    def test_plugin_zip_ignores_untracked_files(self):
+        (self.repo / "plugins/outeredge/skills/outeredge/stray.pyc").write_bytes(b"x")
+        self.assertPasses(self.run_script("--check"))
+
+    def test_bearer_under_connector_fallback_fails(self):
+        self.edit(GUIDE, "### Fallback: connector without the plugin (Claude)\n", "### Fallback: connector without the plugin (Claude)\n\nSend an Authorization: Bearer header.\n")
+        self.assertFails(self.run_script("--check"), "Bearer header/config appears before the Fallback heading")
 
     def test_guide_plugin_route_without_install_step_fails(self):
         self.edit(
