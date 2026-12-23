@@ -19,7 +19,7 @@
 
 Outeredge connects your agents to market data, economic calendars, public finance data, and news and newsletter research through MCP. Connect to `https://mcp.outeredge.sh/mcp` and **sign in with OAuth**: this is the default and simplest path in every client. Add the URL, sign in to your Outeredge account in the browser, and you are connected; no key to create or store. Dynamic client registration (DCR) is on, so clients that support it register themselves. A scoped [API key](#create-an-api-key) is only a fallback for a client that cannot sign in with OAuth. During the beta, access is limited to approved Outeredge accounts.
 
-**Choose your client:** [ChatGPT](#chatgpt) · [Claude](#claude) · [Claude Code](#claude-code) · [Codex app](#codex-app) · [Codex CLI](#codex-cli) · [Hermes Agent](#hermes-agent) · [GitHub Copilot CLI](#github-copilot-cli) · [VS Code (Copilot)](#vscode-copilot) · [Grok Build](#grok-build) · [Grok web](#grok-web) · [Gemini CLI](#gemini-cli) · [OpenCode](#opencode) · [OpenClaw](#openclaw) · [Pi](#pi) · [Other MCP clients](#other-mcp-clients)
+**Choose your client:** [ChatGPT](#chatgpt) · [Claude](#claude) · [Claude Code](#claude-code) · [Codex app](#codex-app) · [Codex CLI](#codex-cli) · [Hermes Agent](#hermes-agent) · [GitHub Copilot CLI](#github-copilot-cli) · [VS Code (Copilot)](#vscode-copilot) · [Grok Build](#grok-build) · [Grok web](#grok-web) · [Antigravity CLI](#antigravity-cli) · [OpenCode](#opencode) · [OpenClaw](#openclaw) · [Pi](#pi) · [Other MCP clients](#other-mcp-clients)
 
 Every harness section follows [the client guide template](https://github.com/outeredge-sh/outeredge/blob/main/docs/guide-template.md): a status line, numbered steps with the exact action and **Expected:** result, OAuth first, and the official vendor MCP configuration page as its final line. An API-key route appears only under a **Fallback: API key** heading after the OAuth steps.
 
@@ -41,10 +41,10 @@ OAuth sign-in is the default in every client below; an API key is only a fallbac
 | [VS Code (Copilot)](#vscode-copilot) | Open `vscode://chat-plugin/install?source=outeredge-sh%2Fouteredge&plugin=outeredge`, then **Authenticate** on the server | **Chat: Update Plugins** | Supported by the client, not yet verified with Outeredge | Not yet |
 | [Grok Build](#grok-build) | Add the URL under **Customize** (Agents Window) or in `~/.grok/config.toml`; skill: [generic route](#add-the-skill) | Skill: `DISABLE_TELEMETRY=1 npx skills update` | Supported by the client, not yet verified with Outeredge | Not yet |
 | [Grok web](#grok-web) | **grok.com → Connectors → New Connector → Custom** with the URL; OAuth | Hosted, nothing to update | Supported by the client, not yet verified with Outeredge | Not yet |
-| [Gemini CLI](#gemini-cli) | Add the URL as an `httpUrl` MCP server, then `/mcp auth outeredge`; skill: [generic route](#add-the-skill) | Skill: `DISABLE_TELEMETRY=1 npx skills update` | Supported by the client, not yet verified with Outeredge | Not yet |
+| [Antigravity CLI](#antigravity-cli) | `agy mcp add --type http outeredge https://mcp.outeredge.sh/mcp`, then `/mcp` → **Authenticate**; skill: [generic route](#add-the-skill) | Skill: `DISABLE_TELEMETRY=1 npx skills update` | Supported by the client, not yet verified with Outeredge | Not yet |
 | [OpenCode](#opencode) | Add the URL as a `remote` MCP server, then `opencode mcp auth outeredge`; skill: [generic route](#add-the-skill) | Skill: `DISABLE_TELEMETRY=1 npx skills update` | Supported by the client, not yet verified with Outeredge | Not yet |
 | [OpenClaw](#openclaw) | `openclaw plugins install outeredge --marketplace outeredge-sh/outeredge`, then `openclaw mcp login outeredge` | `openclaw plugins update outeredge` | Supported by the client, not yet verified with Outeredge | Not yet |
-| [Any other agent](#other-mcp-clients) (Antigravity, Devin, Kiro, OpenHands, Amp, …) | Add the URL as a remote MCP server and sign in; skill: [generic route](#add-the-skill) | Skill: `DISABLE_TELEMETRY=1 npx skills update` | Depends on the client | Not yet |
+| [Any other agent](#other-mcp-clients) (Devin, Kiro, OpenHands, Amp, …) | Add the URL as a remote MCP server and sign in; skill: [generic route](#add-the-skill) | Skill: `DISABLE_TELEMETRY=1 npx skills update` | Depends on the client | Not yet |
 
 [//]: # (END CLIENT-TABLE)
 
@@ -268,28 +268,32 @@ Grok web custom connectors use OAuth; there is no documented API-key header path
 
 Official documentation: [Grok: Connectors](https://docs.grok.com/grok/connectors)
 
-## Gemini CLI
+## Antigravity CLI
 
 **Status:** Supported by the client, not yet verified with Outeredge.
 
-1. Run `gemini mcp add --transport http --scope user outeredge https://mcp.outeredge.sh/mcp`. **Expected:** Gemini CLI writes the Outeredge HTTP server to `~/.gemini/settings.json` with `httpUrl` and reports that it added the server.
-2. Run `gemini mcp list`. **Expected:** Gemini CLI lists `outeredge` as configured; it may show that authentication is required.
-3. In an interactive Gemini CLI session, run `/mcp auth outeredge` and complete the Outeredge sign-in in the browser. **Expected:** Gemini CLI stores the OAuth tokens and the server is authenticated.
-4. Run `/mcp list` and the [connection check](#check-the-connection) prompt. **Expected:** `outeredge` shows as connected and the response lists one Outeredge market-data domain from `discover_market_data`.
+Antigravity CLI (`agy`) replaces Gemini CLI. Google stopped serving Gemini CLI to individual users on 2026-06-18 ([Google's announcement](https://developers.googleblog.com/an-important-update-transitioning-gemini-cli-to-antigravity-cli/)). Antigravity connects to remote MCP servers over Streamable HTTP and signs in with OAuth automatically.
 
-**Skill/plugin route:** no plugin format; install the Outeredge skill with `DISABLE_TELEMETRY=1 npx skills add outeredge-sh/outeredge --skill outeredge -a gemini-cli` (or omit `-a` to let the CLI detect your agents).
+1. Run `agy mcp add --type http outeredge https://mcp.outeredge.sh/mcp`. **Expected:** Antigravity adds the `outeredge` server to its MCP config with `serverUrl` set to the Outeredge URL.
+2. Start `agy` and run `/mcp`. **Expected:** `outeredge` is listed as `[Auth Needed]`.
+3. Select `outeredge`, press Enter, choose **Authenticate**, and sign in to Outeredge in the browser. **Expected:** the server is authenticated and its tools are listed.
+4. Run the [connection check](#check-the-connection) prompt. **Expected:** the response lists one Outeredge market-data domain from `discover_market_data`.
 
-### Fallback: API key (Gemini CLI)
+In the Antigravity app, the same server is added under **Plugins → Installed → MCP Servers → Add MCP Server (+) → + Custom**: enter the **Server URL**, click **Continue**, then **Add**, and **Authenticate** when asked.
+
+**Skill/plugin route:** install the Outeredge skill with `DISABLE_TELEMETRY=1 npx skills add outeredge-sh/outeredge --skill outeredge` (the CLI detects your agents). If you used Gemini CLI before, `agy plugin import gemini` brings your Gemini CLI extensions over.
+
+### Fallback: API key (Antigravity CLI)
 
 Only if OAuth sign-in is not possible: [create a scoped API key](#create-an-api-key), set `OUTEREDGE_MCP_TOKEN` in the environment, and add the server with the header:
 
 ```sh
-gemini mcp add --transport http --scope user --header "Authorization: Bearer $OUTEREDGE_MCP_TOKEN" outeredge https://mcp.outeredge.sh/mcp
+agy mcp add --type http -H "Authorization: Bearer $OUTEREDGE_MCP_TOKEN" outeredge https://mcp.outeredge.sh/mcp
 ```
 
-Alternatively, merge [the Gemini CLI example](https://github.com/outeredge-sh/outeredge/blob/main/examples/mcp/gemini-cli.json) into `~/.gemini/settings.json`.
+Alternatively, merge [the Antigravity example](https://github.com/outeredge-sh/outeredge/blob/main/examples/mcp/antigravity.json) into Antigravity's MCP config.
 
-Official documentation: [Gemini CLI: MCP servers](https://geminicli.com/docs/tools/mcp-server/)
+Official documentation: [Google Antigravity: MCP](https://antigravity.google/docs/mcp)
 
 ## OpenCode
 
@@ -394,7 +398,7 @@ The Outeredge skill helps your agent choose the right Outeredge tools. It is opt
 DISABLE_TELEMETRY=1 npx skills add outeredge-sh/outeredge --skill outeredge -g
 ```
 
-`-g` installs it for your user in every project; leave it out to install it in the current project only. The CLI finds your agents, or name one with `-a`, for example `-a gemini-cli`. Updates are not automatic: run `DISABLE_TELEMETRY=1 npx skills update` to get the latest version. `DISABLE_TELEMETRY=1` stops the CLI from reporting the install to skills.sh.
+`-g` installs it for your user in every project; leave it out to install it in the current project only. The CLI finds your agents, or name one with `-a`, for example `-a claude-code`. Updates are not automatic: run `DISABLE_TELEMETRY=1 npx skills update` to get the latest version. `DISABLE_TELEMETRY=1` stops the CLI from reporting the install to skills.sh.
 
 ### Fallback: API key (Other MCP clients)
 
@@ -464,6 +468,6 @@ Check that the client used an Outeredge tool. If the server connects but the too
 ## About this repository
 
 - [Plugins and workflow skill source](plugins/outeredge/): manifests and the provisional skill shared by Claude Code and Codex.
-- [Client config examples](examples/mcp/): OAuth examples (URL-only, and Claude Code with the registered client) first, then API-key fallback templates for Antigravity, Gemini CLI, Grok Build, Hermes Agent, OpenClaw and VS Code.
+- [Client config examples](examples/mcp/): OAuth examples (URL-only, and Claude Code with the registered client) first, then API-key fallback templates for Antigravity, Grok Build, Hermes Agent, OpenClaw and VS Code.
 - [Connection guide source](docs/connect-a-client.md): the shared Markdown for this README and the public documentation. Run `python3 scripts/sync-connection-guide.py` after editing it.
 - [Release process](RELEASING.md) · [Changelog](CHANGELOG.md) · [Report a bug](https://github.com/outeredge-sh/outeredge/issues/new)

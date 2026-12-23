@@ -22,7 +22,6 @@ the entire file. No sample contains a credential. Never commit your PAT.
 - Hermes: merge `hermes.yaml` into `~/.hermes/config.yaml` and store the token in the Hermes environment.
 - [OpenClaw](https://docs.openclaw.ai/gateway/config-extensions): merge `openclaw.json` and set the token in the gateway environment. This example uses a shared gateway identity; use it only in personal deployments, not for multi-user access.
 - [Antigravity](https://antigravity.google/docs/mcp/): merge `antigravity.json` into the native MCP config and set the header privately as documented by Antigravity. Do not copy the placeholder literally.
-- [Gemini CLI](https://geminicli.com/docs/tools/mcp-server/): merge `gemini-cli.json` into Gemini's `settings.json`; `httpUrl` is the Streamable HTTP key.
 - [Conductor](https://www.conductor.build/docs/guides/configure-mcp-servers): use **Settings → MCP** and add a remote HTTP server with the endpoint and a private Authorization header, or inherit the config from your existing Claude Code or Codex setup. Do not add both.
 - [Grok Build](https://docs.grok.com/build/features/mcp-servers): use the [Terminal UI TOML](grok-build.toml) or [Agents Window JSON](grok-build.json) template and set `OUTEREDGE_MCP_TOKEN` in the client environment.
 - VS Code: merge `vscode.mcp.json` into `.vscode/mcp.json`. VS Code prompts for the token.

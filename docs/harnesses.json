@@ -102,12 +102,12 @@
       "oauth": "documented"
     },
     {
-      "client": "[Gemini CLI](#gemini-cli)",
-      "install": "Add the URL as an `httpUrl` MCP server, then `/mcp auth outeredge`; skill: [generic route](#add-the-skill)",
+      "client": "[Antigravity CLI](#antigravity-cli)",
+      "install": "`agy mcp add --type http outeredge https://mcp.outeredge.sh/mcp`, then `/mcp` → **Authenticate**; skill: [generic route](#add-the-skill)",
       "update": "Skill: `DISABLE_TELEMETRY=1 npx skills update`",
       "oauth": "documented",
-      "anchor": "#gemini-cli",
-      "official_link": "https://geminicli.com/docs/tools/mcp-server/",
+      "anchor": "#antigravity-cli",
+      "official_link": "https://antigravity.google/docs/mcp",
       "route": "skills.sh"
     },
     {
@@ -139,7 +139,7 @@
       "oauth": "documented"
     },
     {
-      "client": "[Any other agent](#other-mcp-clients) (Antigravity, Devin, Kiro, OpenHands, Amp, …)",
+      "client": "[Any other agent](#other-mcp-clients) (Devin, Kiro, OpenHands, Amp, …)",
       "install": "Add the URL as a remote MCP server and sign in; skill: [generic route](#add-the-skill)",
       "update": "Skill: `DISABLE_TELEMETRY=1 npx skills update`",
       "oauth": "varies",
