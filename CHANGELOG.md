@@ -2,7 +2,7 @@
 
 All notable changes to this project are documented here.
 
-## [1.1.0] — Outeredge Workspace (PROGRAM-72)
+## [1.1.0] — 2026-12-23 — Outeredge Workspace (PROGRAM-72)
 
 - Answer the request first. Offer setup only after a useful result and only when the session can reach the user's own device. End each reply with at most one request.
 - Optional device-local workspace: preferences, markets, presentation and notes saved by a bundled stdlib helper with revisions, a per-workspace lock and owner-only permissions. Nothing is stored on the server.
