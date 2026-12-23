@@ -49,4 +49,4 @@ Outeredge is strongest when the answer needs more than one layer of market conte
 6. **Narrative** — does live news or newsletter research explain the move?
 
 
-_Last verified against live MCP metadata: 2026-05-05._
+_Last verified against the live MCP tool list: 2026-12-23._

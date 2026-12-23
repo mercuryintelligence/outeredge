@@ -7,7 +7,7 @@ publish: true
 
 # Quickstart
 
-Find out what Outeredge covers, connect your client, and run your first session. The workflow skill is optional.
+Find out what Outeredge covers, connect your client, and run your first session.
 
 ## What is Outeredge?
 
@@ -66,7 +66,7 @@ Connect using the guide below, then try the first-session examples.
 
 ## Install
 
-Follow [Connect a client](connect-a-client.md) for your client. The same guide is published in the [Outeredge docs](https://docs.outeredge.sh/docs/platform-clients). The workflow skill is optional.
+Follow [Connect a client](connect-a-client.md) for your client. Where your client takes a plugin (Claude, Claude Code, Codex, ChatGPT, GitHub Copilot, VS Code, OpenClaw), install the Outeredge plugin: it brings the Outeredge skill and the connection, and you sign in with OAuth. Elsewhere, add the MCP connection and install the skill. The same guide is published in the [Outeredge docs](https://docs.outeredge.sh/docs/platform-clients).
 
 ## Run your first session
 
