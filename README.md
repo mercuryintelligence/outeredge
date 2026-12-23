@@ -31,7 +31,7 @@ OAuth sign-in is the default in every client below; an API key is only a fallbac
 
 | Client | Install | Update | OAuth sign-in | Last verified |
 | --- | --- | --- | --- | --- |
-| [ChatGPT](#chatgpt) (Web, Desktop) | Private **Outer Edge** app: **Settings → Apps → Connect** | Hosted, nothing to update | Verified (Web, and Desktop on Fedora) | 2026-12-19 |
+| [ChatGPT](#chatgpt) (Web, Desktop) | Plugin ZIP: **Plugins → Add ZIP file**; private **Outer Edge** app: **Settings → Apps → Connect** | Plugin: **Upload new version** with a new ZIP. App: hosted | Verified (Web, and Desktop on Fedora) | 2026-12-19 |
 | [Claude](#claude) (claude.ai, Desktop, Cowork) | **Customize → Plugins → Add → Add marketplace → Add from a repository** `outeredge-sh/outeredge`, add **outeredge**, then **Finish setup** and sign in | Connector: hosted. Plugin: from the marketplace in **Customize → Plugins** | Supported by the client, not yet verified with Outeredge | Not yet |
 | [Claude Code](#claude-code) | `/plugin install outeredge --marketplace outeredge-sh/outeredge`, then `/mcp` → **Authenticate** | Turn on auto-update in `/plugin` → **Marketplaces**, or run `/plugin marketplace update outeredge` | Supported by the client, not yet verified with Outeredge | Not yet |
 | [Codex app](#codex-app) | Outeredge plugin from the `outeredge-sh/outeredge` marketplace, then **Authenticate** | `codex plugin marketplace upgrade outeredge` | Supported by the client, not yet verified with Outeredge | Not yet |
@@ -50,22 +50,27 @@ OAuth sign-in is the default in every client below; an API key is only a fallbac
 
 ## ChatGPT
 
-**Status:** Verified (Web, and Desktop on Fedora; 2026-12-19; outeredge a9bbe0c #133).
+**Status:** Verified (Web, and Desktop on Fedora; 2026-12-19; outeredge a9bbe0c #133) for the private **Outer Edge** app connection; the plugin ZIP route below is not yet verified with Outeredge.
 
-The private **Outer Edge** app connects ChatGPT Web and Desktop to Outeredge with OAuth. The app is not a public marketplace listing or a self-service OAuth setup for arbitrary custom apps. If you do not have the app, use another client below. Codex runs separately; adding an MCP server in Codex does not add it to ChatGPT chat.
+ChatGPT on the web installs plugins from a ZIP file. The Outeredge plugin brings the Outeredge skill and the Outeredge connection together, and you sign in with OAuth. In a managed workspace, an owner or admin may need to allow plugin uploads first.
 
-1. Open ChatGPT (Web or Desktop) with the account or workspace that has the private **Outer Edge** app. **Expected:** **Outer Edge** appears in **Settings → Apps**.
-2. In **Settings → Apps**, select **Outer Edge**, choose **Connect**, and sign in to Outeredge in the browser when prompted. **Expected:** the **Outer Edge** app shows as connected.
-3. In a chat, select **Outer Edge** and run the [connection check](#check-the-connection) prompt. **Expected:** the response lists one Outeredge market-data domain from `discover_market_data`, and the tool call is from Outeredge.
-4. On Desktop, sign in with the same ChatGPT account that has the private app, select **Outer Edge** in a normal conversation, and repeat step 3. **Expected:** the same connection check succeeds on Desktop (tested on Fedora).
+1. Make the plugin ZIP from this repository: run `git clone --depth 1 https://github.com/outeredge-sh/outeredge && cd outeredge/plugins/outeredge && zip -r ../../outeredge-plugin.zip .`. **Expected:** `outeredge-plugin.zip` is created next to the `outeredge` folder, with `plugin.json`, `mcp.json` and `skills/` at its top level.
+2. In ChatGPT on the web, open **Plugins**, select **Add ZIP file**, and choose `outeredge-plugin.zip`. **Expected:** the **outeredge** plugin appears in your plugins. An uploaded ZIP is a copy: it does not update by itself.
+3. Open the **outeredge** plugin and connect its Outeredge app; sign in to your Outeredge account in the browser when prompted. **Expected:** the Outeredge connection shows as connected.
+4. In a chat, select the plugin and run the [connection check](#check-the-connection) prompt. **Expected:** the response lists one Outeredge market-data domain from `discover_market_data`, and the tool call is from Outeredge.
+5. To update, make a new ZIP (step 1) and choose **Upload new version** on the plugin's details. **Expected:** the plugin shows the new version.
 
-**Skill/plugin route:** ChatGPT has no plugin format for this connection; the private **Outer Edge** app is the route. In a local agent that supports skills, install the Outeredge skill with `DISABLE_TELEMETRY=1 npx skills add outeredge-sh/outeredge --skill outeredge`.
+**Skill/plugin route:** the plugin ZIP (steps 1 and 2) includes the skill. In a local agent that supports skills, install the Outeredge skill with `DISABLE_TELEMETRY=1 npx skills add outeredge-sh/outeredge --skill outeredge`.
+
+### Fallback: connector without the plugin (ChatGPT)
+
+If your account has the private **Outer Edge** app, open **Settings → Apps**, select **Outer Edge**, choose **Connect**, and sign in in the browser. **Expected:** the app shows as connected (verified on Web and on Desktop on Fedora). Codex runs separately; adding an MCP server in Codex does not add it to ChatGPT chat.
 
 ### Fallback: API key (ChatGPT)
 
-The private **Outer Edge** app does not expose a self-service API-key route. If your account cannot use OAuth or the private app, use [Other MCP clients](#other-mcp-clients) with a client that supports the fallback.
+The ChatGPT routes above use OAuth and do not expose a self-service API-key route. If your account cannot use OAuth, use [Other MCP clients](#other-mcp-clients) with a client that supports the fallback.
 
-Official documentation: [OpenAI: Connecting custom MCP servers in ChatGPT](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt)
+Official documentation: [OpenAI: Plugins in ChatGPT](https://help.openai.com/en/articles/20001256-plugins-in-chatgpt)
 
 ## Claude
 
@@ -120,7 +125,7 @@ Official documentation: [Claude Code: MCP servers](https://code.claude.com/docs/
 
 **Status:** Supported by the client, not yet verified with Outeredge (operator OAuth test recorded 2026-12-19; app version not recorded).
 
-1. Install the Outeredge plugin: run `codex plugin marketplace add outeredge-sh/outeredge`, then `codex plugin add outeredge@outeredge`. **Expected:** the `outeredge` plugin is installed in Codex.
+1. Install the Outeredge plugin: run `codex plugin marketplace add outeredge-sh/outeredge`, then `codex plugin add outeredge@outeredge`. In the app you can instead open **Plugins**, add the `outeredge-sh/outeredge` marketplace from GitHub, and add **outeredge**. **Expected:** the `outeredge` plugin is installed in Codex.
 2. Open the Codex app **Settings**, then select **MCP servers**. **Expected:** the MCP servers list shows **outeredge** and marks that it requires OAuth.
 3. Select **Authenticate** and finish the Outeredge sign-in in your browser. **Expected:** the server is marked authenticated; in the composer, `/mcp` lists the connected Outeredge server.
 4. Run the [connection check](#check-the-connection) prompt in a conversation. **Expected:** the response lists one Outeredge market-data domain from `discover_market_data`.

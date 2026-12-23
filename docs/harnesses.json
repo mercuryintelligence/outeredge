@@ -3,8 +3,8 @@
   "harnesses": [
     {
       "client": "[ChatGPT](#chatgpt) (Web, Desktop)",
-      "install": "Private **Outer Edge** app: **Settings → Apps → Connect**",
-      "update": "Hosted, nothing to update",
+      "install": "Plugin ZIP: **Plugins → Add ZIP file**; private **Outer Edge** app: **Settings → Apps → Connect**",
+      "update": "Plugin: **Upload new version** with a new ZIP. App: hosted",
       "oauth": "verified",
       "verified": {
         "date": "2026-12-19",
@@ -12,8 +12,8 @@
         "evidence": "outeredge a9bbe0c (#133)"
       },
       "anchor": "#chatgpt",
-      "official_link": "https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt",
-      "route": "skills.sh"
+      "official_link": "https://help.openai.com/en/articles/20001256-plugins-in-chatgpt",
+      "route": "plugin"
     },
     {
       "client": "[Claude](#claude) (claude.ai, Desktop, Cowork)",
