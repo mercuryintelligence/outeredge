@@ -24,6 +24,6 @@ the entire file. No sample contains a credential. Never commit your PAT.
 - [Antigravity](https://antigravity.google/docs/mcp/): merge `antigravity.json` into the native MCP config and set the header privately as documented by Antigravity. Do not copy the placeholder literally.
 - [Conductor](https://www.conductor.build/docs/guides/configure-mcp-servers): use **Settings → MCP** and add a remote HTTP server with the endpoint and a private Authorization header, or inherit the config from your existing Claude Code or Codex setup. Do not add both.
 - [Grok Build](https://docs.grok.com/build/features/mcp-servers): use the [Terminal UI TOML](grok-build.toml) or [Agents Window JSON](grok-build.json) template and set `OUTEREDGE_MCP_TOKEN` in the client environment.
-- VS Code: merge `vscode.mcp.json` into `.vscode/mcp.json`. VS Code prompts for the token.
+- VS Code (Copilot): set `OUTEREDGE_MCP_TOKEN` in the environment and merge `vscode.mcp.json` into `~/.copilot/mcp-config.json` or a workspace `.mcp.json`.
 
 An example is not a certification of a specific Outeredge client release.

@@ -22,7 +22,7 @@
     {
       "client": "[Claude Code](#claude-code)",
       "install": "`/plugin install outeredge --marketplace outeredge-sh/outeredge`, then `/mcp` → **Authenticate**",
-      "update": "Turn on auto-update in `/plugin` → **Marketplaces**, or run `/plugin marketplace update outeredge`",
+      "update": "Turn on auto-update in `/plugin` → **Marketplaces**, or run `claude plugin update outeredge@outeredge`",
       "oauth": "verified",
       "anchor": "#claude-code",
       "official_link": "https://code.claude.com/docs/en/mcp",
@@ -53,7 +53,7 @@
     },
     {
       "client": "[Hermes Agent](#hermes-agent)",
-      "install": "`hermes mcp add outeredge --url https://mcp.outeredge.sh/mcp`, choose **OAuth** at the prompt; skill: [generic route](#add-the-skill)",
+      "install": "`hermes mcp add outeredge --url https://mcp.outeredge.sh/mcp --auth oauth`, then sign in; skill: [generic route](#add-the-skill)",
       "update": "Skill: `DISABLE_TELEMETRY=1 npx skills update`",
       "oauth": "verified",
       "verified": {
@@ -122,7 +122,7 @@
     {
       "client": "[OpenClaw](#openclaw)",
       "install": "`openclaw plugins install outeredge --marketplace outeredge-sh/outeredge`, then `openclaw mcp login outeredge`",
-      "update": "`openclaw plugins update outeredge`",
+      "update": "Stop the Gateway, `openclaw plugins update outeredge`, start it again",
       "oauth": "documented",
       "anchor": "#openclaw",
       "official_link": "https://docs.openclaw.ai/tools/mcp",
