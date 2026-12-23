@@ -107,7 +107,7 @@ Official documentation: [Claude: Use plugins in Claude](https://support.claude.c
 
 The Claude Code plugin bundles the connection configuration with a **provisional workflow skill**. The skill is optional when using standalone MCP; it is still being developed and does not grant data access.
 
-1. In Claude Code, install the plugin from the Outeredge marketplace: `/plugin install outeredge --marketplace outeredge-sh/outeredge`. On Claude Code versions before 2.1.275, run `/plugin marketplace add outeredge-sh/outeredge`, then `/plugin install outeredge@outeredge`. **Expected:** Claude Code installs the `outeredge` plugin.
+1. In Claude Code, install the plugin from the Outeredge marketplace: `/plugin install outeredge --marketplace outeredge-sh/outeredge`. On earlier versions, run `/plugin marketplace add outeredge-sh/outeredge`, then `/plugin install outeredge@outeredge`. **Expected:** Claude Code installs the `outeredge` plugin.
 2. Run `/mcp`, select **outeredge**, choose **Authenticate**, and finish the sign-in in your browser. **Expected:** **outeredge** shows as connected in `/mcp`. The plugin ships a registered OAuth client and a local callback, so you need no API key and no environment variable.
 3. Run the [connection check](#check-the-connection) prompt. **Expected:** the response lists one Outeredge market-data domain from `discover_market_data`.
 4. Optional standalone MCP without the skill: run `claude mcp add --transport http --client-id 9d04ff0c-87ca-42e2-b269-c037f5046770 --callback-port 8766 outeredge https://mcp.outeredge.sh/mcp`, then run `/mcp`, select **outeredge**, choose **Authenticate**, and finish the browser sign-in. **Expected:** **outeredge** connects with the same registered OAuth client.
