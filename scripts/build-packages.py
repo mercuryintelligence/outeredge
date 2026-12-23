@@ -4,15 +4,18 @@
 plugins/outeredge/plugin.json is the source of the plugin name, version and description.
 This script copies them into the Claude manifests, renders the client table in
 docs/connect-a-client.md from docs/harnesses.json, then syncs README.md and rebuilds
-skills/outeredge.zip. --check changes nothing and fails on any stale file.
+skills/outeredge.zip and skills/outeredge-plugin.zip (the portable plugin for ChatGPT: plugin.json,
+mcp.json and skills/ at the top level). --check changes nothing and fails on any stale file.
 --bump-base REF fails when plugins/outeredge changed since REF without a higher version:
 Claude Code and other clients compare the version, so an unchanged one ships nothing.
 """
 import argparse
+import io
 import json
 import re
 import subprocess
 import sys
+import zipfile
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
@@ -330,6 +333,25 @@ def bump_check(base):
     print(f"version bump {old} -> {new} covers {len(changed)} changed plugin files")
 
 
+PLUGIN_ZIP = "skills/outeredge-plugin.zip"
+
+
+def plugin_zip_bytes():
+    """The portable plugin ZIP: plugin.json, mcp.json and skills/ from plugins/outeredge, nothing else.
+
+    Same input, same bytes: sorted entries, fixed date, stored, fixed permissions."""
+    base = root / PLUGIN
+    files = [base / "plugin.json", base / "mcp.json"]
+    files += sorted(f for f in (base / "skills").rglob("*") if f.is_file())
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", compression=zipfile.ZIP_STORED) as z:
+        for f in sorted(files, key=lambda f: f.relative_to(base).as_posix()):
+            info = zipfile.ZipInfo(f.relative_to(base).as_posix(), date_time=(1980, 1, 1, 0, 0, 0))
+            info.external_attr = 0o644 << 16
+            z.writestr(info, f.read_bytes())
+    return buffer.getvalue()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--check", action="store_true", help="change nothing; fail if any generated file is stale")
@@ -343,13 +365,20 @@ def main():
     expected = manifests()
     expected["docs/connect-a-client.md"] = guide_text()
     stale = [path for path, text in expected.items() if (root / path).read_text(encoding="utf-8") != text]
+    plugin_zip = plugin_zip_bytes()
+    zip_path = root / PLUGIN_ZIP
+    if not zip_path.exists() or zip_path.read_bytes() != plugin_zip:
+        stale.append(PLUGIN_ZIP)
     if args.check:
         if stale:
             raise SystemExit(f"Stale generated files: {', '.join(stale)}. Run python3 scripts/build-packages.py")
         print(f"package files match {PLUGIN} ({read_json(f'{PLUGIN}/plugin.json')['version']})")
         return
     for path in stale:
-        (root / path).write_text(expected[path], encoding="utf-8")
+        if path == PLUGIN_ZIP:
+            zip_path.write_bytes(plugin_zip)
+        else:
+            (root / path).write_text(expected[path], encoding="utf-8")
         print(f"wrote {path}")
     subprocess.run([sys.executable, "scripts/sync-connection-guide.py"], cwd=root, check=True)
     subprocess.run(["bash", "scripts/build-skill.sh"], cwd=root, check=True)

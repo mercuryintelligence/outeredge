@@ -11,6 +11,8 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import re
+import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -285,6 +287,26 @@ class BuildPackagesTest(unittest.TestCase):
         self.edit(GUIDE, "### Fallback: API key (Pi)", "### Fallback: API key (Claude)")
         self.assertFails(self.run_script("--check"), "Duplicate heading slug 'fallback-api-key-claude'")
         self.assertFails(self.run_script(), "Duplicate heading slug 'fallback-api-key-claude'")
+
+    def test_plugin_zip_content(self):
+        with zipfile.ZipFile(ROOT / "skills/outeredge-plugin.zip") as z:
+            names = z.namelist()
+            self.assertEqual(names, sorted(names))
+            self.assertEqual({n.split("/")[0] for n in names}, {"plugin.json", "mcp.json", "skills"})
+            self.assertTrue(all(n in ("plugin.json", "mcp.json") or n.startswith("skills/outeredge/") for n in names))
+            manifest = json.loads((ROOT / PLUGIN_JSON).read_text())
+            self.assertEqual(json.loads(z.read("plugin.json"))["version"], manifest["version"])
+            secret = re.compile(rb"BEGIN [A-Z ]*PRIVATE KEY|sk-[A-Za-z0-9]{20,}|gh[pousr]_[A-Za-z0-9]{20,}|eyJ[A-Za-z0-9_-]{20,}\.")
+            for n in names:
+                self.assertIsNone(secret.search(z.read(n)), n)
+
+    def test_plugin_zip_stale_fails_and_rebuild_is_identical(self):
+        self.edit("plugins/outeredge/skills/outeredge/SKILL.md", "## Operating Rules", "## Operating Rules\n\nChanged.")
+        self.assertFails(self.run_script("--check"), "skills/outeredge-plugin.zip")
+        self.assertEqual(self.run_script().returncode, 0)
+        first = (self.repo / "skills/outeredge-plugin.zip").read_bytes()
+        self.assertEqual(self.run_script().returncode, 0)
+        self.assertEqual((self.repo / "skills/outeredge-plugin.zip").read_bytes(), first)
 
     def test_guide_plugin_route_without_install_step_fails(self):
         self.edit(

@@ -31,7 +31,7 @@ OAuth sign-in is the default in every client below; an API key is only a fallbac
 
 | Client | Install | Update | OAuth sign-in | Last verified |
 | --- | --- | --- | --- | --- |
-| [ChatGPT](#chatgpt) (Web, Desktop) | Plugin ZIP: **Plugins → Add ZIP file**; private **Outer Edge** app: **Settings → Apps → Connect** | Plugin: **Upload new version** with a new ZIP. App: hosted | Verified (Web, and Desktop on Fedora) | 2026-12-19 |
+| [ChatGPT](#chatgpt) (Web, Desktop) | [Plugin ZIP](https://github.com/outeredge-sh/outeredge/raw/refs/heads/main/skills/outeredge-plugin.zip): **Plugins → Add ZIP file**; private **Outer Edge** app: **Settings → Apps → Connect** | Plugin: download the ZIP again, then **Upload new version**. App: hosted | Supported by the client, not yet verified with Outeredge | Not yet |
 | [Claude](#claude) (claude.ai, Desktop, Cowork) | **Customize → Plugins → Add → Add marketplace → Add from a repository** `outeredge-sh/outeredge`, add **outeredge**, then **Finish setup** and sign in | Connector: hosted. Plugin: from the marketplace in **Customize → Plugins** | Supported by the client, not yet verified with Outeredge | Not yet |
 | [Claude Code](#claude-code) | `/plugin install outeredge --marketplace outeredge-sh/outeredge`, then `/mcp` → **Authenticate** | Turn on auto-update in `/plugin` → **Marketplaces**, or run `/plugin marketplace update outeredge` | Supported by the client, not yet verified with Outeredge | Not yet |
 | [Codex app](#codex-app) | Outeredge plugin from the `outeredge-sh/outeredge` marketplace, then **Authenticate** | `codex plugin marketplace upgrade outeredge` | Supported by the client, not yet verified with Outeredge | Not yet |
@@ -50,15 +50,15 @@ OAuth sign-in is the default in every client below; an API key is only a fallbac
 
 ## ChatGPT
 
-**Status:** Verified (Web, and Desktop on Fedora; 2026-12-19; outeredge a9bbe0c #133) for the private **Outer Edge** app connection; the plugin ZIP route below is not yet verified with Outeredge.
+**Status:** Supported by the client, not yet verified with Outeredge for the plugin ZIP. The private **Outer Edge** app connection below was verified (Web, and Desktop on Fedora; 2026-12-19; outeredge a9bbe0c #133).
 
 ChatGPT on the web installs plugins from a ZIP file. The Outeredge plugin brings the Outeredge skill and the Outeredge connection together, and you sign in with OAuth. In a managed workspace, an owner or admin may need to allow plugin uploads first.
 
-1. Make the plugin ZIP from this repository: run `git clone --depth 1 https://github.com/outeredge-sh/outeredge && cd outeredge/plugins/outeredge && zip -r ../../outeredge-plugin.zip .`. **Expected:** `outeredge-plugin.zip` is created next to the `outeredge` folder, with `plugin.json`, `mcp.json` and `skills/` at its top level.
-2. In ChatGPT on the web, open **Plugins**, select **Add ZIP file**, and choose `outeredge-plugin.zip`. **Expected:** the **outeredge** plugin appears in your plugins. An uploaded ZIP is a copy: it does not update by itself.
+1. Download the [Outeredge plugin ZIP](https://github.com/outeredge-sh/outeredge/raw/refs/heads/main/skills/outeredge-plugin.zip). **Expected:** `outeredge-plugin.zip` is saved on your computer.
+2. In ChatGPT on the web, open **Plugins**, select **Add ZIP file**, and choose the downloaded `outeredge-plugin.zip`. **Expected:** the **outeredge** plugin appears in your plugins. An uploaded ZIP is a copy: it does not update by itself.
 3. Open the **outeredge** plugin and connect its Outeredge app; sign in to your Outeredge account in the browser when prompted. **Expected:** the Outeredge connection shows as connected.
 4. In a chat, select the plugin and run the [connection check](#check-the-connection) prompt. **Expected:** the response lists one Outeredge market-data domain from `discover_market_data`, and the tool call is from Outeredge.
-5. To update, make a new ZIP (step 1) and choose **Upload new version** on the plugin's details. **Expected:** the plugin shows the new version.
+5. To update, download the ZIP again (step 1) and choose **Upload new version** on the plugin's details. **Expected:** the plugin shows the new version.
 
 **Skill/plugin route:** the plugin ZIP (steps 1 and 2) includes the skill. In a local agent that supports skills, install the Outeredge skill with `DISABLE_TELEMETRY=1 npx skills add outeredge-sh/outeredge --skill outeredge`.
 
@@ -294,6 +294,8 @@ agy mcp add --type http -H "Authorization: Bearer $OUTEREDGE_MCP_TOKEN" outeredg
 ```
 
 Alternatively, merge [the Antigravity example](https://github.com/outeredge-sh/outeredge/blob/main/examples/mcp/antigravity.json) into Antigravity's MCP config.
+
+[//]: # (Plugin route left out on purpose: agy plugin install with a GitHub URL is untested with this repository's layout. Try it after the beta. PROGRAM-112 ruling.)
 
 Official documentation: [Google Antigravity: MCP](https://antigravity.google/docs/mcp)
 

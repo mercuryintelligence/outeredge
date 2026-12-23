@@ -3,14 +3,9 @@
   "harnesses": [
     {
       "client": "[ChatGPT](#chatgpt) (Web, Desktop)",
-      "install": "Plugin ZIP: **Plugins → Add ZIP file**; private **Outer Edge** app: **Settings → Apps → Connect**",
-      "update": "Plugin: **Upload new version** with a new ZIP. App: hosted",
-      "oauth": "verified",
-      "verified": {
-        "date": "2026-12-19",
-        "version": "Web, and Desktop on Fedora",
-        "evidence": "outeredge a9bbe0c (#133)"
-      },
+      "install": "[Plugin ZIP](https://github.com/outeredge-sh/outeredge/raw/refs/heads/main/skills/outeredge-plugin.zip): **Plugins → Add ZIP file**; private **Outer Edge** app: **Settings → Apps → Connect**",
+      "update": "Plugin: download the ZIP again, then **Upload new version**. App: hosted",
+      "oauth": "documented",
       "anchor": "#chatgpt",
       "official_link": "https://help.openai.com/en/articles/20001256-plugins-in-chatgpt",
       "route": "plugin"
