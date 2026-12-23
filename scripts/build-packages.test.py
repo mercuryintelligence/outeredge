@@ -238,7 +238,7 @@ class BuildPackagesTest(unittest.TestCase):
         self.assertFails(self.run_script("--check"), "Duplicate heading slug 'grok-web'")
 
     def test_guide_step_without_expected_fails(self):
-        self.edit(GUIDE, "**Expected:** the connector is created and shows as connected.", "Expected: the connector is created and shows as connected.")
+        self.edit(GUIDE, "**Expected:** the Outeredge connector shows as connected.\n5. Open a new conversation", "Expected: the Outeredge connector shows as connected.\n5. Open a new conversation")
         self.assertFails(self.run_script("--check"), "has no **Expected:**")
         self.assertFails(self.run_script(), "has no **Expected:**")
 
