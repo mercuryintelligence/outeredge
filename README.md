@@ -40,7 +40,7 @@ OAuth sign-in is the default in every client below; an API key is only a fallbac
 | [GitHub Copilot CLI](#github-copilot-cli) | `copilot plugin marketplace add outeredge-sh/outeredge`, then `copilot plugin install outeredge@outeredge` | `copilot plugin update outeredge` | Supported by the client, not yet verified with Outeredge | Not yet |
 | [VS Code (Copilot)](#vscode-copilot) | Open `vscode://chat-plugin/install?source=outeredge-sh%2Fouteredge&plugin=outeredge`, then **Authenticate** on the server | **Chat: Update Plugins** | Supported by the client, not yet verified with Outeredge | Not yet |
 | [Grok Build](#grok-build) | Add the URL under **Customize** (Agents Window) or in `~/.grok/config.toml`; skill: [generic route](#add-the-skill) | Skill: `DISABLE_TELEMETRY=1 npx skills update` | Supported by the client, not yet verified with Outeredge | Not yet |
-| [Grok web](#grok-web) | **grok.com → Connectors → New Connector → Custom** with the URL; OAuth | Hosted, nothing to update | Supported by the client, not yet verified with Outeredge | Not yet |
+| [Grok web](#grok-web) | **grok.com → Connect apps → Add a custom connector**, name **Outeredge** and the URL, then sign in | Hosted, nothing to update | Supported by the client, not yet verified with Outeredge | Not yet |
 | [Antigravity CLI](#antigravity-cli) | `agy mcp add --type http outeredge https://mcp.outeredge.sh/mcp`, then `/mcp` → **Authenticate**; skill: [generic route](#add-the-skill) | Skill: `DISABLE_TELEMETRY=1 npx skills update` | Supported by the client, not yet verified with Outeredge | Not yet |
 | [OpenCode](#opencode) | Add the URL as a `remote` MCP server, then `opencode mcp auth outeredge`; skill: [generic route](#add-the-skill) | Skill: `DISABLE_TELEMETRY=1 npx skills update` | Supported by the client, not yet verified with Outeredge | Not yet |
 | [OpenClaw](#openclaw) | `openclaw plugins install outeredge --marketplace outeredge-sh/outeredge`, then `openclaw mcp login outeredge` | `openclaw plugins update outeredge` | Supported by the client, not yet verified with Outeredge | Not yet |
@@ -254,11 +254,13 @@ Official documentation: [Grok Build: MCP servers](https://docs.grok.com/build/fe
 
 Grok web connects through a custom MCP connector on `grok.com` with OAuth as the default path.
 
-1. Go to `https://grok.com/connectors` with your Grok account. **Expected:** the Connectors page opens with a **New Connector** button.
-2. Click **New Connector**, then select **Custom**. **Expected:** the custom MCP connector form opens.
-3. If prompted for a name, use **Outeredge**. Enter the URL `https://mcp.outeredge.sh/mcp` exactly. **Expected:** the form accepts the URL.
-4. Complete the authentication prompt: approve the Outeredge OAuth/DCR consent in the browser. **Expected:** the connector is created and shows as connected.
-5. Wait for Grok to discover the MCP tools, open a new conversation, enable the Outeredge connector, and run the [connection check](#check-the-connection) prompt. **Expected:** Grok lists the discovered tools and returns one Outeredge market-data domain from `discover_market_data`.
+1. Sign in at `https://grok.com` and open **Connect apps** at the bottom left. **Expected:** the list of apps you can connect opens.
+2. Scroll to the end of the list and choose **Add a custom connector**. **Expected:** the custom connector form opens.
+3. Enter the name **Outeredge** and the server link `https://mcp.outeredge.sh/mcp` exactly, then add the MCP server. **Expected:** Grok starts the sign-in for the new connector.
+4. Sign in to your Outeredge account in the browser and approve access. **Expected:** the Outeredge connector shows as connected.
+5. Open a new conversation, enable the Outeredge connector, and run the [connection check](#check-the-connection) prompt. **Expected:** Grok lists the Outeredge tools and returns one Outeredge market-data domain from `discover_market_data`.
+
+On Grok Business and Enterprise plans, a team admin first adds the connector in the xAI console (**Grok Business → Connectors → + Add Connector → Other**, with the server URL); members then connect their own accounts.
 
 **Skill/plugin route:** no plugin format; the Grok web connector is the connection. In a local agent that supports skills, install the Outeredge skill with `DISABLE_TELEMETRY=1 npx skills add outeredge-sh/outeredge --skill outeredge`.
 

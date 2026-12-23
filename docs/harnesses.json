@@ -97,7 +97,7 @@
       "anchor": "#grok-web",
       "official_link": "https://docs.grok.com/grok/connectors",
       "route": "skills.sh",
-      "install": "**grok.com → Connectors → New Connector → Custom** with the URL; OAuth",
+      "install": "**grok.com → Connect apps → Add a custom connector**, name **Outeredge** and the URL, then sign in",
       "update": "Hosted, nothing to update",
       "oauth": "documented"
     },
