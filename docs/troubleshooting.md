@@ -1,6 +1,6 @@
 ---
 title: Outeredge Troubleshooting
-description: Fix MCP connection, sign-in, Desktop connector, and stale-data issues.
+description: Fix MCP connection, sign-in, Claude plugin and connector, and stale-data issues.
 nav_order: 6
 publish: true
 ---
@@ -15,7 +15,7 @@ Use this page when your client cannot see Outeredge tools or the server does not
 
 ### Checks
 
-1. Confirm one Outeredge server points at `https://mcp.outeredge.sh/mcp` (`claude mcp list` in Claude Code, `codex mcp list` in Codex, **Settings → Connectors** in Claude Desktop).
+1. Confirm one Outeredge server points at `https://mcp.outeredge.sh/mcp` (`claude mcp list` in Claude Code, `codex mcp list` in Codex, **Customize → Connectors** in claude.ai and Claude Desktop).
 2. Restart the client after changing MCP config.
 3. Confirm you are signed in: in Claude Code run `/mcp` and check the Outeredge server; in Claude Desktop the connector shows as connected.
 4. If your account exposes a health check tool for that service, run it.
@@ -46,18 +46,24 @@ OAuth sign-in is the default in every client: add the URL and sign in; clients r
 - Claude Code: if you added the server by hand with a bearer header you no longer use, remove it and add it again with the registered OAuth client (`claude mcp add --transport http --client-id 9d04ff0c-87ca-42e2-b269-c037f5046770 --callback-port 8766 outeredge https://mcp.outeredge.sh/mcp`), then sign in with OAuth.
 - Codex: check that `codex mcp list` shows `outeredge`, then run `codex mcp login outeredge` to sign in again with OAuth. If you use the API-key fallback, make sure `OUTEREDGE_MCP_TOKEN` is available to the Codex process and has not expired or been revoked.
 - API-key fallback in any client: restart the client after setting the token so it picks up the environment variable.
-- Claude Desktop: open **Settings → Connectors**, disconnect Outeredge, and connect again.
+- claude.ai and Claude Desktop: open **Customize → Connectors**, disconnect Outeredge, and connect again.
 - Confirm your Outeredge account has access to Outeredge data.
 
 > **Warning:** Never paste sign-in tokens into chat, docs, screenshots, or logs.
 
-## Claude Desktop connector troubleshooting
+## Claude Desktop and claude.ai troubleshooting
 
-Claude Desktop uses a remote custom connector. Outeredge’s hosted Claude connection is still being verified; the product’s connector menu alone does not establish access.
+Install the Outeredge plugin from **Customize → Plugins** (see [Connect a client](connect-a-client.md#claude)). The plugin brings the Outeredge connector; you finish its setup and sign in with OAuth. A bare custom connector is the fallback.
+
+### Plugin or marketplace is refused
+
+- Check the repository is exactly `outeredge-sh/outeredge` under **Add marketplace → Add from a repository**.
+- In a Team or Enterprise organization, an admin may restrict marketplace sources; ask them to allow the repository.
 
 ### Connector does not connect
 
 - Confirm Claude Desktop is up to date.
+- On the plugin's connector, choose **Finish setup** and keep the defaults (**OAuth**, **Automatic registration (DCR)**).
 - Check the address is exactly `https://mcp.outeredge.sh/mcp`.
 - Remove the connector and add it again, then complete the browser sign-in.
 
@@ -66,7 +72,7 @@ Claude Desktop uses a remote custom connector. Outeredge’s hosted Claude conne
 - Restart Claude Desktop.
 - Confirm the connector is enabled for the chat (the tools menu in the message box).
 
-The workflow skill is optional and does not grant access to data.
+The skill does not grant access to data; the signed-in connection does.
 
 ## Stale or missing data
 
