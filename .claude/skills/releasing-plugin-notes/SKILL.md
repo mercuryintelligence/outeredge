@@ -4,12 +4,13 @@ description: >
   Cut a release of the Outeredge plugin in this repo (outeredge-sh/outeredge): render the
   GitHub Release body from the merged platform corpus note
   (release-notes/plugins/<id>.md). The platform bot announces the note on Discord. Not the generic npm
-  releasing skill. TRIGGER when the user says to release, cut a
+  releasing skill. Every plugin update gets a release: TRIGGER when a change to
+  plugins/outeredge/ is merged or ready to merge, when the user says to release, cut a
   release, publish a version, announce an update, or points at an upstream
   Outeredge change set (for example a darth-feedor release) and asks to turn it
   into an Outeredge Platform release. The skill fixes how the body is rendered,
   the no-closed-source disclosure rules, and the independent versioning rule.
-  It does NOT decide what to release — the user points at the source material.
+  It does NOT decide what a release contains — the user points at the source material.
 metadata:
   internal: true
 ---
@@ -42,6 +43,9 @@ plugin for Claude Code and Codex, the packaged Outeredge skill, and the public d
   release body must be information a user of the product is entitled to see.
 
 ## The release lifecycle
+
+**Every plugin update gets a release.** From version 1.1.0 on, each version of
+`plugins/outeredge/` that is merged into `main` gets its own tag and GitHub Release. Do not add releases for older versions. The update is not finished before the release is public.
 
 1. **Confirm the version** (independent versioning — see below).
 2. **Update `CHANGELOG.md`**: move the relevant entries out of `[Unreleased]`
