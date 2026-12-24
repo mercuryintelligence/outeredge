@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://outeredge.sh/schemas/markets.v1.json",
   "title": "Outeredge markets profile",
-  "description": "Watchlist and research themes. Continuous futures symbols use the public root-plus-c1 form; bare roots are options roots only.",
+  "description": "Watchlist and research themes. Futures are explicit contracts (root, month letter, two-digit year: ESH27, SR3H27) or the continuous front (root plus c1: ESc1). Bare roots are options roots only and belong in option_roots.",
   "type": "object",
   "required": ["schema_version", "revision"],
   "properties": {

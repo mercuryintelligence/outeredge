@@ -90,10 +90,29 @@ Discover the tools and schemas available to the signed-in user before each workf
 
 ### Symbols
 
-- The public continuous-futures form is root plus `c1`: `ESc1`, `ZNc1`, `CLc1`, `GCc1`, `6Ec1`, `VXc1`. Use that form in examples and in user-facing prose.
+- Futures prices come in two forms. An **explicit contract** is root, month letter and two-digit year (`ESH27`, `SR3H27`, `CLH27`) and serves raw traded prices. The **continuous front** is root plus `c1` (`ESc1`, `ZNc1`, `CLc1`, `GCc1`, `6Ec1`, `VXc1`) and is back-adjusted across rolls.
+- Prefer the explicit contract for a precise level, order flow (bid and ask volume, delta), POC and value area per bar, STIR, calendar spreads and roll questions. Use `c1` for a long history across rolls, or when the user names only the market.
+- When a result uses both forms, say which prices are adjusted. Never compare a level from one with a level from the other as if they were the same series.
+- The year has two digits: `ESH7` returns no bars. `c1` is the only continuous form; there is no `c2`. For the next month, name the contract.
 - The root-plus-`=F` form is still accepted on input by tools that take continuous symbols, but do not present it as the public symbol.
 - A bare root (`ES`, `ZN`) is an options root only — use it for options questions, not as a price symbol.
-- Only the front continuous series is served; do not assume a second continuous series exists. Confirm series availability via `discover_market_data` / `query_candles` discover before promising anything beyond `c1`.
+
+Which tool takes which form:
+
+| Tool | Explicit contract | `c1` |
+|---|---|---|
+| `query_candles` (bars) | Yes, `eth` and `rth` scopes | Yes, `eth` only; bid and ask volume, POC and value area can be null |
+| `query_rates` (stir_matrix) | Yes, required: SR3 contracts | No |
+| `query_rates` (history) | Through the spread id, for example `SR3H27-M27` | No |
+| `query_profiles` (volume_profile) | In `contract`, next to the `c1` symbol | Yes, required |
+| `query_profiles` (other operations), `query_market`, `query_volatility`, `query_correlations` | No | Yes |
+| `query_options` | No: bare root, then the expiry or its `scope_id` | Accepted, read as the bare root |
+
+- An explicit contract does not appear in `query_candles` discover, which lists the continuous series. Read its bars directly.
+- To find the active contract, read one `c1` bar: `continuation.active_contract` names it. For SR3, the legs returned by `query_rates` (stir) name the listed contracts.
+- `c1` bars come from a stored adjusted build and can end before the current session. Check the last timestamp; for current price action read the active contract.
+- An expired contract keeps its history. Give `start` and `end` inside its life, because a read of the latest bars can return nothing.
+- When `query_market`, `query_profiles`, `query_volatility` or `query_correlations` has no row for a contract, read the `c1` symbol and say that the result is for the continuous front.
 
 ### Names and operations
 
@@ -239,7 +258,7 @@ Output:
 
 Use when the user names an instrument or asks “what is X doing?”.
 
-Map common names to the public continuous form:
+If the user names a contract (`ESH27`), keep it: read its bars with `query_candles` and use `c1` only for the tools that need it. Map a market named without a contract to the continuous form:
 
 - S&P / SPX → `ESc1`
 - Nasdaq → `NQc1`

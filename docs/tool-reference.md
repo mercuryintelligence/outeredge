@@ -9,7 +9,7 @@ publish: true
 
 This is the public, source-backed MCP tool reference for the live v2 tool surface. Tools are grouped by service. Use [[workflows]] for task routing; use this page for canonical tool names and operations. Exact arguments, enums, limits, and freshness semantics are served live by each service's guide/discovery tool — prefer the live schema when it differs from this page.
 
-> **Symbols:** the public continuous-futures form is root plus `c1` (for example `ESc1`, `ZNc1`, `VXc1`). The root-plus-`=F` form is still accepted on input where a continuous symbol is taken, but `c1` is the public form. A bare root (`ES`, `ZN`) is an options root only. Only the front continuous series is served; confirm availability via discovery before assuming any other continuous series.
+> **Symbols:** an explicit contract is root, month letter and two-digit year (for example `ESH27`, `SR3H27`) and serves raw traded prices. The continuous front is root plus `c1` (for example `ESc1`, `ZNc1`, `VXc1`) and is back-adjusted across rolls. The root-plus-`=F` form is still accepted on input where a continuous symbol is taken, but `c1` is the public form. A bare root (`ES`, `ZN`) is an options root only. `query_candles` (bars) and `query_rates` (stir_matrix) take explicit contracts; `query_market`, `query_volatility`, `query_correlations` and `query_profiles` take the `c1` form, and `query_profiles` (volume_profile) also takes a `contract`. There is no `c2`: name the next contract instead.
 
 > **Tip:** Prefer compact/toon output for interactive agent sessions unless raw JSON is explicitly needed, where the live tool offers it.
 
@@ -62,7 +62,7 @@ Stored end-of-day futures-options analytics. `state` (default) carries 30/60-day
 
 #### `query_candles`
 
-OHLCV bars per symbol and interval. `discover` lists the series that exist (symbol, interval, scope); `bars` returns one symbol and interval, newest first. Scope `eth` is the full exchange day (default), `rth` the cash hours.
+OHLCV bars per symbol and interval, for an explicit contract (raw prices) or the `c1` series (back-adjusted). Prefer the explicit contract for precise levels, bid and ask volume, and POC or value area per bar. `discover` lists the continuous series that exist (symbol, interval, scope) and does not list explicit contracts; `bars` returns one symbol and interval, newest first. Scope `eth` is the full exchange day (default), `rth` the cash hours; `c1` has `eth` only.
 
 #### `query_profiles`
 

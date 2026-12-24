@@ -6,7 +6,7 @@ Pure and stdlib only: no network, no credentials, no reads other than --input.
 Exit codes: 0 ok, 2 invalid input, 4 insufficient or partial evidence.
 Rows are normalised closed 5-minute bars:
     {"symbol": "ESc1"|"ZNc1", "interval": "5m", "closed": true,
-     "ts": "2026-12-17T14:30:00Z", "contract": "ESH7", "close": "5000.25"}
+     "ts": "2026-12-17T14:30:00Z", "contract": "ESH27", "close": "5000.25"}
 """
 import argparse
 import json

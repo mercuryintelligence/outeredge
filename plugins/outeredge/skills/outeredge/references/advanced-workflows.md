@@ -2,7 +2,7 @@
 
 Use these as flexible workflows with the tools available in your connected client: fetch the first layer, state the key tension, then let the user steer depth.
 
-Symbols use the public continuous form, root plus `c1` (for example `ESc1`, `ZNc1`). Bare roots are options roots only.
+Symbols: an explicit contract (`ESH27`, `SR3H27`) serves raw prices and is preferred for precise levels, order flow, STIR and roll questions; root plus `c1` (`ESc1`, `ZNc1`) is the back-adjusted continuous front. SKILL.md, section Symbols, lists which tool takes which form. Bare roots are options roots only.
 
 ## 1. Morning Brief
 
@@ -22,7 +22,7 @@ Output: 3–5 paragraphs, no giant table. Lead with the highest-impact tension: 
 Purpose: answer “what is ESc1/ZNc1/CLc1/GCc1 doing?” with structure, not just price.
 
 Sequence:
-1. Normalize the symbol (`gold` → `GCc1`, `crude` → `CLc1`, `10y` → `ZNc1`).
+1. Keep a contract the user names (`ZNH27`). Map a market name to the continuous form (`gold` → `GCc1`, `crude` → `CLc1`, `10y` → `ZNc1`).
 2. `query_market` (symbol operation) — price, returns, range, session state (Market Card).
 3. `query_profiles` (snapshot operation) — POC, value area, day/profile type, single prints, tails.
 4. `query_volatility` (symbols / detail / regime operations) — vol regime, realised vol, switch risk.

@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented here.
 
+## [1.1.1] — 2026-12-24 — Explicit futures contracts (PROGRAM-139)
+
+- Correct the skill and the docs: explicit contracts such as `ESH27` and `SR3H27` are served, with raw traded prices. 1.1.0 said that only the front continuous series was served, and the setup refused contracts.
+- Prefer the explicit contract for precise levels, order flow, STIR and roll questions, and `c1` for long back-adjusted history. A table lists which tool takes which form.
+- Setup saves explicit contracts, offers the listed SR3 contracts to users who follow short-term rates, and says when a saved contract has expired instead of rolling it silently.
+- CI fails if the old claim returns.
+
 ## [1.1.0] — 2026-12-23 — Outeredge Workspace (PROGRAM-72)
 
 - Answer the request first. Offer setup only after a useful result and only when the session can reach the user's own device. End each reply with at most one request.

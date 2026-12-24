@@ -134,6 +134,7 @@ NON_TOOL_TOKENS = frozenset(
         "curve_analysis",
         "stir_matrix",
         "next_action",
+        "scope_id",
         "volume_profile",
         # asset_class enum values that contain an underscore (AssetClass literal @1cf8e35)
         "equity_index",
@@ -167,7 +168,34 @@ def extract(text: str) -> set[str]:
     return found - NON_TOOL_TOKENS
 
 
+# Explicit contracts (ESH27, SR3H27) are served. 1.1.0 told users that only the front continuous series is,
+# so setup refused SR3 contracts (PROGRAM-139). Fail if that claim returns anywhere users or the skill read it.
+FALSE_CLAIM_RE = re.compile(
+    r"only\s+(?:the\s+)?(?:front\s+)?continuous\s+(?:front\s+)?(?:series|futures|symbols?|contracts?)\s+(?:is|are)\s+(?:served|supported|available)"
+    r"|(?:explicit|dated)\s+contracts?\s+(?:is|are)\s+not\s+(?:served|supported|available)"
+    r"|second\s+continuous\s+series",
+    re.IGNORECASE,
+)
+
+
+def false_claims() -> list[str]:
+    skill = REPO / "plugins/outeredge/skills/outeredge"
+    files = [REPO / "README.md", *(REPO / "docs").rglob("*.md"), *skill.rglob("*.md"), *skill.rglob("*.json")]
+    return [
+        f"{path.relative_to(REPO)}: {' '.join(match.group(0).split())}"
+        for path in sorted(files)
+        for match in FALSE_CLAIM_RE.finditer(path.read_text(encoding="utf-8"))
+    ]
+
+
 def main() -> int:
+    claims = false_claims()
+    if claims:
+        print("FALSE claim about explicit contracts (they are served):")
+        for claim in claims:
+            print(f"  {claim}")
+        return 1
+
     unknown: dict[str, list[str]] = {}
     cited: set[str] = set()
     for rel in TARGETS:
