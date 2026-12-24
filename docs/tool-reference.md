@@ -62,7 +62,7 @@ Stored end-of-day futures-options analytics. `state` (default) carries 30/60-day
 
 #### `query_candles`
 
-OHLCV bars per symbol and interval, for an explicit contract (raw prices) or the `c1` series (back-adjusted). Prefer the explicit contract for precise levels, bid and ask volume, and POC or value area per bar. `discover` lists the continuous series that exist (symbol, interval, scope) and does not list explicit contracts; `bars` returns one symbol and interval, newest first. Scope `eth` is the full exchange day (default), `rth` the cash hours; `c1` has `eth` only.
+OHLCV bars per symbol and interval, for an explicit contract (raw prices) or the `c1` series (back-adjusted). Always prefer the explicit contract, also for its history: its bars carry bid and ask volume, VWAP, POC and value area, and for now `c1` bars do not. Use `c1` for a long history across rolls, mainly in scripts. For now, SR3 and ZQ contracts serve bars for the current trade date only. `discover` lists the continuous series that exist (symbol, interval, scope) and does not list explicit contracts; `bars` returns one symbol and interval, newest first. Scope `eth` is the full exchange day (default), `rth` the cash hours; `c1` has `eth` only.
 
 #### `query_profiles`
 

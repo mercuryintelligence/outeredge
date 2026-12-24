@@ -9,7 +9,7 @@ publish: true
 
 Use this guide when you know the market question but not the exact tool chain. Each workflow starts from `/outeredge` and then selects the right MCP layers.
 
-> **Symbols:** name an explicit contract (for example `ESH27`, `SR3H27`) for precise levels, order flow, STIR and roll questions, or the continuous front, root plus `c1` (for example `ESc1`, `ZNc1`), for long history. Contract prices are raw and `c1` prices are back-adjusted, so do not mix the two. Bare roots are options roots only. See [[tool-reference]] for which tool takes which form.
+> **Symbols:** always prefer an explicit contract (for example `ESH27`, `SR3H27`), for current prices and for its history. Use the continuous front, root plus `c1` (for example `ESc1`, `ZNc1`), for a long history across rolls, mainly in scripts, and in the tools that take no other form. For now `c1` bars have no bid or ask volume, VWAP, POC, VAH or VAL. Contract prices are raw and `c1` prices are back-adjusted, so do not mix the two. Bare roots are options roots only. See [[tool-reference]] for which tool takes which form.
 
 ## Workflow index
 
@@ -138,12 +138,12 @@ A good deep dive separates “price moved” from “the market accepted the mov
 
 ### When to use this workflow
 
-Use it when the user asks for one instrument: `ZNc1`, `ESc1`, `NQc1`, `CLc1`, `GCc1`, `6Ec1`, another market, or an explicit contract such as `ZNH27`.
+Use it when the user asks for one instrument: an explicit contract such as `ZNH27`, or a market such as ES, crude or gold.
 
 ### Before you begin
 
 - Invoke `/outeredge`.
-- Keep an explicit contract if the user names one. Otherwise use the `c1` form (`ZN` → `ZNc1` for price questions; bare `ZN` only as an options root).
+- Keep an explicit contract if the user names one. Otherwise read `query_market` for the `c1` symbol (`ZN` → `ZNc1`), take the active contract from the answer, and read bars from that contract. Bare `ZN` is only an options root.
 
 ### Steps
 

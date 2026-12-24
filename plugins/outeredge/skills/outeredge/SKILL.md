@@ -91,7 +91,9 @@ Discover the tools and schemas available to the signed-in user before each workf
 ### Symbols
 
 - Futures prices come in two forms. An **explicit contract** is root, month letter and two-digit year (`ESH27`, `SR3H27`, `CLH27`) and serves raw traded prices. The **continuous front** is root plus `c1` (`ESc1`, `ZNc1`, `CLc1`, `GCc1`, `6Ec1`, `VXc1`) and is back-adjusted across rolls.
-- Prefer the explicit contract for a precise level, order flow (bid and ask volume, delta), POC and value area per bar, STIR, calendar spreads and roll questions. Use `c1` for a long history across rolls, or when the user names only the market.
+- **Always prefer the explicit contract, for current prices and for its history.** When the user names only a market (“ES”, “crude”), read the active contract. Its bars carry bid and ask volume, VWAP, POC and value area.
+- Use `c1` bars only for a long history across rolls, mainly in scripts. For now they have no bid or ask volume, VWAP, POC, VAH or VAL. Use the `c1` symbol also in the tools that take no other form (table below).
+- A contract trades little before it becomes the front month. For a past date, read the contract that was active then.
 - When a result uses both forms, say which prices are adjusted. Never compare a level from one with a level from the other as if they were the same series.
 - The year has two digits: `ESH7` returns no bars. `c1` is the only continuous form; there is no `c2`. For the next month, name the contract.
 - The root-plus-`=F` form is still accepted on input by tools that take continuous symbols, but do not present it as the public symbol.
@@ -101,7 +103,7 @@ Which tool takes which form:
 
 | Tool | Explicit contract | `c1` |
 |---|---|---|
-| `query_candles` (bars) | Yes, `eth` and `rth` scopes | Yes, `eth` only; bid and ask volume, POC and value area can be null |
+| `query_candles` (bars) | Yes, preferred: `eth` and `rth` scopes | Long history only: `eth`, without bid and ask volume, VWAP, POC and value area |
 | `query_rates` (stir_matrix) | Yes, required: SR3 contracts | No |
 | `query_rates` (history) | Through the spread id, for example `SR3H27-M27` | No |
 | `query_profiles` (volume_profile) | In `contract`, next to the `c1` symbol | Yes, required |
@@ -109,8 +111,10 @@ Which tool takes which form:
 | `query_options` | No: bare root, then the expiry or its `scope_id` | Accepted, read as the bare root |
 
 - An explicit contract does not appear in `query_candles` discover, which lists the continuous series. Read its bars directly.
-- To find the active contract, read one `c1` bar: `continuation.active_contract` names it. For SR3, the legs returned by `query_rates` (stir) name the listed contracts.
+- To find the active contract, read `query_market` for the `c1` symbol: `continuation.active_contract` names it. For SR3, the legs returned by `query_rates` (stir) name the listed contracts.
 - `c1` bars come from a stored adjusted build and can end before the current session. Check the last timestamp; for current price action read the active contract.
+- For now, `query_candles` serves SR3 and ZQ contracts for the current trade date only. Say so when the user asks for their history; for a listed SR3 spread, `query_rates` (history) has it.
+- In a `stir_matrix` answer, check a spread between two contracts that are not adjacent against the two contract prices before you quote it.
 - An expired contract keeps its history. Give `start` and `end` inside its life, because a read of the latest bars can return nothing.
 - When `query_market`, `query_profiles`, `query_volatility` or `query_correlations` has no row for a contract, read the `c1` symbol and say that the result is for the continuous front.
 
@@ -149,7 +153,7 @@ Route by intent. Use the connected Outeredge tool list and live capability guide
 |---|---|---|---|
 | “Morning brief”, “daily setup” | Morning Brief | `query_economic_calendar` (events) | `discover_market_data` → `query_volatility`/`query_correlations` → `query_market` → PubFinance → squawks |
 | “What’s moving?” | Market Scan | `get_markets_guide` | `query_market` → domain query → vol outliers |
-| “Deep dive ESc1/ZNc1/CLc1/GCc1” | Instrument Deep Dive | `query_market` (symbol) | Profiles → vol → options if relevant → news/articles |
+| “Deep dive ES”, “what is `ZNH27` doing?” | Instrument Deep Dive | `query_market` (symbol) | Profiles → vol → options if relevant → news/articles |
 | “Rates”, “Fed”, “STIR”, “curve” | Rates & STIR | `query_rates` (curve) | curve_analysis → `treasury` class (`query_market` asset_class) → stir → econ/liquidity |
 | “Liquidity”, “plumbing”, “fiscal” | PubFinance | `query_public_finance_state` | `query_liquidity` → pillar drilldowns |
 | “News”, “squawks”, “anything new?” | Live News | `get_squawks` | `get_squawk_context` → market cross-check |
@@ -258,7 +262,7 @@ Output:
 
 Use when the user names an instrument or asks “what is X doing?”.
 
-If the user names a contract (`ESH27`), keep it: read its bars with `query_candles` and use `c1` only for the tools that need it. Map a market named without a contract to the continuous form:
+If the user names a contract (`ESH27`), keep it. If the user names only a market, start with its `c1` symbol in `query_market`, take the active contract from that answer, and read bars and history from the contract. Name the contract in the reply. The `c1` symbols:
 
 - S&P / SPX → `ESc1`
 - Nasdaq → `NQc1`
@@ -328,7 +332,7 @@ For the authoritative Feedor tool inventory, current signatures, freshness and e
 
 Use the SOFR and CPI recipes in [advanced workflows](references/advanced-workflows.md). State the comparison method and missing observations. Examples include
 
-- Economic release surprise × 30-minute ESc1/ZNc1/6Ec1 reaction (`query_economic_releases` + `query_candles` bars).
+- Economic release surprise × 30-minute ES/ZN/6E reaction (`query_economic_releases` + `query_candles` bars of the contracts active at the release).
 - Newsletter/news event windows × futures returns.
 - Multi-instrument correlation from raw candles.
 - Econ history trend joined to market reaction.

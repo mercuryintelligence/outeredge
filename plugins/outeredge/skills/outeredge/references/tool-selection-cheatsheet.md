@@ -4,9 +4,9 @@
 |---|---|---|
 | What is the regime for this symbol? | `query_volatility` (regime operation) | `query_correlations` regime labels, `query_market` |
 | What is moving? | `query_market` (overview) | `query_market` (asset_class), `discover_market_data`, `query_volatility` |
-| Why is ESc1/ZNc1/CLc1/GCc1 moving? | `query_market` (symbol operation) | `query_profiles` (snapshot), `query_volatility`, `get_squawks` |
+| Why is ES, ZN, crude or gold moving? | `query_market` (symbol operation) | `query_profiles` (snapshot), `query_volatility`, `get_squawks` |
 | Is this a breakout or balance? | `query_profiles` (snapshot) | `query_volatility`, `query_candles` (bars) |
-| Where did one contract trade (`ESH27`, `SR3H27`)? | `query_candles` (bars, explicit contract) | `query_rates` (stir_matrix) for SR3 calendars |
+| Where did a market trade, now or in the past? | `query_candles` (bars, explicit contract such as `ESH27`) | `query_rates` (history) for an SR3 spread; `c1` bars only for a long history across rolls |
 | Is vol dangerous? | `query_volatility` | `query_correlations` (matrix), `query_options` (state) |
 | What is the curve doing? | `query_rates` (curve) | `query_rates` (curve_analysis), `query_market` (asset_class) |
 | What is the front end pricing? | `query_rates` (stir) | `query_rates` (stir_matrix) |
