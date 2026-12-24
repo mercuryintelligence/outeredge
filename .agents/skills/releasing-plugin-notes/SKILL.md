@@ -44,8 +44,8 @@ plugin for Claude Code and Codex, the packaged Outeredge skill, and the public d
 
 ## The release lifecycle
 
-**Every plugin update gets a release.** Each version of `plugins/outeredge/` that is merged into `main`
-gets its own tag and GitHub Release. The update is not finished before the release is public.
+**Every plugin update gets a release.** From version 1.1.0 on, each version of
+`plugins/outeredge/` that is merged into `main` gets its own tag and GitHub Release. Do not add releases for older versions. The update is not finished before the release is public.
 
 1. **Confirm the version** (independent versioning — see below).
 2. **Update `CHANGELOG.md`**: move the relevant entries out of `[Unreleased]`
