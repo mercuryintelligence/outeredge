@@ -147,7 +147,7 @@ class BuildPackagesTest(unittest.TestCase):
         self.assertEqual((market["plugins"][0]["version"], claude["version"]), ("99.0.0", "99.0.0"))
 
     def test_stripped_internal_flag_fails(self):
-        self.edit(".claude/skills/gitnexus/gitnexus-cli/SKILL.md", "metadata:\n  internal: true\n", "")
+        self.edit(".claude/skills/releasing-plugin-notes/SKILL.md", "metadata:\n  internal: true\n", "")
         self.assertFails(self.run_script("--check"), "internal: true")
 
     def test_colon_in_plain_frontmatter_value_fails(self):

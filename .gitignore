@@ -7,7 +7,6 @@ node_modules/
 *.db
 
 CLAUDE.md
-AGENTS.md
 
 # Dev tooling — not for users
 .beads/
