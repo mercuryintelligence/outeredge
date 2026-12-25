@@ -71,7 +71,7 @@ The state follows [monitoring.v1](../schemas/monitoring.v1.json). Without consen
 ```sh
 python3 "<skill folder>/scripts/session/monitor.py" evaluate <<'JSON'
 {"state": {…monitoring.json…}, "now": "2026-12-22T15:05:00Z",
- "observation": {"value": 5020.0, "as_of": "2026-12-22T15:04:30Z", "id": "q-1", "contract": "ESH7", "calls": 1}}
+ "observation": {"value": 5020.0, "as_of": "2026-12-22T15:04:30Z", "id": "q-1", "contract": "ESH27", "calls": 1}}
 JSON
 ```
 

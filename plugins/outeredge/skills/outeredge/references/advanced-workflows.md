@@ -2,7 +2,7 @@
 
 Use these as flexible workflows with the tools available in your connected client: fetch the first layer, state the key tension, then let the user steer depth.
 
-Symbols use the public continuous form, root plus `c1` (for example `ESc1`, `ZNc1`). Bare roots are options roots only.
+Symbols: always prefer the explicit contract (`ESH27`, `SR3H27`), for current prices and for its history: it serves raw prices with bid and ask volume, POC and value area. Root plus `c1` (`ESc1`, `ZNc1`) is the back-adjusted continuous front, for long history across rolls and for the tools that take no other form. SKILL.md, section Symbols, lists which tool takes which form. Bare roots are options roots only.
 
 ## 1. Morning Brief
 
@@ -19,11 +19,11 @@ Output: 3–5 paragraphs, no giant table. Lead with the highest-impact tension: 
 
 ## 2. Instrument Deep Dive
 
-Purpose: answer “what is ESc1/ZNc1/CLc1/GCc1 doing?” with structure, not just price.
+Purpose: answer “what is ES doing?” or “what is `ZNH27` doing?” with structure, not just price.
 
 Sequence:
-1. Normalize the symbol (`gold` → `GCc1`, `crude` → `CLc1`, `10y` → `ZNc1`).
-2. `query_market` (symbol operation) — price, returns, range, session state (Market Card).
+1. Keep a contract the user names (`ZNH27`). For a market name, use its `c1` symbol (`gold` → `GCc1`, `crude` → `CLc1`, `10y` → `ZNc1`) in step 2 and take the active contract from the answer (`continuation.active_contract`).
+2. `query_market` (symbol operation) — price, returns, range, session state (Market Card). Read bars and history from the contract with `query_candles`.
 3. `query_profiles` (snapshot operation) — POC, value area, day/profile type, single prints, tails.
 4. `query_volatility` (symbols / detail / regime operations) — vol regime, realised vol, switch risk.
 5. `query_options` (state operation, bare root) — use when event risk, vol regime, or positioning matters.
@@ -73,11 +73,11 @@ For a broad literature review, assign the narrative branch to one [research work
 
 For a single fixing spread, use only the two-field query_liquidity call in SKILL.md.
 
-### CPI and the ESc1 / ZNc1 reaction
+### CPI and the ES / ZN reaction
 
 Keep the event time and bar calculations with the parent. If the user also requests a news chronology, pass the verified event time and timezone to one worker to screen the tape while the parent reads the bars. Identify later corrections separately.
 
-Read query_economic_releases list with any necessary query_candles discovery for both instruments. Once publication time is verified, request bars for both instruments concurrently around that time. Read selected release keys in detail only if needed. Use record for revisions. Distinguish the information available at publication from later revisions. Verify that bar coverage spans the event before measuring a response.
+Read query_economic_releases list and, if the active contracts are not known, query_market for both instruments. Once publication time is verified, request bars of the two contracts active at that time concurrently. Read selected release keys in detail only if needed. Use record for revisions. Distinguish the information available at publication from later revisions. Verify that bar coverage spans the event before measuring a response.
 
 ### Custom statistics
 
