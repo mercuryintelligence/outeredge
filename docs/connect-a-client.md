@@ -111,10 +111,10 @@ Official documentation: [Claude Code: MCP servers](https://code.claude.com/docs/
 1. Install the Outeredge plugin: run `codex plugin marketplace add outeredge-sh/outeredge`, then `codex plugin add outeredge@outeredge`. In the app you can instead open **Plugins**, add the `outeredge-sh/outeredge` marketplace from GitHub, and add **outeredge**. **Expected:** the `outeredge` plugin is installed in Codex.
 2. Open the Codex app **Settings**, then select **MCP servers**. **Expected:** the MCP servers list shows **outeredge** and marks that it requires OAuth.
 3. Select **Authenticate** and finish the Outeredge sign-in in your browser. **Expected:** the server is marked authenticated.
-4. Quit Codex and open it again, so that it starts with the new sign-in. **Expected:** in the composer, `/mcp` lists the connected Outeredge server.
+4. Quit Codex, open it again, and type `/mcp` in the composer. **Expected:** `/mcp` lists the connected Outeredge server.
 5. Run the [connection check](#check-the-connection) prompt in a conversation. **Expected:** the response lists one Outeredge market-data domain from `discover_market_data`.
 6. To update the plugin, run `codex plugin marketplace upgrade outeredge`. **Expected:** the plugin updates to the latest release.
-7. Optional standalone connection without the plugin: in **Settings → MCP servers**, select **Add server**, enter name `outeredge`, choose **Streamable HTTP**, enter `https://mcp.outeredge.sh/mcp`, save, select **Restart**, then **Authenticate**. **Expected:** `/mcp` lists the standalone Outeredge server as connected. Use either the plugin or a standalone connection, not both.
+7. Optional standalone connection without the plugin: in **Settings → MCP servers**, select **Add server**, enter name `outeredge`, choose **Streamable HTTP**, enter `https://mcp.outeredge.sh/mcp`, save, select **Restart**, then **Authenticate**. Quit Codex and open it again. **Expected:** `/mcp` lists the standalone Outeredge server as connected. Use either the plugin or a standalone connection, not both.
 
 **Skill/plugin route:** plugin install (step 1: `codex plugin marketplace add outeredge-sh/outeredge`, then `codex plugin add outeredge@outeredge`); the plugin bundles the connection and the provisional skill, so no separate skill install is needed.
 
@@ -136,10 +136,10 @@ Official documentation: [OpenAI: Model Context Protocol — Codex app](https://l
 
 1. Install the Outeredge plugin: run `codex plugin marketplace add outeredge-sh/outeredge`, then `codex plugin add outeredge@outeredge`. **Expected:** the `outeredge` plugin is installed.
 2. Sign in with OAuth: run `codex mcp login outeredge` and finish the sign-in in your browser. In a terminal without a local browser, add `--no-browser`, open the printed authorization URL, and paste the full redirect URL back into the terminal. **Expected:** the CLI reports that the Outeredge login succeeded.
-3. If a Codex session was already open, quit it and start Codex again, so that it starts with the new sign-in. **Expected:** in the TUI, `/mcp` lists **outeredge**.
+3. Quit every open Codex session, start Codex again, and run `/mcp` in the TUI. **Expected:** `/mcp` lists **outeredge**.
 4. Check the server list: run `codex mcp list`. **Expected:** **outeredge** is listed and authenticated.
 5. Run the [connection check](#check-the-connection) prompt in a Codex CLI session. **Expected:** the response lists one Outeredge market-data domain from `discover_market_data`.
-6. Optional standalone connection without the plugin: run `codex mcp add outeredge --url https://mcp.outeredge.sh/mcp`, then `codex mcp login outeredge`. **Expected:** the standalone Outeredge server is configured and authenticated. Use either the plugin or a standalone connection, not both.
+6. Optional standalone connection without the plugin: run `codex mcp add outeredge --url https://mcp.outeredge.sh/mcp`, then `codex mcp login outeredge`. Quit every open Codex session and start Codex again. **Expected:** the standalone Outeredge server is configured and authenticated. Use either the plugin or a standalone connection, not both.
 7. To update the plugin, run `codex plugin marketplace upgrade outeredge`. **Expected:** the plugin updates to the latest release.
 
 **Skill/plugin route:** plugin install (step 1: `codex plugin marketplace add outeredge-sh/outeredge`, then `codex plugin add outeredge@outeredge`); the plugin bundles the connection and the provisional skill, so no separate skill install is needed.
