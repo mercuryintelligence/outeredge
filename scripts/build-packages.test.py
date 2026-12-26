@@ -247,7 +247,8 @@ class BuildPackagesTest(unittest.TestCase):
         self.assertFails(self.run_script("--check"), "Fallback heading appears before the OAuth steps")
 
     def test_guide_bearer_before_fallback_fails(self):
-        status = "**Status:** Verified on claude.ai, which is hosted (2026-12-19; PROGRAM-29 seq23). Claude Desktop and Cowork use the same steps; no sign-in test is recorded there yet."
+        guide = (self.repo / GUIDE).read_text(encoding="utf-8")
+        status = next(line for line in guide.split("\n## Claude\n", 1)[1].splitlines() if line.startswith("**Status:**"))
         self.edit(GUIDE, status, status + "\n\nUse an Authorization: Bearer token here.\n")
         self.assertFails(self.run_script("--check"), "Bearer header/config appears before the Fallback heading")
 

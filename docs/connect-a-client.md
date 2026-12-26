@@ -57,7 +57,7 @@ Official documentation: [OpenAI: Plugins in ChatGPT](https://help.openai.com/en/
 
 ## Claude
 
-**Status:** Verified on claude.ai, which is hosted (2026-12-19; PROGRAM-29 seq23). Claude Desktop and Cowork use the same steps; no sign-in test is recorded there yet.
+**Status:** Verified on claude.ai, which is hosted (2026-12-19; PROGRAM-29 seq23). Claude Desktop and Cowork passed an operator test on the same day (PROGRAM-29 seq24); the way of signing in was not recorded there.
 
 For **claude.ai, Claude Desktop and Cowork**, install the Outeredge plugin from its marketplace repository. The plugin brings the Outeredge skill and the Outeredge connector together; you then sign in with OAuth. Plugins are available on all Claude plans. A bare connector without the plugin is the fallback below.
 
@@ -106,7 +106,7 @@ Official documentation: [Claude Code: MCP servers](https://code.claude.com/docs/
 
 ## Codex app
 
-**Status:** Verified (2026-12-19; PROGRAM-29 seq23; app version not recorded).
+**Status:** Sign-in verified (2026-12-19; PROGRAM-29 seq23; the app version and the way of installing were not recorded).
 
 1. Install the Outeredge plugin: run `codex plugin marketplace add outeredge-sh/outeredge`, then `codex plugin add outeredge@outeredge`. In the app you can instead open **Plugins**, add the `outeredge-sh/outeredge` marketplace from GitHub, and add **outeredge**. **Expected:** the `outeredge` plugin is installed in Codex.
 2. Open the Codex app **Settings**, then select **MCP servers**. **Expected:** the MCP servers list shows **outeredge** and marks that it requires OAuth.

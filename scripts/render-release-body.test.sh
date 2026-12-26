@@ -20,8 +20,11 @@ lacks '\]\(/docs/'
 [ -n "$title" ] || { echo "FAIL: empty title" >&2; exit 1; }
 
 # The update link needs the tag of this release line.
-if sed 's/tag: outeredge-v/tag: v/' scripts/fixtures/plugin-note.md | bash scripts/render-release-body.sh /dev/stdin >/dev/null 2>&1; then
-  echo "FAIL: a note with another tag is not refused" >&2; exit 1
+other=$(mktemp)
+trap 'rm -f "$other"' EXIT
+sed 's/tag: outeredge-v/tag: v/' scripts/fixtures/plugin-note.md > "$other"
+if err=$(bash scripts/render-release-body.sh "$other" 2>&1 >/dev/null) || ! grep -qF 'source.tag must be' <<<"$err"; then
+  echo "FAIL: a note with another tag is not refused: $err" >&2; exit 1
 fi
 
 # (*) markers and the footnote pass through the note body unchanged.
