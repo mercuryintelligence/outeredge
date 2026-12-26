@@ -19,6 +19,11 @@ lacks '^(source|product|kind|highlight|summary|date|version|bundle|range|repo|ta
 lacks '\]\(/docs/'
 [ -n "$title" ] || { echo "FAIL: empty title" >&2; exit 1; }
 
+# The update link needs the tag of this release line.
+if sed 's/tag: outeredge-v/tag: v/' scripts/fixtures/plugin-note.md | bash scripts/render-release-body.sh /dev/stdin >/dev/null 2>&1; then
+  echo "FAIL: a note with another tag is not refused" >&2; exit 1
+fi
+
 # (*) markers and the footnote pass through the note body unchanged.
 fbody=$(bash scripts/render-release-body.sh scripts/fixtures/plugin-note-footnote.md)
 for want in 'Desktop skill support (*) arrives later.' '(*) This feature is coming and is not available yet.'; do

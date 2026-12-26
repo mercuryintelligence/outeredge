@@ -195,7 +195,7 @@ Before you calculate a figure yourself or write code for it, check this list. If
 - When a tool already serves the exact figure, use the tool. `query_studies`, for example, stores the z-score of 15 Treasury curve spreads over 20 days.
 - The scripts need a terminal and Python 3.9 or later. They use no network and no login. For a recipe, read the data through the connector first and pass it as a file.
 - Tell the user what the script reports: the value, its reading line, every warning, and why a value is not available. Never fill a gap yourself.
-- If the client has no terminal or does not allow scripts, calculate with the client's own tools by the rules in the reference, and say so.
+- If the client has no terminal or does not allow scripts, do a calculation with the client's own tools by the rules in the reference, and say so. Without the workspace helper, keep preferences in the session only.
 
 ---
 

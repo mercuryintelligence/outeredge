@@ -13,6 +13,8 @@ All notable changes to this project are documented here.
 - Say that a `scope_id` in `query_options` carries a one-digit year, and that a missing `stir_matrix` spread is named as missing.
 - README and docs start with the connection, the setup and a short tour. The examples use contracts such as `ZNH27`.
 - Codex guide: the way with only the CLI also ends with a `/mcp` check.
+- Client table: ChatGPT (private app), claude.ai, Claude Code, the Codex app, Codex CLI and VS Code with Copilot are now shown as verified. Their sign-in tests were on record.
+- The release text starts with how to update.
 - CI finds more forms of the old claim that contracts are not served.
 
 ## [1.1.1] — 2026-12-24 — Explicit futures contracts (PROGRAM-139)

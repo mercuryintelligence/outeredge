@@ -40,6 +40,8 @@ Update my Outeredge plugin to ${tag#outeredge-v}: https://github.com/outeredge-s
 Use the plugin update of this client. If only the skill is installed, replace its folder with the outeredge folder from outeredge.zip in that release. Then tell me what you changed and if I must restart.
 \`\`\`
 
+Then restart your client.
+
 ## What's new
 ${prose}
 

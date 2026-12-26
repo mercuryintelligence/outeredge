@@ -1,11 +1,16 @@
 {
-  "_comment": "Source of the client table in docs/connect-a-client.md (and README), and of the guide structure check in scripts/build-packages.py. Edit here, then run python3 scripts/build-packages.py. Each row carries anchor (the GitHub anchor of its ## section in docs/connect-a-client.md), official_link (the URL of the section's final Official documentation line) and route (plugin or skills.sh: the skill/plugin route stated in the section). A row with in_table: false is guide-only and is not rendered in the client table. oauth: verified | documented | varies | unsupported | api-key-only. verified needs verified.date, verified.version and verified.evidence. documented = the client documents OAuth for remote MCP but no Outeredge sign-in there is recorded with a date, client version and evidence.",
+  "_comment": "Source of the client table in docs/connect-a-client.md (and README), and of the guide structure check in scripts/build-packages.py. Edit here, then run python3 scripts/build-packages.py. Each row carries anchor (the GitHub anchor of its ## section in docs/connect-a-client.md), official_link (the URL of the section's final Official documentation line) and route (plugin or skills.sh: the skill/plugin route stated in the section). A row with in_table: false is guide-only and is not rendered in the client table. oauth: verified | documented | varies | unsupported | api-key-only. verified needs verified.date, verified.version and verified.evidence. verified.date is the day of the test or of its report. Where the client version was not written down, verified.version names the client or the surface that was tested, and the Status line of the section says so. documented = the client documents OAuth for remote MCP but no Outeredge sign-in there is recorded with a date and evidence.",
   "harnesses": [
     {
       "client": "[ChatGPT](#chatgpt) (Web, Desktop)",
       "install": "[Plugin ZIP](https://github.com/outeredge-sh/outeredge/raw/refs/heads/main/skills/outeredge-plugin.zip): **Plugins → Add ZIP file**; private **Outer Edge** app: **Settings → Apps → Connect**",
       "update": "Plugin: download the ZIP again, then **Upload new version**. App: hosted",
-      "oauth": "documented",
+      "oauth": "verified",
+      "verified": {
+        "date": "2026-12-19",
+        "version": "private app, web and desktop",
+        "evidence": "operator test, PROGRAM-29 seq23"
+      },
       "anchor": "#chatgpt",
       "official_link": "https://help.openai.com/en/articles/20001256-plugins-in-chatgpt",
       "route": "plugin"
@@ -14,7 +19,12 @@
       "client": "[Claude](#claude) (claude.ai, Desktop, Cowork)",
       "install": "**Customize → Plugins → Add → Add marketplace → Add from a repository** `outeredge-sh/outeredge`, add **outeredge**, then **Finish setup** and sign in",
       "update": "Connector: hosted. Plugin: from the marketplace in **Customize → Plugins**",
-      "oauth": "documented",
+      "oauth": "verified",
+      "verified": {
+        "date": "2026-12-19",
+        "version": "claude.ai, hosted",
+        "evidence": "operator test, PROGRAM-29 seq23"
+      },
       "anchor": "#claude",
       "official_link": "https://support.claude.com/en/articles/13837440-use-plugins-in-claude",
       "route": "plugin"
@@ -23,7 +33,12 @@
       "client": "[Claude Code](#claude-code)",
       "install": "`/plugin install outeredge --marketplace outeredge-sh/outeredge`, then `/mcp` → **Authenticate**",
       "update": "Turn on auto-update in `/plugin` → **Marketplaces**, or run `claude plugin update outeredge@outeredge`",
-      "oauth": "documented",
+      "oauth": "verified",
+      "verified": {
+        "date": "2026-12-23",
+        "version": "plugin 1.0.1",
+        "evidence": "operator test, PROGRAM-80 seq9"
+      },
       "anchor": "#claude-code",
       "official_link": "https://code.claude.com/docs/en/mcp",
       "route": "plugin"
@@ -32,7 +47,12 @@
       "client": "[Codex app](#codex-app)",
       "install": "Outeredge plugin from the `outeredge-sh/outeredge` marketplace, then **Authenticate**",
       "update": "`codex plugin marketplace upgrade outeredge`",
-      "oauth": "documented",
+      "oauth": "verified",
+      "verified": {
+        "date": "2026-12-19",
+        "version": "Codex app",
+        "evidence": "operator test, PROGRAM-29 seq23"
+      },
       "anchor": "#codex-app",
       "official_link": "https://learn.chatgpt.com/docs/extend/mcp?surface=app",
       "route": "plugin"
@@ -41,7 +61,12 @@
       "client": "[Codex CLI](#codex-cli)",
       "install": "`codex plugin marketplace add outeredge-sh/outeredge`, `codex plugin add outeredge@outeredge`, `codex mcp login outeredge`",
       "update": "`codex plugin marketplace upgrade outeredge`",
-      "oauth": "documented",
+      "oauth": "verified",
+      "verified": {
+        "date": "2026-12-23",
+        "version": "Codex CLI",
+        "evidence": "operator test, PROGRAM-80 seq9"
+      },
       "anchor": "#codex-cli",
       "official_link": "https://learn.chatgpt.com/docs/extend/mcp?surface=cli",
       "route": "plugin"
@@ -73,7 +98,12 @@
       "client": "[VS Code (Copilot)](#vscode-copilot)",
       "install": "Open `vscode://chat-plugin/install?source=outeredge-sh%2Fouteredge&plugin=outeredge`, then **Authenticate** on the server",
       "update": "**Chat: Update Plugins**",
-      "oauth": "documented",
+      "oauth": "verified",
+      "verified": {
+        "date": "2026-12-23",
+        "version": "VS Code with Copilot",
+        "evidence": "operator test, PROGRAM-80 seq9"
+      },
       "anchor": "#vscode-copilot",
       "official_link": "https://code.visualstudio.com/docs/agent-customization/mcp-servers",
       "route": "plugin"
