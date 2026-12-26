@@ -31,7 +31,8 @@ Use the connected MCP client for reads before considering separate authenticatio
 ### Session start
 
 - **A request is present** (a value, chart, study or brief): start that work. Ask no profile questions first. A question needed to identify an instrument or a period is still fine.
-- **The skill is invoked with no request**: offer three actions in the user's language: *Give me a brief*, *Set up in three questions*, *Use without saving*. Setup can be started at any time with "Set up Outeredge" or the same words in the user's language.
+- **The skill is invoked with no request**: offer three actions in the user's language: *Give me a brief*, *Set up in three questions*, *Use without saving*. Setup can be started at any time with "Set up Outeredge", `outeredge setup` or the same words in the user's language.
+- **The user asks for a tour** ("what can you do?", "give me a tour"): name the four service areas in one short table, each with what it answers and one example question on the user's markets. Then offer to run one of them. Do not list tools, and do not read data for the tour itself.
 - **Saved state**: read only the small state index described in [setup](references/setup.md), and only when the session can reach the user's own device. Never scan the home folder, repositories or chat history. An unreadable index does not mean setup is missing.
 - After the first useful result, offer once: "Do you want me to remember the markets you follow and the brief format on this device?" Make the offer only when the session can reach the user's own device and the bundled workspace helper runs; otherwise do not offer persistence. Postpone it when the user only asked for a single value or something urgent. Follow [setup](references/setup.md) for the questions, deferral and what may be saved.
 - End a reply with at most one request, chosen in this order: the assistance proposal when the user asked to be followed through the session, then a due setup offer, then one focus question.
@@ -80,7 +81,7 @@ There is no preferences tool on the server. Do not call or invent one and do not
 
 Good cadence, after the data is in:
 
-> ESc1 is above yesterday's value area while realised vol stays in the low regime (query_profiles, query_volatility, 14:30 UTC). One reading is acceptance; a thin holiday session would look the same. Volume relative to recent sessions separates the two; that read is not in yet.
+> `ESH27` is above yesterday's value area while realised vol stays in the low regime (query_profiles, query_volatility, 14:30 UTC). One reading is acceptance; a thin holiday session would look the same. Volume relative to recent sessions separates the two; that read is not in yet.
 
 ---
 
@@ -95,7 +96,7 @@ Discover the tools and schemas available to the signed-in user before each workf
 - Use `c1` bars only for a long history across rolls, mainly in scripts. For now they have no bid or ask volume, VWAP, POC, VAH or VAL. Use the `c1` symbol also in the tools that take no other form (table below).
 - A contract trades little before it becomes the front month. For a past date, read the contract that was active then.
 - When a result uses both forms, say which prices are adjusted. Never compare a level from one with a level from the other as if they were the same series.
-- The year has two digits: `ESH7` returns no bars. `c1` is the only continuous form; there is no `c2`. For the next month, name the contract.
+- Write the year with two digits: `ESH7` returns no bars. The one exception is the `scope_id` of `query_options`, which carries one digit: `ESH7:E4A:202612w4` belongs to `ESH27`. Copy a `scope_id` as it is. `c1` is the only continuous form; there is no `c2`. For the next month, name the contract.
 - The root-plus-`=F` form is still accepted on input by tools that take continuous symbols, but do not present it as the public symbol.
 - A bare root (`ES`, `ZN`) is an options root only — use it for options questions, not as a price symbol.
 
@@ -113,8 +114,8 @@ Which tool takes which form:
 - An explicit contract does not appear in `query_candles` discover, which lists the continuous series. Read its bars directly.
 - To find the active contract, read `query_market` for the `c1` symbol: `continuation.active_contract` names it. For SR3, the legs returned by `query_rates` (stir) name the listed contracts.
 - `c1` bars come from a stored adjusted build and can end before the current session. Check the last timestamp; for current price action read the active contract.
-- For now, `query_candles` serves SR3 and ZQ contracts for the current trade date only. Say so when the user asks for their history; for a listed SR3 spread, `query_rates` (history) has it.
-- In a `stir_matrix` answer, check a spread between two contracts that are not adjacent against the two contract prices before you quote it.
+- For now, `query_candles` stores no bars of SR3 and ZQ contracts. While the market is open it serves only the bar that is still forming, so a `1h` bar covers one hour and never the whole day. While the market is closed it refuses the read with `data_limit`. That does not mean that the contract has expired. Say so when the user asks for their history; for a listed SR3 spread, `query_rates` (history) has it.
+- A `stir_matrix` answer leaves out a spread that is not stored, often one between contracts that are not adjacent, and counts it in `missing_cell_count`. Name it as missing.
 - An expired contract keeps its history. Give `start` and `end` inside its life, because a read of the latest bars can return nothing.
 - When `query_market`, `query_profiles`, `query_volatility` or `query_correlations` has no row for a contract, read the `c1` symbol and say that the result is for the continuous front.
 
@@ -151,9 +152,10 @@ Route by intent. Use the connected Outeredge tool list and live capability guide
 
 | User intent | Workflow | Start with | Then layer |
 |---|---|---|---|
+| “Give me a tour”, “what can you do?” | Tour (Session start) | No data read | One example question |
 | “Morning brief”, “daily setup” | Morning Brief | `query_economic_calendar` (events) | `discover_market_data` → `query_volatility`/`query_correlations` → `query_market` → PubFinance → squawks |
 | “What’s moving?” | Market Scan | `get_markets_guide` | `query_market` → domain query → vol outliers |
-| “Deep dive ES”, “what is `ZNH27` doing?” | Instrument Deep Dive | `query_market` (symbol) | Profiles → vol → options if relevant → news/articles |
+| “Deep dive ES”, “what is `ZNH27` doing?” | Instrument Deep Dive | `query_market` (symbol, `c1` form: `ZNc1` for `ZNH27`) | `query_candles` for the contract → profiles → vol → options if relevant → news/articles |
 | “Rates”, “Fed”, “STIR”, “curve” | Rates & STIR | `query_rates` (curve) | curve_analysis → `treasury` class (`query_market` asset_class) → stir → econ/liquidity |
 | “Liquidity”, “plumbing”, “fiscal” | PubFinance | `query_public_finance_state` | `query_liquidity` → pillar drilldowns |
 | “News”, “squawks”, “anything new?” | Live News | `get_squawks` | `get_squawk_context` → market cross-check |
@@ -213,7 +215,7 @@ Return the supported answer and identify any remaining gap.
 
 Use a deadline and the service quota for each read. Honor Retry-After within the remaining budget. If a call is cancelled or times out, preserve the other branches and report missing evidence. On a text-only client, read the rows after the metadata header. A header alone cannot establish values.
 
-A catalogue answers “Which studies exist?”. For a z-score, pass a returned pipeline, supported window and series ID to query_studies read. When the requested scope is absent, state what is missing.
+A catalogue answers “Which studies exist?”. For a z-score, pass a returned pipeline, supported window and series ID to query_studies read. The stored z-score covers Treasury curve spreads. For another future, spread or window, use the `zscore` recipe in [Python recipes](references/python-client.md). When the requested scope is absent, state what is missing.
 
 For article research, select relevant candidate IDs with available summaries.
 Fetch their bullets in one bounded call. Read a full analytical record only
@@ -262,7 +264,7 @@ Output:
 
 Use when the user names an instrument or asks “what is X doing?”.
 
-If the user names a contract (`ESH27`), keep it. If the user names only a market, start with its `c1` symbol in `query_market`, take the active contract from that answer, and read bars and history from the contract. Name the contract in the reply. The `c1` symbols:
+If the user names a contract (`ESH27`), keep it. `query_market`, `query_profiles` and `query_volatility` take no contract as `symbol`, so read them with the `c1` symbol of its market, and check that `continuation.active_contract` in the `query_market` answer is the named contract. If it is another one, use only `query_candles` for the named contract and say so. If the user names only a market, take the active contract from the same answer. Read bars and history from the contract. Name the contract in the reply. The `c1` symbols:
 
 - S&P / SPX → `ESc1`
 - Nasdaq → `NQc1`
@@ -288,6 +290,14 @@ Output frame:
 Use for rates, Fed pricing, curve shape, inversions, steepeners/flatteners.
 
 Read curve and stir together with relevant Treasury prices, liquidity and calendar events. Start stir_matrix immediately if the exact contracts are known. Use returned IDs for curve_analysis and history. Verify units, dates and spread direction.
+
+Three stored studies describe the SR3 curve (`query_studies` read, one row per trade date, after the close):
+
+- `pca_curve` (series `SR3`) splits the daily rate changes of eight quarterly SR3 contracts, P1 to P8, the ones after the running quarter, into level, slope and curvature, over the last 250 trade dates. `explained_shares` is each part's share of the variance over that window, not of the last day. `scores` says how far the day moved along each part, measured from the average day of the window; a negative level score does not mean that rates fell. Read `input_changes_bp` for what each contract did: plus means that the rate rose. `loadings` holds 24 numbers: P1 to P8 for level, then slope, then curvature.
+- `ns_stir` (series `SR3`) is a smooth Nelson-Siegel curve through the futures rates of the ten contracts after the running quarter. `residuals_bp` is the market rate minus the fitted rate, in bp. These are futures rates, without a convexity correction. On a date with `tau_ambiguous` two fits are equally good: the fitted rates stay valid, tau and the betas are not given, and a residual smaller than `alt_fit_gap_bp` has no reliable sign.
+- `futures_convexity` (series `SR3.P0` to `SR3.P10`, P0 is the running quarter): `ca_bp` is the amount, in bp, by which the futures rate lies above the matching forward rate, an estimate under a Ho-Lee model. `forward_rate` is the futures rate minus that amount, as a fraction: 0.0464 is 4.64 %. One call takes eight series, so P0 to P10 need two calls.
+
+They describe the curve and give no trade signal.
 
 Use `query_rates` (stir_matrix operation, explicit contracts) when the user wants a full SR3 calendar grid. Add `query_economic_calendar` and PubFinance when catalysts/liquidity matter.
 
@@ -354,7 +364,7 @@ Use the SOFR and CPI recipes in [advanced workflows](references/advanced-workflo
 | `query_options` | Futures options state and related operations (bare root). |
 | `query_candles` | Discover bar series; bars operation for OHLCV. |
 | `query_profiles` | AMT profile snapshot / history / levels (phase per call). |
-| `query_studies` | Stored study catalogue and reads. |
+| `query_studies` | Stored study catalogue and reads: z-score of Treasury curve spreads, and PCA, Nelson-Siegel fit and convexity of the SR3 curve. |
 | `check_markets_health` | Server/database health. |
 
 ### Outeredge Econ Data

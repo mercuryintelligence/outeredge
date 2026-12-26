@@ -21,7 +21,12 @@ Setup is optional. A new user gets an answer first and is never asked to fill in
 
 Accept markets in the form the user gives: a market name, a continuous symbol (`ESc1`) or an explicit contract (`ESH27`, `SR3H27`). Never refuse an explicit contract or replace it with `c1`. When the user follows SOFR or short-term rates, offer the listed SR3 contracts, read from the legs of `query_rates` (stir), and save the ones the user picks.
 
-An explicit contract expires. When a saved one is used, compare the trade date of its last bar with the current one. If the contract no longer trades, say so, name the next listed contract and ask before changing the profile. Never roll it silently.
+An explicit contract expires. When a saved one is used, check it in one of two ways:
+
+- **SR3**: it is still listed while it is a leg in `query_rates` (stir). The name gives the start of its quarter, so `SR3H27` trades until June 2027.
+- **Other markets**: read `continuation.active_contract` from `query_market` for the `c1` symbol. If that month is later than the saved one, the market has moved on.
+
+Then say so, name the contract that is active or listed next, and ask before changing the profile. Never roll it silently. Never conclude from missing bars or a refused read that a contract has expired: for now SR3 and ZQ contracts have no stored bars, and `query_candles` refuses them with `data_limit` while the market is closed.
 
 Ask for name, background, experience, favourite themes, hours, benchmarks or exploration level only when the answer improves a task at hand. If the user already said it, propose the value instead of asking again. Never infer wealth, income, risk tolerance or experience from wording alone.
 

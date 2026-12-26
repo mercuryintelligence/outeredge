@@ -139,7 +139,7 @@ Official documentation: [OpenAI: Model Context Protocol — Codex app](https://l
 3. Quit every open Codex session, start Codex again, and run `/mcp` in the TUI. **Expected:** `/mcp` lists **outeredge**.
 4. Check the server list: run `codex mcp list`. **Expected:** **outeredge** is listed and authenticated.
 5. Run the [connection check](#check-the-connection) prompt in a Codex CLI session. **Expected:** the response lists one Outeredge market-data domain from `discover_market_data`.
-6. Optional standalone connection without the plugin: run `codex mcp add outeredge --url https://mcp.outeredge.sh/mcp`, then `codex mcp login outeredge`. Quit every open Codex session and start Codex again. **Expected:** the standalone Outeredge server is configured and authenticated. Use either the plugin or a standalone connection, not both.
+6. Optional standalone connection without the plugin: run `codex mcp add outeredge --url https://mcp.outeredge.sh/mcp`, then `codex mcp login outeredge`. Quit every open Codex session, start Codex again, and run `/mcp` in the TUI. **Expected:** `/mcp` lists the standalone Outeredge server. Use either the plugin or a standalone connection, not both.
 7. To update the plugin, run `codex plugin marketplace upgrade outeredge`. **Expected:** the plugin updates to the latest release.
 
 **Skill/plugin route:** plugin install (step 1: `codex plugin marketplace add outeredge-sh/outeredge`, then `codex plugin add outeredge@outeredge`); the plugin bundles the connection and the provisional skill, so no separate skill install is needed.

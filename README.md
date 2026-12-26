@@ -13,6 +13,27 @@
   <a href="https://github.com/outeredge-sh/outeredge/releases">Releases</a>
 </p>
 
+# Outeredge
+
+Outeredge gives your AI assistant market, economic, public finance and news data, and a skill that shows it how to use them well. It is read-only and never places orders.
+
+## Start here
+
+1. **Connect your assistant.** Find your client in [Install and update](#install-and-update). Where it takes a plugin, install the plugin: it brings the connection and the skill together.
+2. **Run the setup.** Say `outeredge setup`. Your assistant asks three short questions about the markets you follow and how you work. You can skip any of them. Your answers are saved only on your device, and only if you agree.
+3. **Ask for a tour.** Say `Give me a tour of what the Outeredge connector offers`.
+4. **Ask your first question.** For example, `Give me a morning brief`.
+
+**Your client has no skill?** Skip the setup and paste this instead:
+
+> Use the Outeredge tools. Read their guides first, then give me a short tour of what I can ask, with one example question for each area.
+
+### Go further
+
+- [The Outeredge skill](plugins/outeredge/skills/outeredge/SKILL.md): the instructions your assistant follows, in plain text. Read it to know what to expect from your agent.
+- [Workflows](docs/workflows.md): what you can ask for, each with an example prompt.
+- [Troubleshooting](docs/troubleshooting.md): what to do when something does not work.
+
 <!-- BEGIN: OUTEREDGE-CONNECTION-GUIDE -->
 
 # Connect a client

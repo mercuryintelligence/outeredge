@@ -67,9 +67,9 @@ A good brief has five blocks:
 Example structure:
 
 ```text
-Desk read: Risk is firmer but the move is rates-sensitive. Equity strength is concentrated in NQc1 while Treasury futures are stabilising ahead of CPI. Liquidity is neutral-to-loose, so the tape has room to extend unless the data surprise reprices the front end.
+Desk read: Risk is firmer but the move is rates-sensitive. Equity strength is concentrated in `NQH27` while Treasury futures are stabilising ahead of CPI. Liquidity is neutral-to-loose, so the tape has room to extend unless the data surprise reprices the front end.
 
-Watch: CPI at 08:30 ET; ZNc1 around value area high; RRP/fiscal impulse not a headwind today.
+Watch: CPI at 08:30 ET; `ZNH27` around value area high; RRP/fiscal impulse not a headwind today.
 ```
 
 ### Related tools
@@ -143,16 +143,17 @@ Use it when the user asks for one instrument: an explicit contract such as `ZNH2
 ### Before you begin
 
 - Invoke `/outeredge`.
-- Keep an explicit contract if the user names one. Otherwise read `query_market` for the `c1` symbol (`ZN` → `ZNc1`), take the active contract from the answer, and read bars from that contract. Bare `ZN` is only an options root.
+- Keep an explicit contract if the user names one. Otherwise read `query_market` for the `c1` symbol (10-year note: `ZNc1`), take the active contract from the answer, and read bars from that contract. Bare `ZN` is only an options root.
 
 ### Steps
 
-1. Pull `query_market` (symbol operation) for detailed market state (the Market Card).
-2. Pull `query_profiles` (snapshot operation) for auction structure: value, POC, profile type, tails, single prints, and session context.
-3. Pull `query_volatility` (symbols/detail/regime operations) for realised vol, range statistics, volatility regime, and switch risk.
-4. If options matter, pull `query_options` (state operation, bare root).
-5. If a catalyst is suspected, pull `get_squawk_context` or recent `get_squawks`.
-6. Conclude with directional state, invalidation area, and what would change the read.
+1. Pull `query_market` (symbol operation) for detailed market state (the Market Card). It takes the `c1` symbol, also when the question names a contract: `ZNc1` for `ZNH27`.
+2. Pull `query_candles` (bars operation) for the contract: price path, volume, VWAP, POC and value area.
+3. Pull `query_profiles` (snapshot operation) for auction structure: value, POC, profile type, tails, single prints, and session context.
+4. Pull `query_volatility` (symbols/detail/regime operations) for realised vol, range statistics, volatility regime, and switch risk.
+5. If options matter, pull `query_options` (state operation, bare root).
+6. If a catalyst is suspected, pull `get_squawk_context` or recent `get_squawks`.
+7. Conclude with directional state, invalidation area, and what would change the read.
 
 ### Example prompt
 
@@ -173,12 +174,13 @@ A strong deep dive includes:
 Example:
 
 ```text
-ZNc1 is bid but not yet cleanly accepted: price is pressing above value, but POC proximity remains close and the profile is not fully trend-like. If volatility expands while price holds above VAH, the read shifts from short-covering to accepted repricing.
+`ZNH27` is bid but not yet cleanly accepted: price is pressing above value, but POC proximity remains close and the profile is not fully trend-like. If volatility expands while price holds above VAH, the read shifts from short-covering to accepted repricing.
 ```
 
 ### Related tools
 
 - [[tool-reference|query_market]]
+- [[tool-reference|query_candles]]
 - [[tool-reference|query_profiles]]
 - [[tool-reference|query_volatility]]
 - [[tool-reference|query_options]]
@@ -192,7 +194,7 @@ Rates analysis should identify which part of the curve is driving the move and w
 
 ### When to use this workflow
 
-Use it for questions about ZTc1/ZFc1/ZNc1/ZBc1/UBc1, curve steepening/flattening, SOFR packs, Fed cuts/hikes, front-end stress, or spread structures such as TUT, NOB, and FIX.
+Use it for questions about Treasury futures from 2-year to ultra bond, curve steepening/flattening, SOFR packs, Fed cuts/hikes, front-end stress, or spread structures such as TUT, NOB, and FIX.
 
 ### Before you begin
 
@@ -226,7 +228,7 @@ A good rates read says:
 Example:
 
 ```text
-The curve read is belly-led bull flattening: ZNc1/TNc1 are leading while the front end is less responsive. STIR is not pricing an aggressive near-term shift, so the move looks more duration-demand than immediate Fed repricing.
+The curve read is belly-led bull flattening: `ZNH27` and `TNH27` are leading while the front end is less responsive. STIR is not pricing an aggressive near-term shift, so the move looks more duration-demand than immediate Fed repricing.
 ```
 
 ### Related tools
@@ -326,7 +328,7 @@ Current tape: no major live refunding squawk in the last few hours.
 Recent newsletter view: three recent pieces focus on coupon supply and term premium; two older but relevant pieces frame the issue through dealer balance-sheet capacity.
 Consensus: refunding risk is less about the headline size and more about duration distribution and auction tails.
 Dissent: one article argues liquidity is adequate if bill supply absorbs cash without pressuring coupons.
-Market link: watch ZNc1/ZBc1, curve steepeners, and auction tail metrics.
+Market link: watch 10-year and bond futures, curve steepeners, and auction tail metrics.
 ```
 
 ### Common mistakes

@@ -2,6 +2,18 @@
 
 All notable changes to this project are documented here.
 
+## [1.1.2] — 2026-12-26 — z-score and ADR examples, corrections (PROGRAM-215)
+
+- Two new Python examples that run on your computer, on data already read through the connector. `zscore`: how far the latest daily close of any future or spread lies from its average, in standard deviations. It gives no value when a trade date is missing. `move-adr`: a move over 1, 5 or 20 trade dates divided by the average daily range.
+- Correct what 1.1.1 said about SR3 and ZQ contracts in `query_candles`: they have no stored bars for now. While the market is open, only the bar that is still forming is served; while it is closed, the read is refused.
+- Setup no longer reads missing bars as an expired contract. It looks at the contracts that are listed or active.
+- A question about a named contract, such as "what is `ZNH27` doing?", starts with the right symbol for each tool and makes no refused call.
+- Describe the three studies of the SR3 curve in `query_studies`: PCA, Nelson-Siegel fit and convexity.
+- Say that a `scope_id` in `query_options` carries a one-digit year, and that a missing `stir_matrix` spread is named as missing.
+- README and docs start with the connection, the setup and a short tour. The examples use contracts such as `ZNH27`.
+- Codex guide: the way with only the CLI also ends with a `/mcp` check.
+- CI finds more forms of the old claim that contracts are not served.
+
 ## [1.1.1] — 2026-12-24 — Explicit futures contracts (PROGRAM-139)
 
 - Correct the skill and the docs: explicit contracts such as `ESH27` and `SR3H27` are served, with raw traded prices. 1.1.0 said that only the front continuous series was served, and the setup refused contracts.

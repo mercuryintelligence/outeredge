@@ -62,7 +62,7 @@ Stored end-of-day futures-options analytics. `state` (default) carries 30/60-day
 
 #### `query_candles`
 
-OHLCV bars per symbol and interval, for an explicit contract (raw prices) or the `c1` series (back-adjusted). Always prefer the explicit contract, also for its history: its bars carry bid and ask volume, VWAP, POC and value area, and for now `c1` bars do not. Use `c1` for a long history across rolls, mainly in scripts. For now, SR3 and ZQ contracts serve bars for the current trade date only. `discover` lists the continuous series that exist (symbol, interval, scope) and does not list explicit contracts; `bars` returns one symbol and interval, newest first. Scope `eth` is the full exchange day (default), `rth` the cash hours; `c1` has `eth` only.
+OHLCV bars per symbol and interval, for an explicit contract (raw prices) or the `c1` series (back-adjusted). Always prefer the explicit contract, also for its history: its bars carry bid and ask volume, VWAP, POC and value area, and for now `c1` bars do not. Use `c1` for a long history across rolls, mainly in scripts. For now, SR3 and ZQ contracts have no stored bars: while the market is open only the bar that is still forming is served, and while it is closed the read is refused with `data_limit`. `discover` lists the continuous series that exist (symbol, interval, scope) and does not list explicit contracts; `bars` returns one symbol and interval, newest first. Scope `eth` is the full exchange day (default), `rth` the cash hours; `c1` has `eth` only.
 
 #### `query_profiles`
 
@@ -70,7 +70,7 @@ Finished TPO profiles per symbol and session. Operations: `snapshot` (default), 
 
 #### `query_studies`
 
-Stored quantitative-study results. `catalogue` (default) lists served pipelines with series ids, windows, limits, freshness, and status; `read` returns one pipeline and its series, newest trade date first.
+Stored quantitative-study results. `catalogue` (default) lists served pipelines with series ids, windows, limits, freshness, and status; `read` returns one pipeline and its series, newest trade date first. Served now: `zscore` (15 Treasury curve spreads, 20 days), and three studies of the SR3 curve: `pca_curve` (level, slope and curvature of the daily changes), `ns_stir` (a smooth Nelson-Siegel curve and the distance of each contract from it) and `futures_convexity` (the convexity part of each futures rate, in bp).
 
 #### Discovery and health
 
