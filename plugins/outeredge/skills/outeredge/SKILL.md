@@ -160,6 +160,7 @@ Route by intent. Use the connected Outeredge tool list and live capability guide
 | “Liquidity”, “plumbing”, “fiscal” | PubFinance | `query_public_finance_state` | `query_liquidity` → pillar drilldowns |
 | “News”, “squawks”, “anything new?” | Live News | `get_squawks` | `get_squawk_context` → market cross-check |
 | “Newsletters”, “what are people saying about X?” | Newsletter Research | `list_articles` | bullets → detail on selected IDs → search |
+| “How far is crude from its average?”, “is this a big move for ES?” | Local calculation | [Bundled scripts](#bundled-scripts): pick the recipe | The reads it needs → run it → show the value with its reading line |
 | “Research this across datasets” | Cross-domain analysis | Independent reads together | Resolve missing IDs, then join aligned observations in the client |
 
 References bundled with this skill:
@@ -176,6 +177,25 @@ References bundled with this skill:
 - `references/tool-selection-cheatsheet.md` — fast tool selection by question type.
 
 Read the relevant reference when the user asks for a multi-step workflow, newsletter/research work, or when tool choice is ambiguous.
+
+### Bundled scripts
+
+Before you calculate a figure yourself or write code for it, check this list. If a script fits, read its reference, then run the script. Do not write your own version of it.
+
+| The user wants | Script in this skill folder | Read first |
+|---|---|---|
+| The z-score of the latest daily close of a future or a stored spread | `templates/recipes/zscore/recipe.py` | `references/python-client.md` |
+| The size of a move over 1, 5 or 20 days in average daily ranges (ADR) | `templates/recipes/move-adr/recipe.py` | `references/python-client.md` |
+| The SOFR minus IORB spread in bp | `templates/recipes/sofr-iorb/recipe.py` | `references/python-client.md` |
+| The rolling 5-minute correlation of ES and ZN | `templates/recipes/es-zn/recipe.py` | `references/python-client.md` |
+| Preferences and notes saved on the device | `scripts/workspace/workspace.py` | `references/workspace.md` |
+| The next check in an assisted session | `scripts/session/monitor.py` | `references/session-workflows.md` |
+| A usage audit from local logs | `scripts/audit/usage.py` | `references/audit.md` |
+
+- When a tool already serves the exact figure, use the tool. `query_studies`, for example, stores the z-score of 15 Treasury curve spreads over 20 days.
+- The scripts need a terminal and Python 3.9 or later. They use no network and no login. For a recipe, read the data through the connector first and pass it as a file.
+- Tell the user what the script reports: the value, its reading line, every warning, and why a value is not available. Never fill a gap yourself.
+- If the client has no terminal or does not allow scripts, calculate with the client's own tools by the rules in the reference, and say so.
 
 ---
 

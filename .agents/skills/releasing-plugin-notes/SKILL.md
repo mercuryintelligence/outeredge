@@ -63,8 +63,10 @@ plugin for Claude Code and Codex, the packaged Outeredge skill, and the public d
 5. **Render the body from the merged corpus note and dry-run it**:
    `scripts/render-release-body.sh <note.md> > RELEASE_BODY.md`
    (`--title` prints the note title). The script drops all frontmatter,
-   including the `source` provenance block, and appends the "How to get it"
-   and public links blocks. Show the operator the rendered body and get
+   including the `source` provenance block. It puts "How to update", with the
+   link of this release and a prompt for the user's agent, at the top (it
+   replaces the note's own "**How to update.**" paragraph) and the public links
+   at the end. Show the operator the rendered body and get
    approval before publishing.
 6. **Create the Git tag and GitHub Release** on `main`:
    Build and verify the artifact checksums first: `(cd skills && sha256sum outeredge.zip outeredge-plugin.zip) > SHA256SUMS`.

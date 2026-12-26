@@ -14,4 +14,5 @@
 | What is liquidity doing? | `query_public_finance_state` | `query_liquidity`, pillar drilldowns (`query_fiscal`, `query_market_plumbing`) |
 | What is in the news now? | `get_squawks` | `get_squawk_context` |
 | What have newsletters said about X? | `list_articles` | `get_article_bullets`, `get_article_detail` on selected IDs, `search_article_bullets` |
+| How far is a price from its average? Is this a big move? | A bundled recipe (`zscore`, `move-adr`): see [Python recipes](python-client.md) | `query_candles` or `query_rates` (history) for `zscore`, `query_volatility` (detail) for `move-adr` |
 | Need a custom cross-service statistic? | Client Code Mode with bounded reads, parallel tool calls, or native multi-item reads on serial clients | Join compatible observations in the client |

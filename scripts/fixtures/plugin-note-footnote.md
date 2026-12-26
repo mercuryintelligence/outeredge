@@ -7,7 +7,7 @@ kind: release
 summary: "The plugin update, with Desktop skill support still to come."
 source:
   repo: plugins
-  tag: v0.4.0
+  tag: outeredge-v0.4.0
   range: v0.3.0..v0.4.0
   bundle: plugins/0.4.0
 ---
