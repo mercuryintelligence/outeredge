@@ -102,6 +102,28 @@ class ZscoreTest(unittest.TestCase):
         self.assertEqual(moved["result"]["reason"], "bar_on_closed_date")
         self.assertEqual(moved["result"]["last_window"]["date"], "2026-12-23")
 
+    def test_a_moved_bar_is_named_in_a_warning(self):
+        # the last date named as closed by mistake: its bar looks like a joined session, so the answer says it
+        out = self.score(week(), as_of="2026-12-14T23:30:00Z", closed=[WEEK_DAYS[-1]])
+        self.assertIn("2026-12-11 counts for 2026-12-14", " ".join(out["warnings"]))
+        self.assertEqual(self.score(week())["warnings"], [])
+
+    def test_stored_spread_rows_as_returned_and_a_stale_leg(self):
+        rows = [{"spread_id": "SR3H27-M27", "asof_ts": row["timestamp"], "spread_price": row["close"], "status": None,
+                 "stale": None, "complete": True, "quality": "leg_stale",
+                 "legs": [{"contract": "SR3H27", "stale": False}, {"contract": "SR3M27", "stale": False}]} for row in week()]
+        self.assertEqual(self.score(rows)["result"]["z"], "1.2649")
+        for change in ({"legs": [{"contract": "SR3M27", "stale": True}]}, {"stale": True}, {"status": "stale"}):
+            out = self.score(rows[:2] + [dict(rows[2], **change)] + rows[3:])
+            self.assertEqual(out["excluded"][0]["reason"], "stale_price")
+            self.assertNotIn("z", out["result"])
+
+    def test_a_value_with_a_bad_row_beside_it_is_partial_evidence(self):
+        older = bar("2026-12-03T23:00:00Z", "2e12")
+        out = self.score([older] + week())
+        self.assertEqual((out["result"]["status"], out["excluded"][0]["reason"]), ("ok", "invalid_price"))
+        self.assertEqual(recipe.exit_code(out), 4)
+
     def test_trade_date_in_winter_summer_and_on_eurex(self):
         for stamp, day in (("2026-12-23T23:00:00Z", "2026-12-24"), ("2026-07-22T22:00:00Z", "2026-07-23"),
                            ("2026-12-23T00:10:00Z", "2026-12-23"), ("2026-07-22T23:10:00Z", "2026-07-23")):

@@ -45,6 +45,17 @@ class MoveAdrTest(unittest.TestCase):
         self.assertEqual([i["moves"]["1d"]["move_in_adr"] for i in out["result"]["items"]], ["0.25", "0.50"])
         self.assertEqual([i["moves"]["1d"]["typical_size"] for i in out["result"]["items"]], ["0.5", None])
 
+    def test_two_different_rows_for_one_day_are_both_left_out(self):
+        out = recipe.compute([ROW, dict(ROW, ret_1d_ticks=-7), dict(ROW, session_scope="cash")])
+        self.assertEqual([e["reason"] for e in out["excluded"]], ["conflicting_duplicate"] * 2)
+        self.assertEqual([i["session_scope"] for i in out["result"]["items"]], ["cash"])
+        self.assertEqual(recipe.exit_code(out), 4)
+
+    def test_a_bool_or_a_missing_complete_flag_is_not_evidence(self):
+        self.assertEqual(recipe.compute([dict(ROW, adr_ticks=True)])["excluded"][0]["reason"], "missing_adr")
+        row = {key: value for key, value in ROW.items() if key != "complete"}
+        self.assertEqual(recipe.compute([row])["excluded"][0]["reason"], "session_not_complete")
+
     def test_the_typical_sizes_hold_on_a_random_price(self):
         rng, path, ranges, closes = random.Random(7), 0.0, [], [0.0]
         for _ in range(3000):

@@ -85,7 +85,7 @@ def compute(rows):
     """daily_stats blocks in, method/version/params/included/excluded/result/warnings out."""
     if not isinstance(rows, list):
         raise InputError("rows must be a list of objects")
-    items, excluded, warnings = [], [], []
+    rows_in, excluded, warnings = {}, [], []
     with localcontext() as ctx:
         ctx.prec = 28
         for index, row in enumerate(rows):
@@ -93,9 +93,14 @@ def compute(rows):
             if reason:
                 excluded.append({"index": index, "reason": reason})
             else:
-                items.append({"symbol": row["symbol"], "session_scope": row["session_scope"],
-                              "trade_date": row["trade_date"],
-                              "adr_ticks": format(_num(row["adr_ticks"]).normalize() + 0, "f"), "moves": _moves(row)})
+                rows_in[index] = {"symbol": row["symbol"], "session_scope": row["session_scope"],
+                                  "trade_date": row["trade_date"],
+                                  "adr_ticks": format(_num(row["adr_ticks"]).normalize() + 0, "f"), "moves": _moves(row)}
+    def same_day(a, b):
+        return all(a[key] == b[key] for key in ("symbol", "session_scope", "trade_date"))
+    clash = [i for i, a in rows_in.items() if any(same_day(a, b) and a != b for b in rows_in.values())]
+    excluded = sorted(excluded + [{"index": i, "reason": "conflicting_duplicate"} for i in clash], key=lambda e: e["index"])
+    items = [item for i, item in rows_in.items() if i not in clash]
     if excluded:
         warnings.append("%d of %d rows excluded; no value was filled in" % (len(excluded), len(rows)))
     result = {"status": "ok", "items": items} if items else {"status": "not available", "reason": "no_valid_rows", "items": []}
@@ -121,8 +126,8 @@ def main(argv=None):
         with open(args.input, encoding="utf-8") as handle:
             data = json.load(handle, parse_float=Decimal)
         output = compute(data["rows"] if isinstance(data, dict) and "rows" in data else data)
-    except (OSError, ValueError, ArithmeticError) as error:
-        bad = isinstance(error, (InputError, json.JSONDecodeError, ArithmeticError))
+    except (OSError, ValueError, ArithmeticError, RecursionError) as error:
+        bad = isinstance(error, (InputError, json.JSONDecodeError, ArithmeticError, RecursionError))
         print("error: %s" % ("invalid input" if bad else "cannot read input"), file=sys.stderr)
         return 2
     json.dump(output, sys.stdout, indent=2)

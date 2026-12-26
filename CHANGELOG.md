@@ -7,7 +7,7 @@ All notable changes to this project are documented here.
 - Two new Python examples that run on your computer, on data already read through the connector. `zscore`: how far the latest daily close of any future or spread lies from its average, in standard deviations. It gives no value when a trade date is missing or a holiday date does not fit the market. `move-adr`: a move over 1, 5 or 20 trade dates divided by the average daily range.
 - Correct what 1.1.1 said about SR3 and ZQ contracts in `query_candles`: they have no stored bars for now. While the market is open, only the bar that is still forming is served; while it is closed, the read is refused.
 - Setup no longer reads missing bars as an expired contract. It looks at the contracts that are listed or active.
-- A question about a named contract, such as "what is `ZNH27` doing?", starts with the right symbol for each tool and makes no refused call.
+- A question about a named contract, such as "what is `ZNH27` doing?", starts with the right symbol for each tool.
 - Describe the three studies of the SR3 curve in `query_studies`: PCA, Nelson-Siegel fit and convexity.
 - Say that a `scope_id` in `query_options` carries a one-digit year, and that a missing `stir_matrix` spread is named as missing.
 - README and docs start with the connection, the setup and a short tour. The examples use contracts such as `ZNH27`.

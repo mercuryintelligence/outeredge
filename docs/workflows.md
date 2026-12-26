@@ -147,7 +147,7 @@ Use it when the user asks for one instrument: an explicit contract such as `ZNH2
 
 ### Steps
 
-1. Pull `query_market` (symbol operation) for detailed market state (the Market Card). It takes the `c1` symbol, also when the question names a contract: `ZNc1` for `ZNH27`.
+1. Pull `query_market` (symbol operation) for detailed market state (the Market Card). It takes the `c1` symbol, also when the question names a contract: `ZNc1` for `ZNH27`. If `continuation.active_contract` in the answer is not the named contract, steps 3 and 4 would describe another month: use only step 2 for the named contract and say so.
 2. Pull `query_candles` (bars operation) for the contract: price path, volume, VWAP, POC and value area.
 3. Pull `query_profiles` (snapshot operation) for auction structure: value, POC, profile type, tails, single prints, and session context.
 4. Pull `query_volatility` (symbols/detail/regime operations) for realised vol, range statistics, volatility regime, and switch risk.

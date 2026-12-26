@@ -6,7 +6,7 @@
 Pure and stdlib only: no network, no credentials, no reads other than --input.
     python3 recipe.py --offline --input bars.json
 Exit codes: 0 ok, 2 invalid input, 4 insufficient or partial evidence.
-Input, with the bars exactly as query_candles returns them (interval 1d):
+Input, with the rows exactly as query_candles (interval 1d) or query_rates (history, daily) returns them:
     {"window": 20, "as_of": "2026-12-26T00:22:35Z", "closed_dates": ["2026-11-26", "2026-12-25"],
      "rows": [{"timestamp": "2026-12-23T23:00:00Z", "close": 7490.25,
                "source_contract": "ESH27", "factor_generation": 5}, ...]}
@@ -75,6 +75,18 @@ def _price(value):
     return number if abs(number) <= PRICE_LIMIT else None
 
 
+def _field(row, *names):
+    """First of the named fields that has a value: candles say close, stored spreads say spread_price."""
+    return next((row[name] for name in names if row.get(name) is not None), None)
+
+
+def _stale(row):
+    """A stored spread whose price, or the price of one leg, was too old at the close."""
+    legs = row.get("legs") if isinstance(row.get("legs"), list) else []
+    return (row.get("stale") is True or row.get("status") in ("stale", "unavailable")
+            or any(isinstance(leg, dict) and leg.get("stale") is True for leg in legs))
+
+
 def _start(day):
     """Start of a trade date in UTC (evening before, winter time)."""
     return datetime(day.year, day.month, day.day, tzinfo=timezone.utc) - timedelta(hours=1)
@@ -84,7 +96,7 @@ def _row_day(row):
     """Trade date of a row: its trade_date field, else from the start of the bar."""
     if not isinstance(row, dict):
         return None
-    start = _utc(row.get("timestamp"))
+    start = _utc(_field(row, "timestamp", "asof_ts"))
     return _day(row.get("trade_date")) or ((start + TO_TRADE_DATE).date() if start else None)
 
 
@@ -111,10 +123,12 @@ def _check(row, as_of, closed, own):
         day = target
     if row.get("complete") is False or _start(day) + SESSION > as_of:
         return day, None, "bar_not_complete"
-    close = _price(row.get("close"))
+    if _stale(row):
+        return day, None, "stale_price"
+    close = _price(_field(row, "close", "spread_price"))
     if close is None:
         return day, None, "invalid_price"
-    return day, (close, row.get("source_contract"), row.get("factor_generation")), None
+    return day, (close, _field(row, "source_contract", "spread_id"), row.get("factor_generation")), None
 
 
 def _missing(first, last, have, closed):
@@ -170,6 +184,9 @@ def compute(rows, window=WINDOW_DEFAULT, as_of=None, closed_dates=()):
             excluded.append(dict({"index": index, "reason": reason}, **({"date": day.isoformat()} if day else {})))
         else:
             found.setdefault(day, []).append((index, bar))
+            if day != _row_day(row):
+                warnings.append("the bar of closed date %s counts for %s; right only for a joined holiday session"
+                                % (_row_day(row).isoformat(), day.isoformat()))
     bars = {}
     for day, entries in found.items():
         if len({bar for _, bar in entries}) > 1:
@@ -232,8 +249,8 @@ def main(argv=None):
     except InputError as error:
         print("error: invalid input: %s" % error, file=sys.stderr)
         return 2
-    except (OSError, ValueError, ArithmeticError, TypeError) as error:
-        bad = isinstance(error, (json.JSONDecodeError, ArithmeticError, TypeError))
+    except (OSError, ValueError, ArithmeticError, TypeError, RecursionError) as error:
+        bad = isinstance(error, (json.JSONDecodeError, ArithmeticError, TypeError, RecursionError))
         print("error: %s" % ("invalid input" if bad else "cannot read input"), file=sys.stderr)
         return 2
     json.dump(output, sys.stdout, indent=2)
