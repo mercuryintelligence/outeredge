@@ -37,14 +37,14 @@ All notable changes to this project are documented here.
 - Client guides: Claude installs the plugin from the marketplace repository; ChatGPT installs the plugin ZIP; Antigravity CLI replaces Gemini CLI; Grok web uses Connect apps. The plugin is the preferred route and a bare connector is the fallback.
 - Right after a scheduled release, check squawks for the figure while the calendar has no actual yet. Quote it as provisional with its time and confirm it against the calendar.
 
-## [1.0.1] — first planned public release
+## [1.0.1] — not released on its own, part of 1.1.0
 
 - Read independent market and research queries in parallel within the client's limits. Refine only the branches that need more evidence.
 - Compare SOFR and IORB from separate sources on aligned observation dates. Use economic state snapshots only on profiles that serve them.
 
-## [1.0.0] — unreleased baseline
+## [1.0.0] — not released, starting point of this plugin
 
-PROGRAM-69 reset the earlier 3.0.x drafts to this baseline. The following changes carry into the first release.
+PROGRAM-69 reset the earlier 3.0.x drafts to this version. The first GitHub Release with these changes is 1.1.0. The older tag `v1.0.0` is a different plugin line.
 
 - Introduce the `outeredge` marketplace, plugin, MCP server, and shared workflow skill for Claude Code and Codex.
 - OAuth sign-in is the default in every client (PROGRAM-55). The Claude Code plugin carries its OAuth block (registered client, local callback 8766, scopes `openid offline_access`), so it signs in without an API key or `OUTEREDGE_MCP_TOKEN`.

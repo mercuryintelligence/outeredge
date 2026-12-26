@@ -48,9 +48,9 @@ plugin for Claude Code and Codex, the packaged Outeredge skill, and the public d
 `plugins/outeredge/` that is merged into `main` gets its own tag and GitHub Release. Do not add releases for older versions. The update is not finished before the release is public.
 
 1. **Confirm the version** (independent versioning — see below).
-2. **Update `CHANGELOG.md`**: move the relevant entries out of `[Unreleased]`
-   into a dated `## [x.y.z] - YYYY-MM-DD` section. Keep the keep-a-changelog
-   shape already used in this file.
+2. **Update `CHANGELOG.md`**: add a section for the version at the top, with the
+   heading `## [x.y.z] — YYYY-MM-DD — short title (ISSUE-REF)`, and list what
+   changed for users.
 3. **Check the plugin `version`.** CI already requires every PR that changes
    `plugins/outeredge/` to raise the version, so it may be bumped already. To
    change it, edit `plugins/outeredge/plugin.json` only and run
