@@ -183,15 +183,20 @@ def extract(text: str) -> set[str]:
 
 # Explicit contracts (ESH27, SR3H27) are served. 1.1.0 told users that only the front continuous series is,
 # so setup refused SR3 contracts (PROGRAM-139). Fail if that claim returns anywhere users or the skill read it.
-# A sentence about one named tool ("only `c1` is accepted by `query_market`") can be true, so it passes.
-_SERVED = r"(?:served|supported|available|accepted)\b(?!\s+(?:by|in|for|from)\s+`?(?:query|get)_)"
+# A sentence about one named tool ("only `c1` is accepted by `query_market`") can be true, so it passes. The claim
+# about `query_candles` is false in every form, and so are the full forms of the claim, whatever tool they name.
+_SERVED = r"(?:served|supported|available|accepted)\b"
+_NO_TOOL = r"(?!\s+(?:by|in|for|from)\s+`?(?!query_candles)(?:query|get)_)"
 FALSE_CLAIM_RE = re.compile(
     # "only the front continuous series is served", "Only `c1` is served."
-    r"only\s+(?:the\s+)?(?:front\s+)?(?:continuous|`?(?:\w+)?c1`?)(?:\s+(?:front|series|futures|symbols?|contracts?|form))*"
-    r"\s+(?:is|are)\s+" + _SERVED
+    r"only\s+(?:the\s+)?(?:front\s+)?continuous(?:\s+(?:front|series|futures|symbols?|contracts?|form))*\s+(?:is|are)\s+" + _SERVED
+    + r"|only\s+(?:the\s+)?(?:front\s+)?`?(?:\w+)?c1`?(?:\s+(?:front|series|futures|symbols?|contracts?|form))*"
+    r"\s+(?:is|are)\s+" + _SERVED + _NO_TOOL
     # "explicit contracts are not served", "Contracts such as ESH27 are not served."
-    + r"|\bcontracts?\b[^.;:|\n]{0,60}?\s(?:(?:is|are)\s+(?:not|never)|isn't|aren't)\s+" + _SERVED
-    + r"|(?<!`)\b(?:server|service|connector|plugin|skill|outeredge)`?\s+(?:does|do)(?:\s+not|n't)\s+(?:serve|support|accept)\s+(?:explicit|dated|single)\s+contracts?"
+    + r"|\b(?:explicit|dated)\s+contracts?\s+(?:(?:is|are)\s+(?:not|never)|isn't|aren't)\s+" + _SERVED
+    + r"|\bcontracts?\s+such\s+as\b[^.;:|\n]{0,60}?\s(?:(?:is|are)\s+(?:not|never)|isn't|aren't)\s+" + _SERVED
+    + r"|\bcontracts?\b[^.;:|\n]{0,60}?\s(?:(?:is|are)\s+(?:not|never)|isn't|aren't)\s+" + _SERVED + _NO_TOOL
+    + r"|(?:(?<!`)\b(?:we|server|service|connector|plugin|skill|outeredge)|\bquery_candles)`?\s+(?:does|do)(?:\s+not|n't)\s+(?:serve|support|accept)\s+(?:explicit|dated|single)\s+contracts?"
     r"|second\s+continuous\s+series",
     re.IGNORECASE,
 )
@@ -204,6 +209,11 @@ FALSE_EXAMPLES = (
     "Contracts such as ESH27 are not served.",
     "The server does not accept explicit contracts.",
     "Explicit contracts aren't served.",
+    "Only the front continuous series is served by `query_candles`.",
+    "Only `c1` is accepted by `query_candles`.",
+    "Explicit contracts are not served by `query_candles`.",
+    "`query_candles` does not serve explicit contracts.",
+    "We do not serve explicit contracts.",
 )
 TRUE_EXAMPLES = (
     "`c1` is the only continuous form; there is no `c2`.",

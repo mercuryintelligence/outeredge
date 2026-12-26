@@ -113,7 +113,7 @@ class ZscoreTest(unittest.TestCase):
                  "stale": None, "complete": True, "quality": "leg_stale",
                  "legs": [{"contract": "SR3H27", "stale": False}, {"contract": "SR3M27", "stale": False}]} for row in week()]
         self.assertEqual(self.score(rows)["result"]["z"], "1.2649")
-        for change in ({"legs": [{"contract": "SR3M27", "stale": True}]}, {"stale": True}, {"status": "stale"}):
+        for change in ({"legs": [{"contract": "SR3M27", "stale": True}]}, {"stale": True}, {"status": "stale"}, {"legs": []}):
             out = self.score(rows[:2] + [dict(rows[2], **change)] + rows[3:])
             self.assertEqual(out["excluded"][0]["reason"], "stale_price")
             self.assertNotIn("z", out["result"])

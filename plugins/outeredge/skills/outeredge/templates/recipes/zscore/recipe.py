@@ -81,9 +81,9 @@ def _field(row, *names):
 
 
 def _stale(row):
-    """A stored spread whose price, or the price of one leg, was too old at the close."""
+    """A stored spread whose price, or the price of one leg, was too old at the close or not measured (no legs)."""
     legs = row.get("legs") if isinstance(row.get("legs"), list) else []
-    return (row.get("stale") is True or row.get("status") in ("stale", "unavailable")
+    return (row.get("stale") is True or row.get("status") in ("stale", "unavailable") or row.get("legs") == []
             or any(isinstance(leg, dict) and leg.get("stale") is True for leg in legs))
 
 
