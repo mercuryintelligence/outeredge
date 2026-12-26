@@ -26,6 +26,17 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: No personal home paths in tracked files
+        shell: bash
+        run: |
+          # you and ada are the example users of the docs and tests; git grep exits 1 when nothing matches
+          rc=0
+          git grep -nIiP '(/home|[/\\]Users)[/\\]+(?!(you|ada)\b)[a-z0-9._-]+' || rc=$?
+          case "$rc" in
+            0) echo '::error::A tracked file holds a personal home path.'; exit 1 ;;
+            1) echo 'No personal home path.' ;;
+            *) exit "$rc" ;;
+          esac
       - name: Classify impact
         id: classify
         shell: bash
