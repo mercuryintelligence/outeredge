@@ -8,20 +8,20 @@ Every harness section follows [the client guide template](https://github.com/out
 
 ## Install and update
 
-OAuth sign-in is the default in every client below; an API key is only a fallback. Plugins and skills install from this repository, so updates come from GitHub. **Verified** means we tested the OAuth sign-in end to end in that client on the date shown.
+OAuth sign-in is the default in every client below; an API key is only a fallback. Plugins and skills install from this repository, so updates come from GitHub. **Verified** means we tested the OAuth sign-in end to end in that client. The date is the day of the test or of its report.
 
 [//]: # (BEGIN CLIENT-TABLE, generated from docs/harnesses.json by scripts/build-packages.py)
 
 | Client | Install | Update | OAuth sign-in | Last verified |
 | --- | --- | --- | --- | --- |
-| [ChatGPT](#chatgpt) (Web, Desktop) | [Plugin ZIP](https://github.com/outeredge-sh/outeredge/raw/refs/heads/main/skills/outeredge-plugin.zip): **Plugins → Add ZIP file**; private **Outer Edge** app: **Settings → Apps → Connect** | Plugin: download the ZIP again, then **Upload new version**. App: hosted | Supported by the client, not yet verified with Outeredge | Not yet |
-| [Claude](#claude) (claude.ai, Desktop, Cowork) | **Customize → Plugins → Add → Add marketplace → Add from a repository** `outeredge-sh/outeredge`, add **outeredge**, then **Finish setup** and sign in | Connector: hosted. Plugin: from the marketplace in **Customize → Plugins** | Supported by the client, not yet verified with Outeredge | Not yet |
-| [Claude Code](#claude-code) | `/plugin install outeredge --marketplace outeredge-sh/outeredge`, then `/mcp` → **Authenticate** | Turn on auto-update in `/plugin` → **Marketplaces**, or run `claude plugin update outeredge@outeredge` | Supported by the client, not yet verified with Outeredge | Not yet |
-| [Codex app](#codex-app) | Outeredge plugin from the `outeredge-sh/outeredge` marketplace, then **Authenticate** | `codex plugin marketplace upgrade outeredge` | Supported by the client, not yet verified with Outeredge | Not yet |
-| [Codex CLI](#codex-cli) | `codex plugin marketplace add outeredge-sh/outeredge`, `codex plugin add outeredge@outeredge`, `codex mcp login outeredge` | `codex plugin marketplace upgrade outeredge` | Supported by the client, not yet verified with Outeredge | Not yet |
+| [ChatGPT](#chatgpt) (Web, Desktop) | [Plugin ZIP](https://github.com/outeredge-sh/outeredge/raw/refs/heads/main/skills/outeredge-plugin.zip): **Plugins → Add ZIP file**; private **Outer Edge** app: **Settings → Apps → Connect** | Plugin: download the ZIP again, then **Upload new version**. App: hosted | Verified (private app, web and desktop) | 2026-12-19 |
+| [Claude](#claude) (claude.ai, Desktop, Cowork) | **Customize → Plugins → Add → Add marketplace → Add from a repository** `outeredge-sh/outeredge`, add **outeredge**, then **Finish setup** and sign in | Connector: hosted. Plugin: from the marketplace in **Customize → Plugins** | Verified (claude.ai, hosted) | 2026-12-19 |
+| [Claude Code](#claude-code) | `/plugin install outeredge --marketplace outeredge-sh/outeredge`, then `/mcp` → **Authenticate** | Turn on auto-update in `/plugin` → **Marketplaces**, or run `claude plugin update outeredge@outeredge` | Verified (plugin 1.0.1) | 2026-12-23 |
+| [Codex app](#codex-app) | Outeredge plugin from the `outeredge-sh/outeredge` marketplace, then **Authenticate** | `codex plugin marketplace upgrade outeredge` | Verified (Codex app) | 2026-12-19 |
+| [Codex CLI](#codex-cli) | `codex plugin marketplace add outeredge-sh/outeredge`, `codex plugin add outeredge@outeredge`, `codex mcp login outeredge` | `codex plugin marketplace upgrade outeredge` | Verified (Codex CLI) | 2026-12-23 |
 | [Hermes Agent](#hermes-agent) | `hermes mcp add outeredge --url https://mcp.outeredge.sh/mcp --auth oauth`, then sign in; skill: [generic route](#add-the-skill) | Skill: `DISABLE_TELEMETRY=1 npx skills update` | Verified (Hermes v1.0.7, MCP only) | 2026-12-19 |
 | [GitHub Copilot CLI](#github-copilot-cli) | `copilot plugin marketplace add outeredge-sh/outeredge`, then `copilot plugin install outeredge@outeredge` | `copilot plugin update outeredge` | Supported by the client, not yet verified with Outeredge | Not yet |
-| [VS Code (Copilot)](#vscode-copilot) | Open `vscode://chat-plugin/install?source=outeredge-sh%2Fouteredge&plugin=outeredge`, then **Authenticate** on the server | **Chat: Update Plugins** | Supported by the client, not yet verified with Outeredge | Not yet |
+| [VS Code (Copilot)](#vscode-copilot) | Open `vscode://chat-plugin/install?source=outeredge-sh%2Fouteredge&plugin=outeredge`, then **Authenticate** on the server | **Chat: Update Plugins** | Verified (VS Code with Copilot) | 2026-12-23 |
 | [Grok Build](#grok-build) | Add the URL under **Customize** (Agents Window) or in `~/.grok/config.toml`; skill: [generic route](#add-the-skill) | Skill: `DISABLE_TELEMETRY=1 npx skills update` | Supported by the client, not yet verified with Outeredge | Not yet |
 | [Grok web](#grok-web) | **grok.com → Connect apps → Add a custom connector**, name **Outeredge** and the URL, then sign in | Hosted, nothing to update | Verified (grok.com, hosted) | 2026-12-21 |
 | [Antigravity CLI](#antigravity-cli) | `agy mcp add --type http outeredge https://mcp.outeredge.sh/mcp`, then `/mcp` → **Authenticate**; skill: [generic route](#add-the-skill) | Skill: `DISABLE_TELEMETRY=1 npx skills update` | Supported by the client, not yet verified with Outeredge | Not yet |
@@ -33,7 +33,7 @@ OAuth sign-in is the default in every client below; an API key is only a fallbac
 
 ## ChatGPT
 
-**Status:** Supported by the client, not yet verified with Outeredge for the plugin ZIP. The private **Outer Edge** app connection below was reported working for a real read in ChatGPT chat (2026-12-19, outeredge a9bbe0c #133, confirmed again by the operator, PROGRAM-95 seq55; client builds not recorded).
+**Status:** Verified for the private **Outer Edge** app connection below, on the web and on the desktop (2026-12-19; PROGRAM-29 seq23, PROGRAM-95 seq55; client builds not recorded). The plugin ZIP is not yet verified.
 
 ChatGPT on the web installs plugins from a ZIP file. The Outeredge plugin brings the Outeredge skill and the Outeredge connection together, and you sign in with OAuth. In a managed workspace, an owner or admin may need to allow plugin uploads first.
 
@@ -57,7 +57,7 @@ Official documentation: [OpenAI: Plugins in ChatGPT](https://help.openai.com/en/
 
 ## Claude
 
-**Status:** Supported by the client, not yet verified with Outeredge (operator walk-through of the plugin route reported 2026-12-23, PROGRAM-80; client version not recorded).
+**Status:** Verified on claude.ai, which is hosted (2026-12-19; PROGRAM-29 seq23). Claude Desktop and Cowork passed an operator test on the same day (PROGRAM-29 seq24); the way of signing in was not recorded there.
 
 For **claude.ai, Claude Desktop and Cowork**, install the Outeredge plugin from its marketplace repository. The plugin brings the Outeredge skill and the Outeredge connector together; you then sign in with OAuth. Plugins are available on all Claude plans. A bare connector without the plugin is the fallback below.
 
@@ -86,7 +86,7 @@ Official documentation: [Claude: Use plugins in Claude](https://support.claude.c
 
 ## Claude Code
 
-**Status:** Supported by the client, not yet verified with Outeredge. The plugin 1.0.1 install and OAuth sign-in passed in the operator test reported 2026-12-23 (PROGRAM-80); the Claude Code version was not recorded, so the table stays documented.
+**Status:** Verified with plugin 1.0.1, install and OAuth sign-in (reported 2026-12-23; PROGRAM-80 seq9; Claude Code version not recorded).
 
 The Claude Code plugin bundles the connection configuration with a **provisional workflow skill**. The skill is optional when using standalone MCP; it is still being developed and does not grant data access.
 
@@ -106,7 +106,7 @@ Official documentation: [Claude Code: MCP servers](https://code.claude.com/docs/
 
 ## Codex app
 
-**Status:** Supported by the client, not yet verified with Outeredge (operator OAuth test recorded 2026-12-19; app version not recorded).
+**Status:** Sign-in verified (2026-12-19; PROGRAM-29 seq23; the app version and the way of installing were not recorded).
 
 1. Install the Outeredge plugin: run `codex plugin marketplace add outeredge-sh/outeredge`, then `codex plugin add outeredge@outeredge`. In the app you can instead open **Plugins**, add the `outeredge-sh/outeredge` marketplace from GitHub, and add **outeredge**. **Expected:** the `outeredge` plugin is installed in Codex.
 2. Open the Codex app **Settings**, then select **MCP servers**. **Expected:** the MCP servers list shows **outeredge** and marks that it requires OAuth.
@@ -132,14 +132,14 @@ Official documentation: [OpenAI: Model Context Protocol — Codex app](https://l
 
 ## Codex CLI
 
-**Status:** Supported by the client, not yet verified with Outeredge. OAuth sign-in passed in the operator test reported 2026-12-23 (PROGRAM-80); the client version was not recorded, so the table stays documented.
+**Status:** Verified (reported 2026-12-23; PROGRAM-80 seq9; client version not recorded).
 
 1. Install the Outeredge plugin: run `codex plugin marketplace add outeredge-sh/outeredge`, then `codex plugin add outeredge@outeredge`. **Expected:** the `outeredge` plugin is installed.
 2. Sign in with OAuth: run `codex mcp login outeredge` and finish the sign-in in your browser. In a terminal without a local browser, add `--no-browser`, open the printed authorization URL, and paste the full redirect URL back into the terminal. **Expected:** the CLI reports that the Outeredge login succeeded.
 3. Quit every open Codex session, start Codex again, and run `/mcp` in the TUI. **Expected:** `/mcp` lists **outeredge**.
 4. Check the server list: run `codex mcp list`. **Expected:** **outeredge** is listed and authenticated.
 5. Run the [connection check](#check-the-connection) prompt in a Codex CLI session. **Expected:** the response lists one Outeredge market-data domain from `discover_market_data`.
-6. Optional standalone connection without the plugin: run `codex mcp add outeredge --url https://mcp.outeredge.sh/mcp`, then `codex mcp login outeredge`. Quit every open Codex session and start Codex again. **Expected:** the standalone Outeredge server is configured and authenticated. Use either the plugin or a standalone connection, not both.
+6. Optional standalone connection without the plugin: run `codex mcp add outeredge --url https://mcp.outeredge.sh/mcp`, then `codex mcp login outeredge`. Quit every open Codex session, start Codex again, and run `/mcp` in the TUI. **Expected:** `/mcp` lists the standalone Outeredge server. Use either the plugin or a standalone connection, not both.
 7. To update the plugin, run `codex plugin marketplace upgrade outeredge`. **Expected:** the plugin updates to the latest release.
 
 **Skill/plugin route:** plugin install (step 1: `codex plugin marketplace add outeredge-sh/outeredge`, then `codex plugin add outeredge@outeredge`); the plugin bundles the connection and the provisional skill, so no separate skill install is needed.
@@ -197,7 +197,7 @@ Official documentation: [GitHub Copilot CLI: Add MCP servers](https://docs.githu
 
 ## VSCode (Copilot)
 
-**Status:** Supported by the client, not yet verified with Outeredge. OAuth sign-in passed in the operator test reported 2026-12-23 (PROGRAM-80); the VS Code and Copilot versions were not recorded, so the table stays documented.
+**Status:** Verified (reported 2026-12-23; PROGRAM-80 seq9; VS Code and Copilot versions not recorded).
 
 1. Install the Outeredge plugin: open `vscode://chat-plugin/install?source=outeredge-sh%2Fouteredge&plugin=outeredge`. **Expected:** VS Code opens the plugin install prompt and installs **Outeredge**.
 2. Open **Chat: Open Customizations** → **MCP Servers**; with Copilot selected, select **Add Server (+)** in the **User** group if the Outeredge server is not already listed, choose **HTTP (HTTP or Server-Sent Events)**, enter `https://mcp.outeredge.sh/mcp` with server ID `outeredge`, then select **Global** → **Copilot Global**. **Expected:** the Outeredge HTTP server appears under MCP Servers.
@@ -427,10 +427,10 @@ The services publish some fields whose names overlap or whose conventions differ
 
 ### Market Data
 
-1. regime_label is a range rule (range/20d ADR <=0.75 / >1.25); hmm_regime is a separate 3-state HMM on daily Garman-Klass log-RV over UTC days; they can disagree, so "Normal" with "Spike-Rising" is not a contradiction. Lean (MMD-6408) proves only the HMM relabel invariants, not that the labels are right.
-2. expansion_probability_pct = P(next day in Normal-Rising or Spike-Rising); under Spike-Rising it measures persistence.
-3. "Compressed" exists in both vocabularies; the low-variance fallback is served today without a fallback_reason (in snapshots the served value reads "unknown") — marking it fallback_reason=low_variance is planned.
-4. Day definitions: hmm = last completed UTC day; regime_label/RV = exchange trade date; options = settlement trade date.
+1. regime_label is a range rule (range/20d ADR <=0.75 / >1.25); hmm_state (older name: hmm_regime) is a separate 3-state HMM on daily Garman-Klass log volatility; they can disagree, so "Normal" with "Spike-Rising" is not a contradiction. Lean (MMD-6408) proves only the HMM relabel invariants, not that the labels are right.
+2. expansion_probability_pct = 100 x P(next trade date is not low_vol); in a high state it measures persistence, not the chance of a rise.
+3. "Compressed" exists in both vocabularies. Read fallback_reason before the label: a value there, for example insufficient_data with the label "Unknown", means that the model gave no state.
+4. Day definitions: hmm_state = exchange trade dates for current values since 2026-12-21, UTC days before (hmm_session_definition names the days of each value); regime_label/RV = exchange trade date; options = settlement trade date.
 5. RV annualized over 252 days; IV is ACT/365F, so comparisons are approximate.
 6. *_pct are 0-100, *_fraction are decimals; rv_percentile_pct ranks against the 20 newest prior values; switch_risk_pct is provisional.
 7. Options selectors: front = earliest stored expiry, maybe a weekly; nth:N counts every expiry; YYYY-MM is the option's expiry month (ZN quarterlies expire the month before).

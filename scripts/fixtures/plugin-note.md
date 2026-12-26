@@ -10,10 +10,12 @@ docs:
   - /docs/plugins/methodology
 source:
   repo: plugins
-  tag: v0.4.0
+  tag: outeredge-v0.4.0
   range: v1.11.0..v1.12.0
   bundle: plugins/1.12.0
 ---
+
+**How to update.** This paragraph of the note is replaced in the release body.
 
 The regime view now shows how each measure is built, from the raw observations to the label you see, and it says how fresh every layer is. We chose to publish the method next to the result so that an assistant can explain a reading instead of only repeating it.
 

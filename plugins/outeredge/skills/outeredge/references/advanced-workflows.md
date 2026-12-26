@@ -22,8 +22,8 @@ Output: 3–5 paragraphs, no giant table. Lead with the highest-impact tension: 
 Purpose: answer “what is ES doing?” or “what is `ZNH27` doing?” with structure, not just price.
 
 Sequence:
-1. Keep a contract the user names (`ZNH27`). For a market name, use its `c1` symbol (`gold` → `GCc1`, `crude` → `CLc1`, `10y` → `ZNc1`) in step 2 and take the active contract from the answer (`continuation.active_contract`).
-2. `query_market` (symbol operation) — price, returns, range, session state (Market Card). Read bars and history from the contract with `query_candles`.
+1. Keep a contract the user names (`ZNH27`) and use the `c1` symbol of its market in steps 2 to 4, because those tools take no contract as `symbol`. For a market name, use its `c1` symbol (`gold` → `GCc1`, `crude` → `CLc1`, `10y` → `ZNc1`) in step 2 and take the active contract from the answer (`continuation.active_contract`).
+2. `query_market` (symbol operation, `c1` form) — price, returns, range, session state (Market Card). Read bars and history from the contract with `query_candles`. If the active contract is not the one the user named, use only `query_candles` for the named one and say so.
 3. `query_profiles` (snapshot operation) — POC, value area, day/profile type, single prints, tails.
 4. `query_volatility` (symbols / detail / regime operations) — vol regime, realised vol, switch risk.
 5. `query_options` (state operation, bare root) — use when event risk, vol regime, or positioning matters.

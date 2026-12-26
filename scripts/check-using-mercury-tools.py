@@ -139,6 +139,19 @@ NON_TOOL_TOKENS = frozenset(
         # asset_class enum values that contain an underscore (AssetClass literal @1cf8e35)
         "equity_index",
         "eurex_rates",
+        # query_studies pipeline ids, a refusal code and an answer field (not tools)
+        "pca_curve",
+        "ns_stir",
+        "futures_convexity",
+        "data_limit",
+        "missing_cell_count",
+        "explained_shares",
+        "input_changes_bp",
+        "residuals_bp",
+        "tau_ambiguous",
+        "alt_fit_gap_bp",
+        "ca_bp",
+        "forward_rate",
         # concepts.md volatility output fields (not tools)
         "vol_regime",
         "vol_rv_annual",
@@ -170,11 +183,45 @@ def extract(text: str) -> set[str]:
 
 # Explicit contracts (ESH27, SR3H27) are served. 1.1.0 told users that only the front continuous series is,
 # so setup refused SR3 contracts (PROGRAM-139). Fail if that claim returns anywhere users or the skill read it.
+# A sentence about one named tool ("only `c1` is accepted by `query_market`") can be true, so it passes. The claim
+# about `query_candles` is false in every form, and so are the full forms of the claim, whatever tool they name.
+_SERVED = r"(?:served|supported|available|accepted)\b"
+_NO_TOOL = r"(?!\s+(?:by|in|for|from)\s+`?(?!query_candles)(?:query|get)_)"
 FALSE_CLAIM_RE = re.compile(
-    r"only\s+(?:the\s+)?(?:front\s+)?continuous\s+(?:front\s+)?(?:series|futures|symbols?|contracts?)\s+(?:is|are)\s+(?:served|supported|available)"
-    r"|(?:explicit|dated)\s+contracts?\s+(?:is|are)\s+not\s+(?:served|supported|available)"
+    # "only the front continuous series is served", "Only `c1` is served."
+    r"only\s+(?:the\s+)?(?:front\s+)?continuous(?:\s+(?:front|series|futures|symbols?|contracts?|form))*\s+(?:is|are)\s+" + _SERVED
+    + r"|only\s+(?:the\s+)?(?:front\s+)?`?(?:\w+)?c1`?(?:\s+(?:front|series|futures|symbols?|contracts?|form))*"
+    r"\s+(?:is|are)\s+" + _SERVED + _NO_TOOL
+    # "explicit contracts are not served", "Contracts such as ESH27 are not served."
+    + r"|\b(?:explicit|dated)\s+contracts?\s+(?:(?:is|are)\s+(?:not|never)|isn't|aren't)\s+" + _SERVED
+    + r"|\bcontracts?\s+such\s+as\b[^.;:|\n]{0,60}?\s(?:(?:is|are)\s+(?:not|never)|isn't|aren't)\s+" + _SERVED
+    + r"|\bcontracts?\b[^.;:|\n]{0,60}?\s(?:(?:is|are)\s+(?:not|never)|isn't|aren't)\s+" + _SERVED + _NO_TOOL
+    + r"|(?:(?<!`)\b(?:we|server|service|connector|plugin|skill|outeredge)|\bquery_candles)`?\s+(?:does|do)(?:\s+not|n't)\s+(?:serve|support|accept)\s+(?:explicit|dated|single)\s+contracts?"
     r"|second\s+continuous\s+series",
     re.IGNORECASE,
+)
+# Checked on every run, so a change of the pattern cannot stop it from finding the claim.
+FALSE_EXAMPLES = (
+    "Only the front continuous series is served.",
+    "Only c1 is served.",
+    "Only `ESc1` is supported.",
+    "Explicit contracts are not served.",
+    "Contracts such as ESH27 are not served.",
+    "The server does not accept explicit contracts.",
+    "Explicit contracts aren't served.",
+    "Only the front continuous series is served by `query_candles`.",
+    "Only `c1` is accepted by `query_candles`.",
+    "Explicit contracts are not served by `query_candles`.",
+    "`query_candles` does not serve explicit contracts.",
+    "We do not serve explicit contracts.",
+)
+TRUE_EXAMPLES = (
+    "`c1` is the only continuous form; there is no `c2`.",
+    "An explicit contract does not appear in `query_candles` discover, which lists the continuous series.",
+    "While the market is open only the bar that is still forming is served.",
+    "`query_market` does not accept single contracts.",
+    "Only `c1` is accepted by `query_market`.",
+    "Some contracts are not available in `query_profiles`.",
 )
 
 
@@ -189,6 +236,10 @@ def false_claims() -> list[str]:
 
 
 def main() -> int:
+    wrong = [t for t in FALSE_EXAMPLES if not FALSE_CLAIM_RE.search(t)] + [t for t in TRUE_EXAMPLES if FALSE_CLAIM_RE.search(t)]
+    if wrong:
+        print("The pattern FALSE_CLAIM_RE no longer sorts its own examples:", *wrong, sep="\n  ")
+        return 1
     claims = false_claims()
     if claims:
         print("FALSE claim about explicit contracts (they are served):")

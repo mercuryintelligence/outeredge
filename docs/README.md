@@ -23,19 +23,18 @@ These docs are intentionally compact: fewer pages, more substance per page. Star
 | [[troubleshooting|Troubleshooting]] | MCP connection, sign-in, Desktop connector, stale/missing data. |
 | [Workspace host matrix](workspace-hosts.md) | Which Workspace features each client supports, verified or only documented. |
 
-## Recommended first command
+## Start here
 
-```text
-/outeredge
-```
+1. [Connect your client](connect-a-client.md).
+2. Say `outeredge setup` and answer up to three short questions.
+3. Say `Give me a tour of what the Outeredge connector offers`.
+4. Ask your first question, for example `/outeredge morning brief`.
 
-You can include the task in the same invocation:
+[//]: # (Place for the video tour: add the link here when it is public.)
 
-```text
-/outeredge morning brief
-/outeredge deep dive ZN
-/outeredge what are newsletters saying about Treasury refunding?
-```
+If your client has no skill, skip the setup and paste this instead:
+
+> Use the Outeredge tools. Read their guides first, then give me a short tour of what I can ask, with one example question for each area.
 
 ## What Outeredge is best at
 

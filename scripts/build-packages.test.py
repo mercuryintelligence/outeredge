@@ -247,7 +247,8 @@ class BuildPackagesTest(unittest.TestCase):
         self.assertFails(self.run_script("--check"), "Fallback heading appears before the OAuth steps")
 
     def test_guide_bearer_before_fallback_fails(self):
-        status = "**Status:** Supported by the client, not yet verified with Outeredge (operator walk-through of the plugin route reported 2026-12-23, PROGRAM-80; client version not recorded)."
+        guide = (self.repo / GUIDE).read_text(encoding="utf-8")
+        status = next(line for line in guide.split("\n## Claude\n", 1)[1].splitlines() if line.startswith("**Status:**"))
         self.edit(GUIDE, status, status + "\n\nUse an Authorization: Bearer token here.\n")
         self.assertFails(self.run_script("--check"), "Bearer header/config appears before the Fallback heading")
 

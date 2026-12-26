@@ -70,7 +70,7 @@ Follow [Connect a client](connect-a-client.md) for your client. Where your clien
 
 ## Run your first session
 
-Start an Outeredge session by invoking the skill as a slash command. The slash command matters: write `/outeredge`, not a natural-language request to load the skill.
+Start with the setup, then ask for a tour. After that, `/outeredge` followed by your question is the surest way to load the skill.
 
 ### Before you begin
 
@@ -78,15 +78,27 @@ Start an Outeredge session by invoking the skill as a slash command. The slash c
 - You have signed in to Outeredge from your client.
 - The `outeredge` skill is installed.
 
-### Start prompt
+### Run the setup
 
 ```text
-/outeredge
+outeredge setup
 ```
 
-Your agent can use the Outeredge workflow skill to choose the next step.
+Your agent asks up to three short questions: the markets you follow, how you work and how you like a brief. You can skip any of them. Your answers are saved only on your device, and only if you agree.
 
-You can also invoke the skill and task together:
+### Ask for a tour
+
+```text
+Give me a tour of what the Outeredge connector offers
+```
+
+If your client has no skill, skip the setup and paste this instead:
+
+> Use the Outeredge tools. Read their guides first, then give me a short tour of what I can ask, with one example question for each area.
+
+### Ask your first question
+
+Invoke the skill and the task together:
 
 ```text
 /outeredge give me a morning brief
