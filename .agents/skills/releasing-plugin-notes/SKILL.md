@@ -30,7 +30,7 @@ plugin for Claude Code and Codex, the packaged Outeredge skill, and the public d
 - **The corpus note is the only authored text.** The user-facing note lives in
   the platform repo as `release-notes/plugins/<id>.md` (frontmatter + prose),
   where `<id>` is `outeredge-X.Y.Z` (the `1.0.0` and `2.0.0` notes belong to the
-  old Mercury plugins line and stay as they are), is drafted and approved there, and must be merged before a release is cut
+  older plugin line and stay as they are), is drafted and approved there, and must be merged before a release is cut
   here. The GitHub Release body is a rendering of it, never a second draft.
   If the note is missing or needs a change, fix it in platform and re-render;
   do not edit the rendered body.
@@ -70,9 +70,9 @@ plugin for Claude Code and Codex, the packaged Outeredge skill, and the public d
    approval before publishing.
 6. **Create the Git tag and GitHub Release** on `main`:
    Build and verify the artifact checksums first: `(cd skills && sha256sum outeredge.zip outeredge-plugin.zip) > SHA256SUMS`.
-   `gh release create outeredge-vX.Y.Z skills/outeredge.zip skills/outeredge-plugin.zip SHA256SUMS --latest --title "$(scripts/render-release-body.sh --title <note.md>)" --notes-file RELEASE_BODY.md`
+   `gh release create outeredge-vX.Y.Z skills/outeredge.zip skills/outeredge-plugin.zip SHA256SUMS --target <merge-sha> --latest --title "$(scripts/render-release-body.sh --title <note.md>)" --notes-file RELEASE_BODY.md`
    Tags are `outeredge-vX.Y.Z`: the plain `v1.0.0` and `v2.0.0` tags and the
-   "Mercury plugins 2.0.0" Release belong to the old Mercury plugins line and stay
+   Release "Plugins 2.0 (older release)" belong to the older plugin line and stay
    as they are. `--latest` is explicit because GitHub would otherwise keep that
    older Release marked Latest.
 7. **Do not announce from this repo.** Publishing the GitHub Release posts
