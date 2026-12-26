@@ -15,6 +15,7 @@ All notable changes to this project are documented here.
 - Codex guide: the way with only the CLI also ends with a `/mcp` check.
 - Client table: ChatGPT (private app), claude.ai, Claude Code, the Codex app, Codex CLI and VS Code with Copilot are now shown as verified. Their sign-in tests were on record.
 - The release text starts with how to update.
+- Connection guide: the volatility regime counts exchange trade dates since 2026-12-21, no longer UTC days.
 - CI finds more forms of the old claim that contracts are not served.
 
 ## [1.1.1] — 2026-12-24 — Explicit futures contracts (PROGRAM-139)

@@ -427,10 +427,10 @@ The services publish some fields whose names overlap or whose conventions differ
 
 ### Market Data
 
-1. regime_label is a range rule (range/20d ADR <=0.75 / >1.25); hmm_regime is a separate 3-state HMM on daily Garman-Klass log-RV over UTC days; they can disagree, so "Normal" with "Spike-Rising" is not a contradiction. Lean (MMD-6408) proves only the HMM relabel invariants, not that the labels are right.
-2. expansion_probability_pct = P(next day in Normal-Rising or Spike-Rising); under Spike-Rising it measures persistence.
-3. "Compressed" exists in both vocabularies; the low-variance fallback is served today without a fallback_reason (in snapshots the served value reads "unknown") — marking it fallback_reason=low_variance is planned.
-4. Day definitions: hmm = last completed UTC day; regime_label/RV = exchange trade date; options = settlement trade date.
+1. regime_label is a range rule (range/20d ADR <=0.75 / >1.25); hmm_state (older name: hmm_regime) is a separate 3-state HMM on daily Garman-Klass log volatility; they can disagree, so "Normal" with "Spike-Rising" is not a contradiction. Lean (MMD-6408) proves only the HMM relabel invariants, not that the labels are right.
+2. expansion_probability_pct = 100 x P(next trade date is not low_vol); in a high state it measures persistence, not the chance of a rise.
+3. "Compressed" exists in both vocabularies. Read fallback_reason before the label: a value there, for example insufficient_data with the label "Unknown", means that the model gave no state.
+4. Day definitions: hmm_state = exchange trade dates for current values since 2026-12-21, UTC days before (hmm_session_definition names the days of each value); regime_label/RV = exchange trade date; options = settlement trade date.
 5. RV annualized over 252 days; IV is ACT/365F, so comparisons are approximate.
 6. *_pct are 0-100, *_fraction are decimals; rv_percentile_pct ranks against the 20 newest prior values; switch_risk_pct is provisional.
 7. Options selectors: front = earliest stored expiry, maybe a weekly; nth:N counts every expiry; YYYY-MM is the option's expiry month (ZN quarterlies expire the month before).
