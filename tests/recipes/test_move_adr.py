@@ -43,6 +43,7 @@ class MoveAdrTest(unittest.TestCase):
     def test_each_scope_uses_its_own_range(self):
         out = recipe.compute([ROW, dict(ROW, session_scope="cash", adr_ticks=200)])
         self.assertEqual([i["moves"]["1d"]["move_in_adr"] for i in out["result"]["items"]], ["0.25", "0.50"])
+        self.assertEqual([i["moves"]["1d"]["typical_size"] for i in out["result"]["items"]], ["0.5", None])
 
     def test_the_typical_sizes_hold_on_a_random_price(self):
         rng, path, ranges, closes = random.Random(7), 0.0, [], [0.0]

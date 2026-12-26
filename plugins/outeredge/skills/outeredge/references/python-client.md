@@ -54,19 +54,19 @@ For a question such as "how far is crude from its 20-day average?". `query_studi
 
 Input: `{"window": 20, "as_of": "2026-12-26T00:22:35Z", "closed_dates": ["2026-11-26", "2026-12-25"], "rows": [...]}`.
 
-- `rows`: the `1d` bars of `query_candles`, as returned. Take the `c1` symbol, whose prices are adjusted for the rolls, or one contract if the window fits inside its active months. Read a few more bars than the window. For a spread, take a stored spread from `query_rates` (history, daily) and enter `asof_ts` as `timestamp` and `spread_price` as `close`. Do not subtract two `c1` series: their adjusted levels do not give the traded spread.
+- `rows`: the `1d` bars of `query_candles`, as returned. Take the `c1` symbol, whose prices are adjusted for the rolls, or one contract if the window fits inside its active months. With a `c1` symbol, `mean` and `stdev` are in roll-adjusted prices, not in prices that traded. Read a few more bars than the window. For a spread, take a stored spread from `query_rates` (history, daily), enter `asof_ts` as `timestamp` and `spread_price` as `close`, and copy `complete`. Do not subtract two `c1` series: their adjusted levels do not give the traded spread.
 - `as_of`: `retrieved_at` of the answer. The bar of a session that is still running is left out.
-- `closed_dates`: the weekdays inside the window without an own trade date, from the exchange calendar. On a US holiday with a joined session, name the holiday: the Thanksgiving session runs from Wednesday evening to Friday and counts for Friday. Never name a date only because its bar is missing.
-- z is `(close - mean) / sample standard deviation` over the window, the latest close included. A window with a missing trade date gives no value: the result is `not available` with `gap_in_window` and the dates. Other reasons: `newest_bar_missing` (the series ends before the last trade date; `last_window` keeps the older value as history), `insufficient_history`, `mixed_generation` (pages of two builds of the adjusted series: read again), `roll_not_adjusted`, `zero_variance`.
-- How to read it: @@READZ@@
-- Chart `result.series` as a line with bands at +2 and -2.
+- `closed_dates`: the weekdays from the first bar to `as_of` without an own trade date, from the calendar of the exchange that lists this market. US holidays do not apply to Eurex. A day with an early close, such as 24 December on CME, has its own trade date: do not name it. On a US holiday with a joined session, name the holiday: the Thanksgiving session runs from Wednesday evening to Friday and counts for Friday. Never name a date only because its bar is missing.
+- z is `(close - mean) / sample standard deviation` over the window, the latest close included. A window with a missing trade date gives no value: the result is `not available` with `gap_in_window` and the dates. Other reasons: `newest_bar_missing` (the series ends before the last trade date; `last_window` keeps the older value as history), `insufficient_history`, `bar_on_closed_date` (a date in `closed_dates` has a bar: the list does not fit this market), `mixed_generation` (pages of two builds of the adjusted series: read again), `roll_not_adjusted`, `zero_variance`.
+- How to read it: "Distance of the latest close from its own average, in standard deviations. On a price that moves at random, about 10 of 100 days are beyond +2 or -2 with a 20-day window (60 days: 14, 250 days: 15), so such a value alone does not say that the price will return."
+- Chart `result.series` as a line with bands at +2 and -2. A 5-date window can never pass 1.79, so use a longer one with these bands.
 
 ## move-adr
 
 For a question such as "is this a big move for ES?". Rows: the `full_day` or `cash` block of `daily_stats` from `query_volatility` (detail), as returned. One row per symbol and scope.
 
 - The value is `ret_1d_ticks`, `ret_5d_ticks` or `ret_20d_ticks` divided by `adr_ticks` of the same block. The sign is the direction of the move. A missing return stays missing; a session that is not complete is left out.
-- How to read it: @@READA@@
+- How to read it: "ADR is the average high-low range of the 20 completed trade dates before this one, so a 1-day close-to-close move is usually below 1 ADR, and moves over more days are larger. On a price that moves at random, the average size is about 0.5 full-day ADR for 1 day, 1.1 for 5 days and 2.2 for 20 days; on real futures it is often a little larger. These sizes do not apply to cash rows, because a cash move includes the night and the cash ADR does not. The sign is the direction of the past move, not a forecast."
 
 ## Scale rules to check before any calculation
 

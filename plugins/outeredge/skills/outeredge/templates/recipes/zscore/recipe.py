@@ -36,7 +36,8 @@ PARAMS = {
     "formula": "(close - mean) / sample standard deviation (n - 1)",
     "window_unit": "trade dates, the latest close included",
     "expected_dates": "every weekday that is not in closed_dates",
-    "holiday_session": "a bar that starts on a closed date counts for the next trade date, if that has no own bar",
+    "holiday_session": "a bar that starts on a closed date counts for the next trade date, if that has no own bar; "
+                       "any other bar on a closed date gives no value",
     "gap_fill": "none: a window with a missing trade date gives no value",
 }
 _DAY = re.compile(r"\d{4}-\d{2}-\d{2}")
@@ -103,9 +104,11 @@ def _check(row, as_of, closed, own):
     if day.weekday() > 4:
         return day, None, "weekend_date"
     if day in closed:
-        if _next_open(day, closed) in own:
-            return day, None, "closed_date"
-        day = _next_open(day, closed)
+        target = _next_open(day, closed)
+        named = [d for d in closed if day <= d < target and d.weekday() < 5]
+        if _day(row.get("trade_date")) or target in own or len(named) > 1:
+            return day, None, "bar_on_closed_date"
+        day = target
     if row.get("complete") is False or _start(day) + SESSION > as_of:
         return day, None, "bar_not_complete"
     close = _price(row.get("close"))
@@ -124,9 +127,12 @@ def _fmt(value, step):
     return format(value.quantize(Decimal(step)).normalize() + 0, "f")
 
 
-def _score(days, bars, closed):
+def _score(days, bars, closed, clash):
     """One window: a dict with z, or a dict with the reason why there is none."""
     head = {"date": days[-1].isoformat(), "from": days[0].isoformat()}
+    inside = [d for d in clash if head["from"] <= d <= head["date"]]
+    if inside:  # closed_dates does not fit this market, or the store holds an extra bar
+        return dict(head, reason="bar_on_closed_date", dates=inside)
     missing = _missing(days[0], days[-1], bars, closed)
     if missing:
         return dict(head, reason="gap_in_window", missing_dates=[d.isoformat() for d in missing])
@@ -171,11 +177,12 @@ def compute(rows, window=WINDOW_DEFAULT, as_of=None, closed_dates=()):
         else:
             bars[day] = entries[0][1]
     excluded.sort(key=lambda item: item["index"])
+    clash = sorted({item["date"] for item in excluded if item["reason"] == "bar_on_closed_date"})
 
     days = sorted(bars)
     with localcontext() as ctx:
         ctx.prec = 28
-        scores = [_score(days[i - window:i], bars, closed) for i in range(window, len(days) + 1)]
+        scores = [_score(days[i - window:i], bars, closed, clash) for i in range(window, len(days) + 1)]
     series = [{"date": s["date"], "z": s["z"]} for s in scores if "z" in s]
     result = {"status": "not available", "window": window}
     if not scores:
@@ -183,7 +190,9 @@ def compute(rows, window=WINDOW_DEFAULT, as_of=None, closed_dates=()):
     else:
         after = [d for d in _missing(days[-1], now.date(), bars, closed) if _start(d) + SESSION <= now]
         late = [d for d in after if _start(d) + SESSION + BUILD_DELAY <= now]
-        if late:
+        if clash and clash[-1] > scores[-1]["date"]:
+            result.update(reason="bar_on_closed_date", dates=clash[-1:], last_window=scores[-1])
+        elif late:
             result.update(reason="newest_bar_missing", missing_dates=[d.isoformat() for d in late], last_window=scores[-1])
         elif "reason" in scores[-1]:
             result.update(scores[-1])
@@ -201,8 +210,8 @@ def compute(rows, window=WINDOW_DEFAULT, as_of=None, closed_dates=()):
 
 
 def exit_code(output):
-    """0 when the latest value is there. The unfinished bar, weekends and closed dates are expected exclusions."""
-    expected = {"bar_not_complete", "weekend_date", "closed_date"}
+    """0 when the latest value is there. The unfinished bar and weekend bars are expected exclusions."""
+    expected = {"bar_not_complete", "weekend_date"}
     clean = all(item["reason"] in expected for item in output["excluded"])
     return 0 if output["result"]["status"] == "ok" and clean else 4
 

@@ -22,10 +22,13 @@ VERSION = "1.0.0"
 HORIZONS = (1, 5, 20)
 # Typical size of a close-to-close move on a price that moves at random, in ADR:
 # mean |move| / mean high-low range = sqrt(2/pi) / sqrt(8/pi) = 0.5 for one day, times sqrt(days).
+# Full day only: a cash move includes the night, the cash range does not.
 TYPICAL = {"1d": "0.5", "5d": "1.1", "20d": "2.2"}
-READING = ("ADR is a high-low range, so a 1-day close-to-close move is usually below 1 ADR, and moves over more days "
-           "are larger. On a price that moves at random the average size is about 0.5 ADR for 1 day, 1.1 for 5 days "
-           "and 2.2 for 20 days. The sign is the direction of the past move, not a forecast.")
+READING = ("ADR is the average high-low range of the 20 completed trade dates before this one, so a 1-day "
+           "close-to-close move is usually below 1 ADR, and moves over more days are larger. On a price that moves "
+           "at random, the average size is about 0.5 full-day ADR for 1 day, 1.1 for 5 days and 2.2 for 20 days; on "
+           "real futures it is often a little larger. These sizes do not apply to cash rows, because a cash move "
+           "includes the night and the cash ADR does not. The sign is the direction of the past move, not a forecast.")
 PARAMS = {"formula": "ret_ticks / adr_ticks", "horizons_trade_dates": list(HORIZONS),
           "scopes": "a full_day return only with the full_day ADR, a cash return only with the cash ADR"}
 _NUMBER = re.compile(r"[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?")
@@ -73,7 +76,8 @@ def _moves(row):
         key = "%dd" % days
         moves[key] = {"status": "not available", "reason": "missing_return"} if ticks is None else {
             "status": "ok", "ticks": format(ticks.normalize() + 0, "f"),
-            "move_in_adr": format((ticks / adr).quantize(Decimal("0.01")) + 0, "f"), "typical_size": TYPICAL[key]}
+            "move_in_adr": format((ticks / adr).quantize(Decimal("0.01")) + 0, "f"),
+            "typical_size": TYPICAL[key] if row["session_scope"] == "full_day" else None}
     return moves
 
 

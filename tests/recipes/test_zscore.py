@@ -37,6 +37,7 @@ def week(closes=("10", "11", "12", "13", "14"), **kw):
 
 
 WEEK_AS_OF = "2026-12-11T22:30:00Z"
+WEEK_DAYS = ["2026-12-%02d" % day for day in range(7, 12)]
 
 
 class ZscoreTest(unittest.TestCase):
@@ -85,7 +86,21 @@ class ZscoreTest(unittest.TestCase):
         early = self.score(rows[:4], as_of="2026-11-27T10:00:00Z", closed=["2026-11-26"])
         self.assertEqual(early["excluded"], [{"index": 3, "reason": "bar_not_complete", "date": "2026-11-27"}])
         stray = self.score(rows + [bar("2026-11-26T23:00:00Z", "99")], as_of="2026-11-30T22:30:00Z", closed=["2026-11-26"])
-        self.assertEqual(stray["excluded"], [{"index": 3, "reason": "closed_date", "date": "2026-11-26"}])
+        self.assertEqual(stray["excluded"], [{"index": 3, "reason": "bar_on_closed_date", "date": "2026-11-26"}])
+        self.assertEqual(stray["result"]["status"], "not available")
+
+    def test_a_wrong_closed_date_gives_no_value(self):
+        inside = self.score(week(), closed=[WEEK_DAYS[2]])
+        self.assertEqual((inside["result"]["status"], "z" in inside["result"]), ("not available", False))
+        served = [dict(row, trade_date=day) for row, day in zip(week(), WEEK_DAYS)]
+        last = self.score(served, closed=[WEEK_DAYS[-1]], window=5)
+        self.assertEqual(last["excluded"][0]["reason"], "bar_on_closed_date")
+        self.assertNotIn("z", last["result"])
+        # an early close named as closed, read on Monday before the build of its bar: two named days in a row
+        rows = [bar("2026-12-%02dT23:00:00Z" % d, "10%d" % i) for i, d in enumerate((16, 17, 20, 21, 22, 23))]
+        moved = self.score(rows, as_of="2026-12-28T22:30:00Z", closed=["2026-12-24", "2026-12-25"])
+        self.assertEqual(moved["result"]["reason"], "bar_on_closed_date")
+        self.assertEqual(moved["result"]["last_window"]["date"], "2026-12-23")
 
     def test_trade_date_in_winter_summer_and_on_eurex(self):
         for stamp, day in (("2026-12-23T23:00:00Z", "2026-12-24"), ("2026-07-22T22:00:00Z", "2026-07-23"),
