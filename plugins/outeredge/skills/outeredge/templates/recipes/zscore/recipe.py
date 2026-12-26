@@ -128,7 +128,10 @@ def _check(row, as_of, closed, own):
     close = _price(_field(row, "close", "spread_price"))
     if close is None:
         return day, None, "invalid_price"
-    return day, (close, _field(row, "source_contract", "spread_id"), row.get("factor_generation")), None
+    # A stored spread keeps its spread_id over a roll and its prices are raw: the leg symbols show the roll.
+    legs = tuple(row.get(name) for name in ("spread_id", "front_symbol", "back_symbol"))
+    contract = row.get("source_contract") or (legs if any(legs) else None)
+    return day, (close, contract, row.get("factor_generation")), None
 
 
 def _missing(first, last, have, closed):
@@ -216,7 +219,7 @@ def compute(rows, window=WINDOW_DEFAULT, as_of=None, closed_dates=()):
         else:
             result.update(scores[-1], status="ok")
             if after:
-                warnings.append("no bar yet for %s; the value is for %s" % (after[-1].isoformat(), scores[-1]["date"]))
+                warnings.append("no usable bar for %s; the value is for %s" % (after[-1].isoformat(), scores[-1]["date"]))
     result["series"] = series
     result["reading"] = READING
     if excluded:

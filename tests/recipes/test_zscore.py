@@ -145,7 +145,7 @@ class ZscoreTest(unittest.TestCase):
         self.assertEqual(out["result"]["last_window"]["z"], "1.2649")
         just_closed = self.score(week(), as_of="2026-12-14T23:30:00Z")
         self.assertEqual(just_closed["result"]["status"], "ok")
-        self.assertIn("no bar yet for 2026-12-14", just_closed["warnings"][0])
+        self.assertIn("no usable bar for 2026-12-14", just_closed["warnings"][0])
 
     def test_rolls_and_builds_are_not_mixed(self):
         rows = week()
@@ -157,6 +157,15 @@ class ZscoreTest(unittest.TestCase):
         self.assertEqual(self.score(raw)["result"]["status"], "ok")  # one contract, raw prices
         raw[0]["source_contract"] = "ESZ26"
         self.assertEqual(self.score(raw)["result"]["reason"], "roll_not_adjusted")
+
+    def test_a_treasury_spread_over_a_roll_gives_no_value(self):
+        rows = [{"spread_id": "TUT", "front_symbol": "ZTZ26", "back_symbol": "ZNZ26", "asof_ts": row["timestamp"],
+                 "spread_price": row["close"], "complete": True} for row in week()]
+        self.assertEqual(self.score(rows)["result"]["z"], "1.2649")
+        rows[3:] = [dict(row, front_symbol="ZTH27", back_symbol="ZNH27") for row in rows[3:]]
+        out = self.score(rows)
+        self.assertEqual(out["result"]["reason"], "roll_not_adjusted")
+        self.assertNotIn("z", out["result"])
 
     def test_spreads_can_be_negative_or_zero(self):
         out = self.score([{"timestamp": "2026-12-%02dT23:00:00Z" % (6 + n), "close": c, "complete": True}
